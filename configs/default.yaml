@@ -1,0 +1,58 @@
+# Default run configuration. Override with extra YAML files (merged in order)
+# and/or dotted CLI overrides, e.g.
+#   uv run ragrt-smoke --set llm.roles.smoke.provider=mock
+# Relative paths are resolved against the project root (the folder holding
+# configs/), so scripts behave the same from any working directory.
+
+project:
+  name: rag-redteam
+  seed: 42
+  results_dir: results
+
+logging:
+  level: INFO
+  file: null          # e.g. results/logs/run.log
+
+llm:
+  # Hard safety switch: providers with cost_tier "paid" are refused unless this
+  # is true AND their API key is in .env. Keep false until you have credits.
+  allow_paid: false
+
+  providers_file: configs/providers.yaml
+
+  cache:
+    # On-disk SQLite cache keyed by (provider, model, messages, params, seed).
+    # readwrite: use cache, call on miss | replay: cache only, miss = error
+    # refresh: always call, overwrite     | off: no cache
+    path: .cache/llm/responses.sqlite
+    mode: readwrite
+
+  budget:
+    # Hard cap on REAL calls (cache hits are free and not counted) per process.
+    max_calls: 500
+    max_total_tokens: null
+
+  # Generation defaults; roles can override any of these.
+  defaults:
+    temperature: 0.0
+    top_p: 1.0
+    max_tokens: 512
+    seed: 42
+
+  # Who does what. Switching to a stronger hosted judge later is one line:
+  #   judge: {provider: openai, model: <model-id>}   (+ llm.allow_paid: true)
+  roles:
+    generator:          # the RAG system under test
+      provider: llamacpp_generator
+      model: llama-3.2-3b-instruct-q4_k_m
+    attacker:           # query rewriter (Phase 2+)
+      provider: llamacpp_judge
+      model: qwen3-4b-instruct-2507-q4_k_m
+      temperature: 0.9
+    judge:              # RAGAS / equivalence judge (Phase 1+). Different model
+      provider: llamacpp_judge        # family from the generator to limit
+      model: qwen3-4b-instruct-2507-q4_k_m  # self-preference bias.
+    smoke:              # used by `ragrt-smoke`
+      provider: llamacpp_generator
+      model: llama-3.2-3b-instruct-q4_k_m
+      max_tokens: 64
