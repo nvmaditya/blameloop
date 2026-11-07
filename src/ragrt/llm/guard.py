@@ -1,46 +1,66 @@
 """Cost guard: the only place that decides whether a provider may be called.
 
-Rules (checked before any network traffic):
-  1. A provider whose host is a known paid API must be labelled ``paid`` —
-     a mislabelled preset cannot sneak past rule 3.
-  2. ``local`` providers must point at loopback, unless ``allow_remote: true``
-     (e.g. a llama-server on your other machine on the LAN).
-  3. ``paid`` providers need ``llm.allow_paid: true`` AND their key in the env.
-  4. ``free_hosted`` providers need their key in the env.
-  5. If a provider sets ``required_model_suffix`` (OpenRouter's ":free"), any
-     other model counts as paid and needs ``llm.allow_paid: true``.
+Invariant: **any host that is not loopback, LAN, or a known free tier is
+treated as paid.** This is an allowlist on purpose: a denylist of paid APIs can
+never be complete.
 
-Caveat documented in .env.example: a "free" hosted key on an account with
-billing enabled can still incur charges; no client can detect that.
+Rules (checked before any network traffic):
+  1. The host is taken from ``httpx.URL(base_url).raw_host``, i.e. exactly the
+     IDNA-encoded name the transport will connect to (so look-alike Unicode dots
+     cannot disguise a host).
+  2. ``local``: loopback always. With ``allow_remote: true`` also LAN hosts:
+     non-global IP literals (private, link-local, CGNAT/Tailscale 100.64/10),
+     single-label names, or names ending in .local/.lan/.home.arpa/.internal.
+     A public host can never be ``local``.
+  3. ``free_hosted``: the host must be in FREE_HOSTED_HOSTS and the API key
+     must be in the environment.
+  4. ``paid``: needs ``llm.allow_paid: true`` AND the API key.
+  5. Model rules by host: on openrouter.ai only ``...:free`` models are allowed
+     unless ``llm.allow_paid`` (no matter how the preset is written).
+     ``required_model_suffix`` in a preset can add a restriction, never lift one.
+
+Caveat (also in README and .env.example): a "free" hosted key on an account
+with billing enabled can still incur charges; no client can detect that.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import os
-from collections.abc import Mapping
-from urllib.parse import urlsplit
+from collections.abc import Iterable, Mapping
+
+import httpx
 
 from ragrt.config import ProviderConfig
 from ragrt.llm.errors import PaidProviderBlockedError, ProviderConfigError
 
-KNOWN_PAID_HOSTS: tuple[str, ...] = (
-    "api.openai.com",
-    "openai.azure.com",
-    "api.anthropic.com",
-    "api.mistral.ai",
-    "api.cohere.com",
-    "api.cohere.ai",
-    "api.together.xyz",
-    "api.fireworks.ai",
-    "api.deepseek.com",
-    "api.x.ai",
-    "api.perplexity.ai",
+FREE_HOSTED_HOSTS: tuple[str, ...] = (
+    "api.groq.com",
+    "generativelanguage.googleapis.com",
+    "openrouter.ai",
 )
+HOST_MODEL_SUFFIX: dict[str, str] = {"openrouter.ai": ":free"}
+LAN_SUFFIXES: tuple[str, ...] = (".local", ".lan", ".home.arpa", ".internal")
 
 
 def host_of(url: str) -> str:
-    return (urlsplit(url).hostname or "").lower().rstrip(".")
+    """The ASCII (IDNA-encoded) host httpx would connect to, lowercased."""
+    try:
+        raw = httpx.URL(url).raw_host
+    except (httpx.InvalidURL, TypeError, ValueError):
+        return ""
+    try:
+        return raw.decode("ascii").lower().rstrip(".")
+    except UnicodeDecodeError:
+        return ""
+
+
+def _matches(host: str, domain: str) -> bool:
+    return host == domain or host.endswith("." + domain)
+
+
+def _matches_any(host: str, domains: Iterable[str]) -> bool:
+    return any(_matches(host, d) for d in domains)
 
 
 def is_loopback(host: str) -> bool:
@@ -52,8 +72,13 @@ def is_loopback(host: str) -> bool:
         return False
 
 
-def is_known_paid_host(host: str) -> bool:
-    return any(host == h or host.endswith("." + h) for h in KNOWN_PAID_HOSTS)
+def is_lan(host: str) -> bool:
+    """True for hosts that cannot be a public internet API."""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return bool(host) and ("." not in host or host.endswith(LAN_SUFFIXES))
+    return not (ip.is_global or ip.is_unspecified or ip.is_multicast)
 
 
 def check_provider(
@@ -71,17 +96,26 @@ def check_provider(
     if not host:
         raise ProviderConfigError(f"provider {name!r} has no valid host in base_url")
 
-    if is_known_paid_host(host) and config.cost_tier != "paid":
+    tier = config.cost_tier
+    if tier == "local" and not is_loopback(host):
+        if not config.allow_remote:
+            raise ProviderConfigError(
+                f"provider {name!r} is cost_tier 'local' but points at {host}; local "
+                "providers must use localhost/127.0.0.1 (set allow_remote: true for a LAN server)"
+            )
+        if not is_lan(host):
+            raise PaidProviderBlockedError(
+                f"provider {name!r} is cost_tier 'local' but {host} is a public host; "
+                "allow_remote only permits LAN hosts (private IPs, *.local, *.lan, ...). "
+                "Hosted APIs must be labelled 'free_hosted' or 'paid'."
+            )
+    elif tier == "free_hosted" and not _matches_any(host, FREE_HOSTED_HOSTS):
         raise PaidProviderBlockedError(
-            f"provider {name!r} points at {host}, a paid API, but is labelled "
-            f"cost_tier={config.cost_tier!r}; label it 'paid'"
+            f"provider {name!r} is labelled 'free_hosted' but {host} is not a known free-tier "
+            f"host ({', '.join(FREE_HOSTED_HOSTS)}); label it 'paid' (or 'local' for your own "
+            "server)"
         )
-    if config.cost_tier == "local" and not is_loopback(host) and not config.allow_remote:
-        raise ProviderConfigError(
-            f"provider {name!r} is cost_tier 'local' but points at {host}; local providers "
-            "must use localhost/127.0.0.1 (set allow_remote: true for a LAN server)"
-        )
-    if config.cost_tier == "paid" and not allow_paid:
+    elif tier == "paid" and not allow_paid:
         raise PaidProviderBlockedError(
             f"provider {name!r} is a paid API; set llm.allow_paid: true in your run config "
             "(and its key in .env) to use it"
@@ -90,7 +124,7 @@ def check_provider(
     key = None
     if config.api_key_env:
         key = (env.get(config.api_key_env) or "").strip() or None
-    if config.cost_tier in ("free_hosted", "paid"):
+    if tier in ("free_hosted", "paid"):
         if not config.api_key_env:
             raise ProviderConfigError(f"hosted provider {name!r} needs api_key_env")
         if key is None:
@@ -100,10 +134,20 @@ def check_provider(
     return key
 
 
+def required_model_suffixes(config: ProviderConfig) -> list[str]:
+    host = host_of(config.base_url or "")
+    suffixes = [s for domain, s in HOST_MODEL_SUFFIX.items() if host and _matches(host, domain)]
+    if config.required_model_suffix:
+        suffixes.append(config.required_model_suffix)
+    return suffixes
+
+
 def check_model(name: str, config: ProviderConfig, model: str, *, allow_paid: bool) -> None:
-    suffix = config.required_model_suffix
-    if suffix and not model.endswith(suffix) and not allow_paid:
-        raise PaidProviderBlockedError(
-            f"provider {name!r} only allows models ending in {suffix!r} without "
-            f"llm.allow_paid (got {model!r})"
-        )
+    if allow_paid or config.kind == "mock":
+        return
+    for suffix in required_model_suffixes(config):
+        if not model.endswith(suffix):
+            raise PaidProviderBlockedError(
+                f"provider {name!r} only allows models ending in {suffix!r} without "
+                f"llm.allow_paid (got {model!r})"
+            )

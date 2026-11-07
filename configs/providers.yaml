@@ -86,7 +86,8 @@ providers:
 
   # --- Free-tier hosted (optional) -----------------------------------------
   # Check current free limits before relying on these; `rpm` throttles us
-  # client-side to stay under them.
+  # client-side to stay under them. Only these three hosts may be labelled
+  # free_hosted (guard.py FREE_HOSTED_HOSTS); any other hosted API is "paid".
   groq:
     kind: openai_compat
     cost_tier: free_hosted
@@ -106,9 +107,9 @@ providers:
     cost_tier: free_hosted
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    # OpenRouter mixes free and paid models behind one key. Only models whose
-    # id ends in ":free" are allowed unless llm.allow_paid is true.
-    required_model_suffix: ":free"
+    # OpenRouter mixes free and paid models behind one key. The guard allows
+    # only model ids ending in ":free" on openrouter.ai (for ANY preset pointing
+    # there) unless llm.allow_paid is true.
     rpm: 15
 
   # --- Paid (credits mode only) --------------------------------------------
@@ -117,3 +118,8 @@ providers:
     cost_tier: paid
     base_url: https://api.openai.com/v1
     api_key_env: OPENAI_API_KEY
+    max_tokens_field: max_completion_tokens
+    # Some OpenAI reasoning models reject non-default sampling parameters. If a
+    # judge call fails with HTTP 400 naming one, list it here, e.g.
+    #   omit_params: [temperature, top_p]
+    # (not verified against the live API: no credits during development).

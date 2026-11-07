@@ -145,10 +145,18 @@ def test_retries_on_429_then_succeeds() -> None:
     assert len(rec.requests) == 3
 
 
-def test_retries_exhausted_raises_response_error() -> None:
+def test_retries_exhausted_raises_unavailable() -> None:
     rec = Recorder(httpx.Response(500), httpx.Response(500, text="boom"))
-    with pytest.raises(ProviderResponseError, match="HTTP 500"):
+    with pytest.raises(ProviderUnavailableError, match=r"HTTP 500.*boom"):
         provider(rec, cfg(max_retries=1)).complete(req())
+    assert len(rec.requests) == 2
+
+
+def test_no_retries_when_max_retries_zero() -> None:
+    rec = Recorder(httpx.Response(429))
+    with pytest.raises(ProviderUnavailableError, match="429"):
+        provider(rec, cfg(max_retries=0)).complete(req())
+    assert len(rec.requests) == 1
 
 
 def test_client_error_not_retried() -> None:
@@ -166,15 +174,58 @@ def test_connect_error_local_fails_fast_with_hint() -> None:
     assert len(rec.requests) == 1
 
 
-def test_timeout_retried_then_unavailable() -> None:
-    rec = Recorder(httpx.ReadTimeout("slow"), httpx.ReadTimeout("slow"))
+@pytest.mark.parametrize("tier", ["local", "free_hosted"])
+@pytest.mark.parametrize(
+    "exc", [httpx.ReadTimeout("slow"), httpx.WriteTimeout("w"), httpx.RemoteProtocolError("x")]
+)
+def test_possibly_processed_requests_are_never_retried(
+    tier: str, exc: Exception, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server may already have run (and billed) it: one budget call = one POST."""
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    url = "http://127.0.0.1:8080/v1" if tier == "local" else "https://api.groq.com/openai/v1"
+    rec = Recorder(exc, httpx.Response(200, json=OK_BODY))
+    conf = cfg(base_url=url, cost_tier=tier, api_key_env="GROQ_API_KEY", max_retries=3)
     with pytest.raises(ProviderUnavailableError):
-        provider(rec, cfg(max_retries=1)).complete(req())
+        provider(rec, conf).complete(req())
+    assert len(rec.requests) == 1
+
+
+def test_local_connect_timeout_fails_fast() -> None:
+    rec = Recorder(httpx.ConnectTimeout("asleep"), httpx.Response(200, json=OK_BODY))
+    with pytest.raises(ProviderUnavailableError, match="ConnectTimeout"):
+        provider(rec, cfg(max_retries=3)).complete(req())
+    assert len(rec.requests) == 1
+
+
+def test_hosted_connect_error_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    rec = Recorder(httpx.ConnectError("dns"), httpx.Response(200, json=OK_BODY))
+    conf = cfg(
+        base_url="https://api.groq.com/openai/v1", cost_tier="free_hosted",
+        api_key_env="GROQ_API_KEY",
+    )  # fmt: skip
+    assert provider(rec, conf).complete(req()).text == "hi!"
     assert len(rec.requests) == 2
 
 
+def test_connect_timeout_is_separate_from_read_timeout() -> None:
+    p = provider(Recorder(), cfg(timeout_s=300, connect_timeout_s=5))
+    timeout = p._client.timeout
+    assert timeout.connect == 5 and timeout.read == 300
+
+
 @pytest.mark.parametrize(
-    "body", [{"choices": []}, {"nope": 1}, {"choices": [{"message": None}]}, "not json"]
+    "body",
+    [
+        {"choices": []},
+        {"nope": 1},
+        {"choices": [{"message": None}]},
+        {"choices": "x"},
+        {"choices": [{"message": {"content": [{"type": "text", "text": "hi"}]}}]},
+        [1, 2],
+        "not json",
+    ],
 )
 def test_malformed_response(body: object) -> None:
     response = (
@@ -182,6 +233,27 @@ def test_malformed_response(body: object) -> None:
     )
     with pytest.raises(ProviderResponseError, match="malformed"):
         provider(Recorder(response)).complete(req())
+
+
+def test_odd_usage_shapes_do_not_crash() -> None:
+    for usage in ([1, 2], {"prompt_tokens": "many", "completion_tokens": None}, "x"):
+        body = {"choices": [{"message": {"content": "ok"}}], "usage": usage}
+        out = provider(Recorder(httpx.Response(200, json=body))).complete(req())
+        assert out.text == "ok" and out.usage.total_tokens == 0
+
+
+def test_redirect_reports_status_and_location() -> None:
+    rec = Recorder(httpx.Response(308, headers={"location": "https://x/v1/chat/completions"}))
+    with pytest.raises(ProviderResponseError, match=r"HTTP 308.*https://x/v1"):
+        provider(rec).complete(req())
+
+
+def test_omit_params_drops_fields_from_body() -> None:
+    rec = Recorder(httpx.Response(200, json=OK_BODY))
+    provider(rec, cfg(omit_params=["temperature", "top_p", "seed"])).complete(req())
+    body = json.loads(rec.requests[0].content)
+    assert not {"temperature", "top_p", "seed"} & set(body)
+    assert body["max_tokens"] == 32
 
 
 def test_null_content_becomes_empty_string() -> None:
@@ -214,10 +286,45 @@ def test_verify_model_mismatch() -> None:
         provider(rec, cfg(verify_model=True)).complete(req("expected-alias"))
 
 
-def test_verify_model_skipped_when_listing_unsupported() -> None:
-    rec = Recorder(httpx.Response(404), httpx.Response(200, json=OK_BODY))
+@pytest.mark.parametrize("status", [404, 405, 501])
+def test_verify_model_skipped_when_listing_unsupported(status: int) -> None:
+    rec = Recorder(httpx.Response(status), httpx.Response(200, json=OK_BODY))
     out = provider(rec, cfg(verify_model=True)).complete(req())
     assert out.text == "hi!"
+
+
+def test_verify_model_fails_closed_on_server_errors() -> None:
+    """Review finding verify-1: a 503 must not mark the model as verified."""
+    rec = Recorder(
+        httpx.Response(503), httpx.Response(503),  # first call: retried, then gives up
+        httpx.Response(200, json={"data": [{"id": "other"}]}),  # next call checks again
+    )  # fmt: skip
+    p = provider(rec, cfg(verify_model=True, max_retries=1))
+    with pytest.raises(ProviderUnavailableError, match="503"):
+        p.complete(req("m"))
+    with pytest.raises(ModelMismatchError):
+        p.complete(req("m"))
+    assert all(r.url.path == "/v1/models" for r in rec.requests)
+
+
+def test_verify_model_auth_error_is_reported() -> None:
+    rec = Recorder(httpx.Response(401, text="bad key"))
+    with pytest.raises(ProviderResponseError, match="401"):
+        provider(rec, cfg(verify_model=True)).complete(req())
+
+
+def test_mismatch_hint_depends_on_provider_type() -> None:
+    listing = {"data": [{"id": "llama3.2:latest"}]}
+    no_serve = provider(Recorder(httpx.Response(200, json=listing)), cfg(verify_model=True))
+    with pytest.raises(ModelMismatchError) as exc:
+        no_serve.complete(req("qwen"))
+    assert "ragrt-serve" not in str(exc.value)
+
+
+def test_ollama_latest_tag_is_equivalent() -> None:
+    listing = {"data": [{"id": "llama3.2:latest"}]}
+    rec = Recorder(httpx.Response(200, json=listing), httpx.Response(200, json=OK_BODY))
+    assert provider(rec, cfg(verify_model=True)).complete(req("llama3.2")).text == "hi!"
 
 
 def test_model_suffix_rule_enforced_at_call_time(monkeypatch: pytest.MonkeyPatch) -> None:
