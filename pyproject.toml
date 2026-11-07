@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ragrt"
+version = "0.1.0"
+description = "Automated red-teaming of Retrieval-Augmented Generation (RAG) pipelines — research code."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+# The brief fixes Python 3.11. Pinning the minor version keeps uv.lock and
+# results reproducible across the Windows and macOS machines.
+requires-python = ">=3.11,<3.12"
+# Direct dependencies are pinned exactly; uv.lock pins everything transitive.
+# Phase 0 deliberately has no ML dependencies: the LLM layer only speaks HTTP
+# (OpenAI-compatible) so it stays light and installs in seconds in CI.
+dependencies = [
+    "httpx==0.28.1",
+    "pydantic==2.14.3",
+    "python-dotenv==1.2.4",
+    "pyyaml==6.0.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.4",
+    "types-PyYAML==6.0.12.20261103",
+]
+
+[project.scripts]
+ragrt-smoke = "ragrt.llm.smoke:main"
+ragrt-serve = "ragrt.llm.serve:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ragrt"]
+
+# ---------------------------------------------------------------------------
+# Lint / format
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PTH"]
+
+# ---------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+# ---------------------------------------------------------------------------
+# Tests — offline, MockLLM only. Tests marked `live` need a running local
+# llama-server and are deselected unless you pass `-m live`.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "-m", "not live"]
+markers = ["live: needs a running local LLM server (run with `pytest -m live`)"]
+
+[tool.coverage.run]
+source = ["ragrt"]
+branch = true
