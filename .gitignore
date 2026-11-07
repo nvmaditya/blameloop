@@ -7,12 +7,15 @@
 
 # ---------------------------------------------------------------------------
 # Data, results, caches, model weights (large and/or re-creatable)
+# Folder patterns are anchored with a leading "/" so they only match at the
+# repo root: src/ragrt/data/ or tests/data/ fixtures must stay tracked.
 # ---------------------------------------------------------------------------
-data/
-results/raw/
-results/cache/
+/data/
+/results/raw/
+/results/cache/
+/models/
+/llama.cpp/
 .cache/
-models/
 *.gguf
 *.safetensors
 *.bin
@@ -24,7 +27,14 @@ models/
 *.sqlite
 *.sqlite3
 *.db
-llama.cpp/
+# SQLite WAL/journal sidecars hold uncheckpointed cached responses
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db-wal
+*.db-shm
+*.db-journal
+*.log
 
 # ---------------------------------------------------------------------------
 # Python
@@ -34,14 +44,14 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-dist/
+/build/
+/dist/
 *.egg-info/
 .eggs/
 pip-wheel-metadata/
 .venv/
-venv/
-env/
+.venv-*/
+/venv/
 
 # Tooling caches
 .pytest_cache/
