@@ -66,5 +66,8 @@ class MockProvider(Provider):
                 return rule.response
         if self.options.default_response is not None:
             return self.options.default_response
-        blob = json.dumps(request.cache_identity(), sort_keys=True).encode("utf-8")
+        # Derived from the payload (what a real server receives), not the cache
+        # identity: if two requests look identical on the wire, the mock answers
+        # identically, just like a seeded real model would.
+        blob = json.dumps(request.payload(), sort_keys=True).encode("utf-8")
         return f"MOCK-REPLY {hashlib.sha256(blob).hexdigest()[:12]}"

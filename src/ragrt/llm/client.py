@@ -19,15 +19,33 @@ from ragrt.config import AppConfig, CacheMode, GenerationParams, ProviderConfig
 from ragrt.errors import ConfigError
 from ragrt.llm.budget import CallBudget
 from ragrt.llm.cache import ResponseCache, cache_key
-from ragrt.llm.errors import CacheMissError, LLMError
+from ragrt.llm.errors import CacheError, CacheMissError, LLMError
 from ragrt.llm.guard import check_model
 from ragrt.llm.providers import Provider, build_provider
-from ragrt.llm.types import ChatRequest, ChatResponse, Message, MessageLike, to_messages
+from ragrt.llm.providers.replay import ReplayOnlyProvider
+from ragrt.llm.types import (
+    ChatRequest,
+    ChatResponse,
+    Message,
+    MessageLike,
+    derive_seed,
+    to_messages,
+)
 
 logger = logging.getLogger(__name__)
 
 ProviderFactory = Callable[[str, ProviderConfig], Provider]
 MOCK_DEFAULT_MODEL = "mock-model"
+
+
+class _Unset:
+    """Marker for "argument not given" where None is a meaningful value."""
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+UNSET = _Unset()
 
 
 class LLMClient:
@@ -59,12 +77,19 @@ class LLMClient:
         temperature: float | None = None,
         top_p: float | None = None,
         max_tokens: int | None = None,
-        seed: int | None = None,
-        stop: Sequence[str] = (),
+        seed: int | _Unset | None = UNSET,
+        stop: str | Sequence[str] = (),
         response_format: Mapping[str, Any] | None = None,
         cache_salt: str | None = None,
     ) -> ChatRequest:
+        """Apply role defaults. ``seed=None`` disables seeding for this call;
+        leaving it out uses the role's seed, and with ``cache_salt`` a distinct
+        seed is derived per salt so repeated samples really differ."""
         p = self.params
+        if isinstance(seed, _Unset):
+            seed = p.seed
+            if cache_salt is not None and seed is not None:
+                seed = derive_seed(seed, cache_salt)
         return ChatRequest(
             model=self.model,
             messages=to_messages(messages),
@@ -72,8 +97,9 @@ class LLMClient:
             temperature=float(p.temperature if temperature is None else temperature),
             top_p=float(p.top_p if top_p is None else top_p),
             max_tokens=int(p.max_tokens if max_tokens is None else max_tokens),
-            seed=p.seed if seed is None else seed,
-            stop=tuple(stop),
+            seed=seed,
+            # A bare string is ONE stop sequence (tuple("END") would be E, N, D).
+            stop=(stop,) if isinstance(stop, str) else tuple(stop),
             response_format=response_format,
             cache_salt=cache_salt,
         )
@@ -122,7 +148,12 @@ class LLMClient:
             response.usage.completion_tokens,
         )
         if self.cache is not None and mode in ("readwrite", "refresh"):
-            self.cache.put(key, request, response)
+            try:
+                self.cache.put(key, request, response)
+            except CacheError:
+                # The call already happened (and may have cost something): never
+                # throw the answer away just because it could not be stored.
+                logger.exception("%s: could not write response to cache", self.role)
         return response
 
     def complete(self, prompt: str, *, system: str | None = None, **params: Any) -> str:
@@ -154,9 +185,15 @@ class LLMHub:
             max_total_tokens=llm.budget.max_total_tokens,
             role_caps={r: c.max_calls for r, c in llm.roles.items() if c.max_calls is not None},
         )
-        self._factory: ProviderFactory = provider_factory or (
-            lambda name, cfg: build_provider(name, cfg, allow_paid=llm.allow_paid)
-        )
+        self._replay = llm.cache.mode == "replay"
+        if self._replay:
+            # Replay never makes a call, so it needs no keys, no allow_paid and
+            # no running server: every provider is a stub that refuses to run.
+            self._factory: ProviderFactory = ReplayOnlyProvider
+        else:
+            self._factory = provider_factory or (
+                lambda name, cfg: build_provider(name, cfg, allow_paid=llm.allow_paid)
+            )
         self._providers: dict[str, Provider] = {}
         self._clients: dict[str, LLMClient] = {}
 
@@ -180,8 +217,11 @@ class LLMHub:
             model = MOCK_DEFAULT_MODEL
         if model is None:
             raise ConfigError(f"role {role!r} needs a model (llm.roles.{role}.model)")
-        # Fail before any traffic if the model itself is not allowed.
-        check_model(role_cfg.provider, provider_cfg, model, allow_paid=self.config.llm.allow_paid)
+        if not self._replay:
+            # Fail before any traffic if the model itself is not allowed.
+            check_model(
+                role_cfg.provider, provider_cfg, model, allow_paid=self.config.llm.allow_paid
+            )
         client = LLMClient(
             role=role,
             provider=self.provider(role_cfg.provider),

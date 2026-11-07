@@ -52,13 +52,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"CONFIG ERROR: {exc}", file=sys.stderr)
         return 2
-    setup_logging(
-        cfg.logging.level, cfg.resolve_path(cfg.logging.file) if cfg.logging.file else None
-    )
+    try:
+        setup_logging(
+            cfg.logging.level, cfg.resolve_path(cfg.logging.file) if cfg.logging.file else None
+        )
+        hub = LLMHub(cfg)
+    except (OSError, LLMError) as exc:  # unwritable log file, unopenable cache, ...
+        print(f"CONFIG ERROR: {exc}", file=sys.stderr)
+        return 2
     set_global_seed(cfg.project.seed)
 
     mode = cfg.llm.cache.mode
-    with LLMHub(cfg) as hub:
+    with hub:
         try:
             client = hub.client(args.role)
             print(f"role      : {args.role}")

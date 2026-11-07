@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Literal, cast
@@ -49,6 +50,12 @@ def _make(role: str, content: str) -> Message:
     return Message(cast(Role, role), content)
 
 
+def derive_seed(seed: int, salt: str) -> int:
+    """Deterministic per-sample seed: same (seed, salt) -> same seed, 31-bit."""
+    digest = hashlib.sha256(f"{seed}:{salt}".encode()).digest()
+    return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
+
+
 @dataclass(frozen=True)
 class ChatRequest:
     """A fully-resolved chat completion request (defaults already applied)."""
@@ -63,7 +70,8 @@ class ChatRequest:
     response_format: Mapping[str, Any] | None = None
     # Distinguishes deliberate repeated samples of the same prompt (e.g. an
     # attacker drawing 5 rewrites at temperature 0.9). It is part of the cache
-    # key but never sent to the provider.
+    # key but never sent; instead the client derives a distinct seed per salt
+    # (see derive_seed), so samples really differ and stay reproducible.
     cache_salt: str | None = None
 
     def payload(self) -> dict[str, Any]:

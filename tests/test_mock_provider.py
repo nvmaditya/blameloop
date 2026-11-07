@@ -23,11 +23,18 @@ def test_deterministic_and_request_dependent() -> None:
     a1 = p.complete(req()).text
     a2 = MockProvider().complete(req()).text
     b = p.complete(req("something else")).text
-    s = p.complete(req(cache_salt="sample-2")).text
+    other_seed = p.complete(req(seed=7)).text
     assert a1 == a2
     assert a1.startswith("MOCK-REPLY ")
-    assert len({a1, b, s}) == 3
+    assert len({a1, b, other_seed}) == 3
     assert p.call_count == 3
+
+
+def test_reply_depends_only_on_what_is_sent() -> None:
+    """cache_salt never reaches the server, so on its own it cannot change the
+    reply — exactly like a seeded real model (review finding salt-seed-1)."""
+    p = MockProvider()
+    assert p.complete(req()).text == p.complete(req(cache_salt="sample-2")).text
 
 
 def test_rules_and_default_response() -> None:

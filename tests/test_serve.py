@@ -68,3 +68,15 @@ def test_main_missing_binary(capsys: pytest.CaptureFixture[str]) -> None:
     code = serve.main(["llamacpp_tiny", "--binary", "definitely-not-a-real-binary-xyz"])
     assert code == 127
     assert "brew install llama.cpp" in capsys.readouterr().err
+
+
+def test_relative_model_path_resolves_against_project_root(tmp_path: Path) -> None:
+    """Review finding path-1: works from any working directory."""
+    pcfg = ProviderConfig(
+        kind="openai_compat",
+        cost_tier="local",
+        base_url="http://127.0.0.1:8090/v1",
+        serve=ServeConfig(alias="x", model_path="models/x.gguf"),
+    )
+    cmd = serve.build_command("p", pcfg, root=tmp_path)
+    assert cmd[cmd.index("--model") + 1] == str(tmp_path / "models" / "x.gguf")

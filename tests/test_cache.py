@@ -110,3 +110,45 @@ def test_threaded_writes(tmp_path: Path) -> None:
         t.join()
     assert len(cache) == 20
     cache.close()
+
+
+def test_unopenable_path_raises_cache_error(tmp_path: Path) -> None:
+    import pytest
+
+    from ragrt.llm.errors import CacheError
+
+    (tmp_path / "adir").mkdir()
+    with pytest.raises(CacheError, match="cannot open"):
+        ResponseCache(tmp_path / "adir")
+
+
+def test_concurrent_first_open_of_fresh_cache(tmp_path: Path) -> None:
+    """Review finding wal-race-6: many openers of a brand-new file must all succeed.
+
+    The race is timing-dependent (~10% of trials failed before the fix), so
+    repeat on several fresh files."""
+    errors: list[BaseException] = []
+    for trial in range(10):
+        path = tmp_path / f"fresh{trial}.sqlite"
+        barrier = threading.Barrier(8)
+        caches: list[ResponseCache] = []
+
+        def open_it(
+            path: Path = path,
+            barrier: threading.Barrier = barrier,
+            caches: list[ResponseCache] = caches,
+        ) -> None:
+            barrier.wait()
+            try:
+                caches.append(ResponseCache(path))
+            except BaseException as exc:
+                errors.append(exc)
+
+        threads = [threading.Thread(target=open_it) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        for c in caches:
+            c.close()
+    assert errors == []

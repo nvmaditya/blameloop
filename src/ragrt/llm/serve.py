@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from ragrt.config import ProviderConfig, load_config
@@ -39,16 +40,21 @@ def build_command(
     *,
     binary: str = "llama-server",
     extra: Sequence[str] = (),
+    root: Path | None = None,
 ) -> list[str]:
+    """``root`` resolves a relative ``model_path`` (default: as given)."""
     serve = config.serve
     if serve is None:
         raise ConfigError(f"provider {name!r} has no 'serve' block; it is not a llama.cpp preset")
     url = urlsplit(config.base_url or "")
     host = url.hostname or "127.0.0.1"
-    port = url.port or 8080
+    port = url.port  # validated: a provider with a serve block has an explicit port
     cmd = [binary]
     if serve.model_path is not None:
-        cmd += ["--model", str(serve.model_path)]
+        model_path = serve.model_path.expanduser()
+        if not model_path.is_absolute() and root is not None:
+            model_path = root / model_path
+        cmd += ["--model", str(model_path)]
     else:
         assert serve.hf_repo is not None and serve.hf_file is not None
         cmd += ["--hf-repo", serve.hf_repo, "--hf-file", serve.hf_file]
@@ -88,7 +94,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.provider not in cfg.providers:
             raise ConfigError(f"unknown provider {args.provider!r}; known: {sorted(cfg.providers)}")
         cmd = build_command(
-            args.provider, cfg.providers[args.provider], binary=args.binary, extra=extra
+            args.provider,
+            cfg.providers[args.provider],
+            binary=args.binary,
+            extra=extra,
+            root=cfg.root,
         )
     except ConfigError as exc:
         print(f"CONFIG ERROR: {exc}", file=sys.stderr)

@@ -112,3 +112,24 @@ def test_python_dash_m_smoke(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "SMOKE OK" in proc.stdout
+
+
+@pytest.mark.parametrize("bad", ["logging.file=", "llm.cache.path=.", "llm=x"])
+def test_smoke_bad_paths_are_config_errors(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, bad: str
+) -> None:
+    code = smoke.main(["--set", "llm.roles.smoke.provider=mock", "--set", bad])
+    assert code == 2
+    assert "CONFIG ERROR" in capsys.readouterr().err
+
+
+def test_smoke_unopenable_cache_is_config_error(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    (tmp_path / "isdir").mkdir()
+    code = smoke.main(
+        ["--set", "llm.roles.smoke.provider=mock",
+         "--set", f"llm.cache.path={(tmp_path / 'isdir').as_posix()}"]
+    )  # fmt: skip
+    assert code == 2
+    assert "cannot open response cache" in capsys.readouterr().err

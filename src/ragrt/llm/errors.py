@@ -33,3 +33,7 @@ class BudgetExceededError(LLMError):
 
 class CacheMissError(LLMError):
     """Replay mode needed a cached response that does not exist."""
+
+
+class CacheError(LLMError):
+    """The on-disk response cache could not be opened, read or written."""
