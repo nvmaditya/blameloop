@@ -34,7 +34,8 @@ KEYS = {"OPENAI_API_KEY": "sk-x", "OPENROUTER_API_KEY": "or-x", "GROQ_API_KEY": 
         ("https://api．openai．com/v1", "api.openai.com"),  # fullwidth full stops
         ("https://api。openai。com/v1", "api.openai.com"),  # ideographic full stops
         ("https://api｡openai｡com/v1", "api.openai.com"),  # halfwidth ideographic
-        ("HTTPS://API.OpenAI.COM./v1", "api.openai.com"),  # case + trailing dot
+        ("HTTPS://API.OpenAI.COM/v1", "api.openai.com"),  # case
+        ("https://api.openai.com./v1", "api.openai.com."),  # trailing dot kept: a DNS name
         ("http://127.0.0.1@api.openai.com/v1", "api.openai.com"),  # userinfo trick
         ("http://[::1]:8080/v1", "::1"),
         ("http://bücher.de/v1", "xn--bcher-kva.de"),  # IDN -> punycode, as sent
@@ -45,9 +46,18 @@ def test_host_of_matches_what_httpx_sends(url: str, host: str) -> None:
     assert host_of(url) == host
 
 
-@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "127.1.2.3", "::1", "foo.localhost"])
+@pytest.mark.parametrize(
+    "host",
+    ["localhost", "127.0.0.1", "127.1.2.3", "::1", "2130706433", "0x7f.1", "::ffff:127.0.0.1"],
+)
 def test_loopback_hosts(host: str) -> None:
     assert is_loopback(host)
+
+
+@pytest.mark.parametrize("host", ["foo.localhost", "127.0.0.1.", "localhost.", "8.8.8.8"])
+def test_names_that_only_look_like_loopback(host: str) -> None:
+    """These go through DNS, so they are not trusted as loopback."""
+    assert not is_loopback(host)
 
 
 @pytest.mark.parametrize(
@@ -62,9 +72,16 @@ def test_lan_hosts(host: str) -> None:
 @pytest.mark.parametrize(
     "host",
     ["api.openai.com", "openrouter.ai", "8.8.8.8", "0.0.0.0", "localhost.evil.com",
-     "127.0.0.1.nip.io", "example.com", ""],
+     "127.0.0.1.nip.io", "example.com", "",
+     # Legacy numeric spellings of 8.8.8.8 that the OS resolver accepts:
+     "134744072", "0x8080808", "01002004010", "0x8.0x8.0x8.0x8",
+     # Public IPv4 wrapped in IPv6 (mapped, 6to4, NAT64 well-known and local-use):
+     "::ffff:8.8.8.8", "2002:808:808::1", "64:ff9b::808:808", "64:ff9b:1::808:808",
+     # Unparseable numeric, and a DNS name posing as an IP:
+     "999999999999", "10.0.0.5."],
 )  # fmt: skip
 def test_public_or_invalid_hosts_are_not_lan(host: str) -> None:
+    """Review re-check: classify by the address the OS will really connect to."""
     assert not is_lan(host)
 
 
@@ -118,13 +135,30 @@ def test_free_hosted_needs_key() -> None:
 @pytest.mark.parametrize(
     "url",
     ["https://api.openai.com/v1", "https://api．openai．com/v1", "https://api.anthropic.com/v1",
-     "https://some-new-llm-api.example/v1", "http://127.0.0.1:8080/v1"],
+     "https://some-new-llm-api.example/v1", "https://127.0.0.1:8443/v1"],
 )  # fmt: skip
 def test_free_hosted_only_for_allowlisted_hosts(url: str) -> None:
     """Unknown hosts are paid by default (review finding guard-2: Unicode dots)."""
     cfg = pc(base_url=url, cost_tier="free_hosted", api_key_env="OPENAI_API_KEY")
     with pytest.raises(PaidProviderBlockedError, match="not a known free-tier host"):
         check_provider("sneaky", cfg, allow_paid=True, environ=KEYS)
+
+
+@pytest.mark.parametrize("tier", ["free_hosted", "paid"])
+def test_hosted_requires_https(tier: str) -> None:
+    """Review re-check: the API key must never travel in cleartext."""
+    cfg = pc(base_url="http://api.groq.com/openai/v1", cost_tier=tier, api_key_env="GROQ_API_KEY")
+    with pytest.raises(ProviderConfigError, match="https"):
+        check_provider("groq", cfg, allow_paid=True, environ=KEYS)
+
+
+@pytest.mark.parametrize("model", ["gpt-oss:120b-cloud", "deepseek-v3.1:671b-cloud", "x:cloud"])
+def test_ollama_cloud_models_count_as_paid(model: str) -> None:
+    cfg = pc(base_url="http://127.0.0.1:11434/v1")
+    with pytest.raises(PaidProviderBlockedError, match="cloud"):
+        check_model("ollama", cfg, model, allow_paid=False)
+    check_model("ollama", cfg, model, allow_paid=True)
+    check_model("ollama", cfg, "llama3.2:3b", allow_paid=False)
 
 
 def test_hosted_without_api_key_env_is_rejected() -> None:
