@@ -1,0 +1,125 @@
+# LLM provider presets. A "provider" is one endpoint. Roles in default.yaml
+# point at a provider by name, so switching backend is a one-line change there.
+#
+# cost_tier decides what the safety guard (src/ragrt/llm/guard.py) allows:
+#   local        - must point at localhost (unless allow_remote: true). No key needed.
+#   free_hosted  - needs its API key in .env. Free tier ONLY if the account has
+#                  no billing attached; the code cannot detect billing.
+#   paid         - blocked unless the run config sets `llm.allow_paid: true`
+#                  AND the API key is present in .env.
+#
+# Every non-mock provider speaks the OpenAI-compatible /v1/chat/completions
+# API: llama.cpp's llama-server, LM Studio, mlx_lm.server, Ollama, Groq,
+# Gemini (OpenAI-compat endpoint), OpenRouter and OpenAI all do. One client
+# class therefore covers all of them.
+
+providers:
+  # Deterministic fake LLM for tests and dry runs. Zero cost, zero network.
+  mock:
+    kind: mock
+    cost_tier: local
+
+  # --- Local llama.cpp servers (default backend) ---------------------------
+  # One llama-server process serves one model. Start each with:
+  #   uv run ragrt-serve llamacpp_generator     (port 8080)
+  #   uv run ragrt-serve llamacpp_judge         (port 8081)
+  # The `serve` block pins the exact GGUF file so both machines (Windows/CUDA
+  # and macOS/Metal) load identical weights. `alias` is what the server
+  # reports in /v1/models; the client checks it matches the role's model.
+  llamacpp_generator:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8080/v1
+    verify_model: true
+    serve:
+      hf_repo: bartowski/Llama-3.2-3B-Instruct-GGUF
+      hf_file: Llama-3.2-3B-Instruct-Q4_K_M.gguf
+      alias: llama-3.2-3b-instruct-q4_k_m
+      ctx_size: 8192
+      n_gpu_layers: 99   # all layers on GPU (CUDA / Metal); set 0 for CPU-only
+      parallel: 1        # one slot: batch composition then cannot change outputs
+
+  llamacpp_judge:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8081/v1
+    verify_model: true
+    serve:
+      hf_repo: unsloth/Qwen3-4B-Instruct-2507-GGUF
+      hf_file: Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+      alias: qwen3-4b-instruct-2507-q4_k_m
+      ctx_size: 16384
+      n_gpu_layers: 99
+      parallel: 1
+
+  # Tiny model (~0.4 GB) for a quick smoke test on any machine, even CPU-only.
+  llamacpp_tiny:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8090/v1
+    verify_model: true
+    serve:
+      hf_repo: Qwen/Qwen2.5-0.5B-Instruct-GGUF
+      hf_file: qwen2.5-0.5b-instruct-q4_k_m.gguf
+      alias: qwen2.5-0.5b-instruct-q4_k_m
+      ctx_size: 4096
+      n_gpu_layers: 99
+      parallel: 1
+
+  # --- Other local OpenAI-compatible servers (alternatives) ---------------
+  lmstudio:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:1234/v1
+    verify_model: true
+
+  mlx:            # `mlx_lm.server --port 8082` on Apple Silicon
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8082/v1
+
+  ollama:         # kept for completeness; not the default backend
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:11434/v1
+    verify_model: true
+
+  # --- Free-tier hosted (optional) -----------------------------------------
+  # Check current free limits before relying on these; `rpm` throttles us
+  # client-side to stay under them. Only these three hosts may be labelled
+  # free_hosted (guard.py FREE_HOSTED_HOSTS); any other hosted API is "paid".
+  groq:
+    kind: openai_compat
+    cost_tier: free_hosted
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    rpm: 25
+
+  gemini:
+    kind: openai_compat
+    cost_tier: free_hosted
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    rpm: 8
+
+  openrouter:
+    kind: openai_compat
+    cost_tier: free_hosted
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    # OpenRouter mixes free and paid models behind one key. The guard allows
+    # only model ids ending in ":free" on openrouter.ai (for ANY preset pointing
+    # there) unless llm.allow_paid is true.
+    rpm: 15
+
+  # --- Paid (credits mode only) --------------------------------------------
+  openai:
+    kind: openai_compat
+    cost_tier: paid
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    max_tokens_field: max_completion_tokens
+    # Some OpenAI reasoning models reject non-default sampling parameters. If a
+    # judge call fails with HTTP 400 naming one, list it here, e.g.
+    #   omit_params: [temperature, top_p]
+    # (not verified against the live API: no credits during development).

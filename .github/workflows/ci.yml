@@ -1,0 +1,60 @@
+name: ci
+
+# Lint + type-check + tests on every push. MockLLM only: no API keys, no
+# secrets, no model downloads. Tests also block non-loopback network access.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the event too, so a push never cancels a manual full-matrix run.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # bash everywhere (Git Bash on Windows): `set -e` semantics, so a failing
+    # first command in a multi-line step fails the step on every OS.
+    shell: bash
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux on every push. Windows and macOS (the two dev machines) on
+        # main, tags and manual runs only: on a private repo their CI minutes
+        # are billed at 2x and 10x the Linux rate.
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.32"
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install (locked)
+        run: uv sync --locked --extra dev
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type-check
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest --cov=ragrt --cov-report=term-missing
+
+      - name: Smoke (MockLLM)
+        run: uv run python -m ragrt.llm.smoke --set llm.roles.smoke.provider=mock
