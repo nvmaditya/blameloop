@@ -197,3 +197,90 @@ def test_dotenv_is_loaded_unless_disabled(monkeypatch: pytest.MonkeyPatch, tmp_p
     load_config(root=root, load_env=True)
     assert os.environ["RAGRT_TEST_DOTENV"] == "from-dotenv"
     monkeypatch.delenv("RAGRT_TEST_DOTENV")
+
+
+# ----------------------------------------------------------------- review fixes
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("010", 10),  # YAML 1.1 would give octal 8
+        ("0o10", 8),
+        ("0x10", 16),
+        ("-7", -7),
+        ("1:30", "1:30"),  # YAML 1.1 sexagesimal would give 90
+        ("2024-01-01", "2024-01-01"),  # YAML 1.1 would give a date
+        ("1e3", 1000.0),
+        ("0.5", 0.5),
+        (".inf", float("inf")),
+        ("null", None),
+        ("~", None),
+        ("abc", "abc"),
+    ],
+)
+def test_yaml_core_schema_scalars(text: str, expected: object) -> None:
+    assert yaml_load(f"k: {text}") == {"k": expected}
+
+
+def test_utf16_overlay_from_windows_powershell(tmp_path: Path) -> None:
+    overlay = tmp_path / "ps51.yaml"
+    overlay.write_bytes("llm:\n  budget:\n    max_calls: 9\n".encode("utf-16"))  # with BOM
+    assert load_config([overlay], root=REPO_ROOT).llm.budget.max_calls == 9
+
+
+def test_undecodable_overlay_is_a_config_error(tmp_path: Path) -> None:
+    overlay = tmp_path / "bad.yaml"
+    overlay.write_bytes(b"llm: \xff\xfe\xfa\n")
+    with pytest.raises(ConfigError, match="UTF-8"):
+        load_config([overlay], root=REPO_ROOT)
+
+
+def test_config_hash_uses_posix_paths() -> None:
+    """Review finding hash-1: Windows paths must hash like macOS paths."""
+    from pathlib import PurePosixPath, PureWindowsPath
+
+    from ragrt.config import _portable
+
+    win = {"llm": {"cache": {"path": PureWindowsPath(".cache\\llm\\responses.sqlite")}}}
+    mac = {"llm": {"cache": {"path": PurePosixPath(".cache/llm/responses.sqlite")}}}
+    assert _portable(win) == _portable(mac)
+    assert _portable({"t": (PureWindowsPath("a\\b"), 1)}) == {"t": ["a/b", 1]}
+
+
+@pytest.mark.parametrize("assignment", ["logging.file=", "llm.cache.path=", "llm.cache.path=."])
+def test_empty_file_paths_are_rejected(assignment: str) -> None:
+    with pytest.raises(ConfigError, match="file path"):
+        load_config(overrides=[assignment], root=REPO_ROOT)
+
+
+@pytest.mark.parametrize("assignment", ["llm=x", "llm.providers_file=null", "llm.providers_file=3"])
+def test_malformed_llm_section_is_a_config_error(assignment: str) -> None:
+    with pytest.raises(ConfigError):
+        load_config(overrides=[assignment], root=REPO_ROOT)
+
+
+@pytest.mark.parametrize(
+    ("assignment", "match"),
+    [
+        ("providers.lmstudio.base_url=127.0.0.1:1234/v1", "http"),
+        ("providers.lmstudio.base_url=ftp://127.0.0.1/v1", "http"),
+        ("providers.lmstudio.base_url=http://127.0.0.1:99999/v1", "port"),
+        ("providers.llamacpp_tiny.base_url=http://127.0.0.1/v1", "explicit port"),
+    ],
+)
+def test_base_url_validation(assignment: str, match: str) -> None:
+    with pytest.raises(ConfigError, match=match):
+        load_config(overrides=[assignment], root=REPO_ROOT)
+
+
+def test_resolve_path_expands_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    cfg = load_config(root=REPO_ROOT)
+    assert cfg.resolve_path(Path("~/cache.sqlite")) == tmp_path / "cache.sqlite"
+
+
+def test_omit_params_only_accepts_known_fields() -> None:
+    with pytest.raises(ConfigError):
+        load_config(overrides=["providers.openai.omit_params=[messages]"], root=REPO_ROOT)
+    cfg = load_config(overrides=["providers.openai.omit_params=[temperature]"], root=REPO_ROOT)
+    assert cfg.providers["openai"].omit_params == ("temperature",)

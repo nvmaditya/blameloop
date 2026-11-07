@@ -18,12 +18,20 @@ import json
 import os
 import re
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from ragrt.errors import ConfigError
 
@@ -37,15 +45,23 @@ CostTier = Literal["local", "free_hosted", "paid"]
 
 
 class _Loader(yaml.SafeLoader):
-    """SafeLoader with YAML 1.2 booleans: only true/false are bools.
+    """SafeLoader with YAML 1.2 core-schema scalars.
 
-    PyYAML follows YAML 1.1, where on/off/yes/no are booleans, so
-    ``mode: off`` would silently become ``False``. Here it stays "off".
+    PyYAML implements YAML 1.1, which silently changes values a person would
+    type: ``off``/``yes`` become booleans (``mode: off`` -> False), ``010``
+    becomes octal 8, ``1:30`` becomes 90 and ``2024-01-01`` a date. Here only
+    true/false are bools, ints are decimal (or 0o/0x), and dates stay strings.
     """
 
 
+_REPLACED_TAGS = {
+    "tag:yaml.org,2002:bool",
+    "tag:yaml.org,2002:int",
+    "tag:yaml.org,2002:float",
+    "tag:yaml.org,2002:timestamp",
+}
 _Loader.yaml_implicit_resolvers = {
-    first: [(tag, rx) for tag, rx in resolvers if tag != "tag:yaml.org,2002:bool"]
+    first: [(tag, rx) for tag, rx in resolvers if tag not in _REPLACED_TAGS]
     for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 _Loader.add_implicit_resolver(
@@ -53,9 +69,36 @@ _Loader.add_implicit_resolver(
     re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
     list("tTfF"),
 )
+# int before float: both patterns match plain digits and the first one wins.
+_Loader.add_implicit_resolver(
+    "tag:yaml.org,2002:int",
+    re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
+    list("-+0123456789"),
+)
+_Loader.add_implicit_resolver(
+    "tag:yaml.org,2002:float",
+    re.compile(
+        r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+        r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"
+    ),
+    list("-+.0123456789"),
+)
 
 
-def yaml_load(text: str) -> Any:
+def _construct_int(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> int:
+    text = str(loader.construct_scalar(node))
+    if text.startswith("0o"):
+        return int(text[2:], 8)
+    if text.startswith("0x"):
+        return int(text[2:], 16)
+    return int(text, 10)
+
+
+_Loader.add_constructor("tag:yaml.org,2002:int", _construct_int)
+
+
+def yaml_load(text: str | bytes) -> Any:
+    """Parse YAML (str, or bytes in UTF-8/UTF-16 with BOM) with the 1.2 rules above."""
     return yaml.load(text, Loader=_Loader)  # _Loader subclasses SafeLoader: no code exec
 
 
@@ -72,14 +115,25 @@ class ProjectConfig(_Strict):
     results_dir: Path = Path("results")
 
 
+def _file_path(value: Path | None) -> Path | None:
+    """Reject values that cannot be a file, e.g. an empty ``--set logging.file=``."""
+    if value is not None and value.name in ("", ".", ".."):
+        raise ValueError(f"must be a file path, got {str(value)!r} (use null to disable)")
+    return value
+
+
 class LoggingConfig(_Strict):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     file: Path | None = None
+
+    _check_file = field_validator("file")(_file_path)
 
 
 class CacheConfig(_Strict):
     path: Path = Path(".cache/llm/responses.sqlite")
     mode: CacheMode = "readwrite"
+
+    _check_path = field_validator("path")(_file_path)
 
 
 class BudgetConfig(_Strict):
@@ -109,11 +163,15 @@ class RoleConfig(_Strict):
     max_calls: int | None = Field(default=None, ge=0)
 
     def generation_params(self, defaults: GenerationParams) -> GenerationParams:
-        updates = {
+        updates: dict[str, Any] = {
             name: value
-            for name in ("temperature", "top_p", "max_tokens", "seed")
+            for name in ("temperature", "top_p", "max_tokens")
             if (value := getattr(self, name)) is not None
         }
+        # An explicit `seed: null` on a role disables seeding for that role;
+        # leaving the key out inherits llm.defaults.seed.
+        if "seed" in self.model_fields_set:
+            updates["seed"] = self.seed
         return defaults.model_copy(update=updates)
 
 
@@ -153,6 +211,7 @@ class ProviderConfig(_Strict):
     base_url: str | None = None
     api_key_env: str | None = None
     timeout_s: float = Field(default=120.0, gt=0)
+    connect_timeout_s: float = Field(default=10.0, gt=0)
     max_retries: int = Field(default=2, ge=0)
     rpm: float | None = Field(default=None, gt=0)
     verify_model: bool = False
@@ -160,15 +219,30 @@ class ProviderConfig(_Strict):
     allow_remote: bool = False
     # OpenAI's newer models reject `max_tokens` and want `max_completion_tokens`.
     max_tokens_field: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
+    # Request fields this API rejects; they are dropped from the body (but stay
+    # in the cache key). E.g. some hosted reasoning models refuse temperature.
+    omit_params: tuple[Literal["temperature", "top_p", "seed", "stop", "response_format"], ...] = ()
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> ProviderConfig:
-        if self.kind == "openai_compat" and not self.base_url:
+        if self.kind == "mock":
+            if self.cost_tier != "local":
+                raise ValueError("mock providers must have cost_tier 'local'")
+            return self
+        if not self.base_url:
             raise ValueError("openai_compat providers need a base_url")
-        if self.kind == "mock" and self.cost_tier != "local":
-            raise ValueError("mock providers must have cost_tier 'local'")
+        parts = urlsplit(self.base_url)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError(f"base_url must be an http(s) URL with a host, got {self.base_url!r}")
+        try:
+            port = parts.port
+        except ValueError as exc:
+            raise ValueError(f"invalid port in base_url {self.base_url!r}") from exc
+        if self.serve is not None and port is None:
+            # ragrt-serve and the client must agree on the port; never guess.
+            raise ValueError(f"base_url {self.base_url!r} needs an explicit port (serve block)")
         return self
 
 
@@ -201,12 +275,31 @@ class AppConfig(_Strict):
         return self
 
     def resolve_path(self, path: Path) -> Path:
+        """``~`` expands to the home folder; relative paths hang off the project root."""
+        path = path.expanduser()
         return path if path.is_absolute() else self.root / path
 
     def config_hash(self) -> str:
-        """Short, stable fingerprint of the resolved config (for run manifests)."""
-        blob = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        """Short fingerprint of the resolved config (for run manifests).
+
+        Paths are hashed in POSIX form so the same YAML gives the same hash on
+        Windows and macOS.
+        """
+        blob = json.dumps(
+            _portable(self.model_dump(mode="python")), sort_keys=True, separators=(",", ":")
+        )
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def _portable(obj: Any) -> Any:
+    """JSON-ready copy of a model dump with every path written with forward slashes."""
+    if isinstance(obj, PurePath):
+        return obj.as_posix()
+    if isinstance(obj, dict):
+        return {str(k): _portable(v) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return [_portable(v) for v in obj]
+    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -276,10 +369,13 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise ConfigError(f"config file not found: {path}")
     try:
-        with path.open(encoding="utf-8") as fh:
-            data = yaml_load(fh.read())
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"invalid YAML in {path}: {exc}") from exc
+        # Bytes, so PyYAML can detect UTF-16 by its BOM (Windows PowerShell 5.1
+        # writes UTF-16 with `>`); anything else must be UTF-8.
+        data = yaml_load(path.read_bytes())
+    except OSError as exc:
+        raise ConfigError(f"cannot read {path}: {exc}") from exc
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        raise ConfigError(f"invalid YAML in {path} (save it as UTF-8): {exc}") from exc
     if data is None:
         return {}
     if not isinstance(data, dict):
@@ -296,7 +392,7 @@ def _resolve_cli_path(root: Path, path: str | Path) -> Path:
     return p.resolve() if p.exists() else root / p
 
 
-def _resolve_root_path(root: Path, path: str | Path) -> Path:
+def _resolve_root_path(root: Path, path: str | PurePath) -> Path:
     """A path written inside a config file: always relative to the project root."""
     p = Path(path).expanduser()
     return p if p.is_absolute() else root / p
@@ -336,7 +432,11 @@ def load_config(
     for assignment in overrides:
         apply_override(peek, assignment)
     llm_section = peek.get("llm") or {}
+    if not isinstance(llm_section, dict):
+        raise ConfigError(f"'llm' must be a mapping, got {type(llm_section).__name__}")
     providers_rel = llm_section.get("providers_file", DEFAULT_PROVIDERS)
+    if not isinstance(providers_rel, str | PurePath) or not str(providers_rel).strip():
+        raise ConfigError(f"llm.providers_file must be a path, got {providers_rel!r}")
     providers_doc = _read_yaml(_resolve_root_path(root, providers_rel))
     unknown = set(providers_doc) - {"providers"}
     if unknown:
