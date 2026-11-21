@@ -172,18 +172,30 @@ class HybridIndex:
         # Fuse by chunk object, not id: two chunks that share an id (a data bug,
         # or a careless poisoning experiment) must not share one fused score.
         chunks = self.chunks
-        position = {id(c): i for i, c in enumerate(chunks)}
         fused: defaultdict[int, float] = defaultdict(float)
         depth = max(self.depth, k)
         for index in self.indexes:
+            # Positions from this member's own chunk list (members index the same
+            # ids in the same order, but may hold different objects); a chunk
+            # object listed twice fills its slots in order.
+            slots: defaultdict[int, list[int]] = defaultdict(list)
+            for i, c in enumerate(index.chunks):
+                slots[id(c)].append(i)
+            used: defaultdict[int, int] = defaultdict(int)
             lexical = isinstance(index, BM25Index)
             for hit in index.search(query, depth):
                 # BM25 pads its ranking with zero-score chunks (no query term at
                 # all): fillers, not evidence. Dense ranks stay as they are, even
                 # at cosine 0 or below. Broken (non-finite) scores never count.
+                key = id(hit.chunk)
+                n = used[key]
+                used[key] += 1
+                places = slots.get(key, [])
+                if n >= len(places):
+                    continue  # a hit for a chunk this member does not list
                 if not math.isfinite(hit.score) or (lexical and hit.score == 0.0):
                     continue
-                fused[position[id(hit.chunk)]] += 1.0 / (self.rrf_k + hit.rank)
+                fused[places[n]] += 1.0 / (self.rrf_k + hit.rank)
         return top_k(chunks, [fused.get(i, 0.0) for i in range(len(chunks))], k)
 
     def with_extra(self, chunks: Sequence[Chunk]) -> HybridIndex:

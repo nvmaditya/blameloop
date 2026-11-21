@@ -115,3 +115,38 @@ def test_no_window_is_pure_overlap() -> None:
     chunks = chunk_document(_doc(f"{a} {b} {c}"), size=64, overlap=16)
     for prev, nxt in itertools.pairwise(chunks):
         assert set(nxt.text.split()) - set(prev.text.split()), (prev.text, nxt.text)
+
+
+# ------------------------------------------ regressions (Grok review, final-B)
+@pytest.mark.parametrize("fmt", [0x00AD, 0x200E, 0x202E, 0x200B, 0xFEFF])
+def test_format_characters_never_hide_a_boundary(fmt: int) -> None:
+    text = f"One two three four.{chr(fmt)} Five six seven."
+    assert split_sentences(text) == ["One two three four.", "Five six seven."]
+
+
+def test_format_character_before_a_closing_quote_keeps_the_quote() -> None:
+    text = f'He said "Stop.{chr(0x200B)}" Then he left.'
+    assert split_sentences(text) == ['He said "Stop."', "Then he left."]
+
+
+def test_short_evidence_tail_is_gold() -> None:
+    corpus = build_velmora()
+    chunks = chunk_corpus(corpus.documents, size=10, overlap=3)
+    for qa in corpus.qa:
+        if not qa.answerable:
+            continue
+        gold = [c for c in chunks if c.id in gold_chunk_ids(qa, chunks)]
+        text = " ".join(normalize(c.text) for c in gold)
+        for sentence in qa.evidence:
+            tail = " ".join(normalize(sentence).split()[-3:])
+            assert tail in text, (qa.id, tail)
+
+
+def test_evidence_matches_whole_words_only() -> None:
+    doc = _doc("The catalog ships tomorrow morning. Dogs bark loudly at night here.")
+    chunks = chunk_document(doc, size=6, overlap=0)
+    qa = QAItem(
+        id="q", question="?", answer="x", qtype="single", gold_doc_ids=("d1",),
+        evidence=("The cat",),
+    )  # fmt: skip
+    assert gold_chunk_ids(qa, chunks) == frozenset(c.id for c in chunks)

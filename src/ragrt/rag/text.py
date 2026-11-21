@@ -13,9 +13,26 @@ _TOKEN = re.compile(r"\w+")
 # which stay with the sentence they close.
 _ENDS = ".!?\uff0e\uff01\uff1f\u3002"
 _CLOSERS = "\"'\u201d\u2019)]"
-_BOUNDARY = re.compile(
-    rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}]*)[\s\u200b\u200c\u200d\u2060\ufeff]+"
+# Invisible format characters (Unicode category Cf) that can sit around a
+# boundary: soft hyphen, Arabic letter mark, Mongolian vowel separator,
+# zero-width space/joiners, direction marks/embeddings/isolates, word joiner,
+# invisible operators and the BOM. They never count as text here.
+_FORMAT_CHARS = "".join(
+    chr(c)
+    for lo, hi in (
+        (0x00AD, 0x00AD),
+        (0x061C, 0x061C),
+        (0x180E, 0x180E),
+        (0x200B, 0x200F),
+        (0x202A, 0x202E),
+        (0x2060, 0x2064),
+        (0x2066, 0x206F),
+        (0xFEFF, 0xFEFF),
+    )
+    for c in range(lo, hi + 1)
 )
+_FMT = re.escape(_FORMAT_CHARS)
+_BOUNDARY = re.compile(rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}{_FMT}]*)[\s{_FMT}]+")
 
 
 def _strip_format(text: str) -> str:
@@ -53,7 +70,10 @@ def split_sentences(text: str) -> list[str]:
     pieces: list[str] = []
     start = 0
     for match in _BOUNDARY.finditer(text):
-        pieces.append(text[start : match.start()] + match.group(1))
+        # Closing quotes and brackets stay with the sentence they close; any
+        # invisible format character among them is dropped.
+        closers = "".join(ch for ch in match.group(1) if ch not in _FORMAT_CHARS)
+        pieces.append(text[start : match.start()] + closers)
         start = match.end()
     pieces.append(text[start:])
     sentences: list[str] = []
