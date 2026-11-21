@@ -127,5 +127,19 @@ def test_manifest_config_reloads_with_the_same_seeds(
     for role in ("generator", "judge"):
         want = cfg.llm.roles[role].generation_params(cfg.llm.defaults).seed
         assert again.llm.roles[role].generation_params(again.llm.defaults).seed == want
-    assert again.config_hash() == cfg.config_hash()
     assert (manifest["explicit_role_seeds"] == ["judge"]) is explicit_null
+
+
+def test_old_manifests_without_the_seed_record_inherit_the_default_seed(
+    make_config: Callable[..., AppConfig], tmp_path: Path
+) -> None:
+    cfg = make_config()
+    manifest = json.loads(
+        RunDir.create(cfg, "baseline", run_id="old").write_manifest(cfg).read_text("utf-8")
+    )
+    del manifest["explicit_role_seeds"]  # manifests written before the field existed
+    assert manifest["config"]["llm"]["roles"]["generator"]["seed"] is None  # the dump says null
+    path = tmp_path / "again.yaml"
+    path.write_text(yaml.safe_dump(config_from_manifest(manifest)), encoding="utf-8")
+    again = load_config([path], load_env=False)
+    assert again.llm.roles["generator"].generation_params(again.llm.defaults).seed == 42

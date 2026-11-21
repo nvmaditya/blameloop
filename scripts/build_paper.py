@@ -163,8 +163,7 @@ def format_ref(e: dict[str, str]) -> str:
     lead = authors(e.get("author", "")) or e.get("organization", "")
     title = e.get("title", "").rstrip(".")
     parts = [lead or title]  # software without named authors leads with its name
-    if e.get("year"):
-        parts[0] += f" ({e['year']})."
+    parts[0] += f" ({e['year']})." if e.get("year") else "."
     if lead:
         parts.append(f"{title}.")
     venue = e.get("journal") or e.get("booktitle") or e.get("howpublished") or e.get("publisher")
@@ -197,6 +196,11 @@ def number_citations(md: str) -> tuple[str, list[str]]:
 
 
 # ---------------------------------------------------------------- markdown
+# Pandoc's rule for inline math: no space just inside the dollars, and no digit
+# right after the closing one, so "$0.08 ... $30.68" stays money.
+MATH = re.compile(r"(?<!\\)\$(?=\S)([^$\n]*?\S)\$(?!\d)")
+
+
 def esc(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -206,9 +210,7 @@ def inline(tokens: list[Any]) -> str:
     out: list[str] = []
     for t in tokens:
         if t.type == "text":
-            text = esc(t.content)
-            text = re.sub(r"\$([^$]+)\$", r"<i>\1</i>", text)  # inline math as italics
-            out.append(text)
+            out.append(MATH.sub(r"<i>\1</i>", esc(t.content)))  # inline math as italics
         elif t.type == "code_inline":
             out.append(f'<font face="Mono" size="8.4">{esc(t.content)}</font>')
         elif t.type in ("softbreak", "hardbreak"):

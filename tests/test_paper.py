@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import itertools
 import re
 from pathlib import Path
+from types import ModuleType
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "docs" / "paper"
@@ -39,3 +43,30 @@ def test_no_wrapped_line_turns_into_a_list_item() -> None:
     for prev, line in itertools.pairwise(lines):
         if line.startswith("+ "):
             assert not prev.strip() or prev.lstrip().startswith("+ "), line
+
+
+def _builder() -> ModuleType:
+    pytest.importorskip("reportlab")  # the `paper` extra
+    pytest.importorskip("markdown_it")
+    spec = importlib.util.spec_from_file_location(
+        "build_paper", ROOT / "scripts" / "build_paper.py"
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_dollar_amounts_are_not_math() -> None:
+    bp = _builder()
+    assert bp.MATH.sub(r"<i>\1</i>", "cost $0.08, then $30.68 (Sonnet $26.08)") == (
+        "cost $0.08, then $30.68 (Sonnet $26.08)"
+    )
+    assert bp.MATH.sub(r"<i>\1</i>", "fusion ($k = 60$) and top-$k$") == (
+        "fusion (<i>k = 60</i>) and top-<i>k</i>"
+    )
+
+
+def test_the_paper_builds(tmp_path: Path) -> None:
+    out = _builder().build(tmp_path / "paper.pdf")
+    assert out.read_bytes()[:5] == b"%PDF-" and out.stat().st_size > 100_000

@@ -416,8 +416,10 @@ and 238 newly written questions, and re-ran the whole Claude Haiku 5.5 chain
 | Cheap set left | 3/209 | 9/202 |
 
 The leak rate stayed at 0 of 27, the same defense was best for each family, and no
-defense broke an attack. Only the cheap set leaves more attacks on the rebuilt
-corpus (9 of 202, all query attacks).
+defense broke an attack. More query attacks survive the defenses on the rebuilt
+corpus: query normalisation leaves 7 of 36 (first build: 4 of 34), the cheap set 9
+of 202, all of them query attacks, and all eight defenses 6 of 202 (first build: 1
+of 209).
 
 # 7 Discussion and limitations
 
