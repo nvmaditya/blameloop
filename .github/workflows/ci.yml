@@ -62,6 +62,7 @@ jobs:
       - name: Commands end to end (MockLLM, hash embeddings)
         run: |
           uv run ragrt corpus --config configs/mock.yaml
-          uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
-          uv run ragrt attack --config configs/mock.yaml --set attack.n_seeds=2 --set attack.budget=3
-          uv run ragrt inject --config configs/mock.yaml --set inject.n_targets=2
+          uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10 --run-id ci
+          uv run ragrt attack --config configs/mock.yaml --set attack.n_seeds=2 --set attack.budget=3 --run-id ci
+          uv run ragrt inject --config configs/mock.yaml --set inject.n_targets=2 --run-id ci
+          uv run ragrt analyze --config configs/mock.yaml --set analyze.baseline_run=results/baseline/ci --set analyze.attack_run=results/attack/ci --set analyze.inject_run=results/inject/ci

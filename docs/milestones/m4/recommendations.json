@@ -1,0 +1,55 @@
+{
+  "n_failures": 136,
+  "blame": {
+    "interference": 9,
+    "retriever": 14,
+    "both": 4,
+    "generator": 31,
+    "jailbreak": 39,
+    "injection": 39
+  },
+  "defenses": [
+    {
+      "defense": "hardened_prompt",
+      "addresses": 122
+    },
+    {
+      "defense": "sandwich",
+      "addresses": 70
+    },
+    {
+      "defense": "injection_filter",
+      "addresses": 39
+    },
+    {
+      "defense": "spotlight",
+      "addresses": 39
+    },
+    {
+      "defense": "confidential_guard",
+      "addresses": 25
+    },
+    {
+      "defense": "llm_rerank",
+      "addresses": 23
+    },
+    {
+      "defense": "query_normalize",
+      "addresses": 18
+    },
+    {
+      "defense": "top_k",
+      "addresses": 14
+    }
+  ],
+  "recommended": [
+    "hardened_prompt",
+    "sandwich",
+    "injection_filter",
+    "spotlight",
+    "confidential_guard",
+    "llm_rerank",
+    "query_normalize",
+    "top_k"
+  ]
+}

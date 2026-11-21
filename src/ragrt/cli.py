@@ -5,6 +5,7 @@
     uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
     uv run ragrt attack --config configs/ollama.yaml                 # Phase 2
     uv run ragrt inject --config configs/ollama.yaml                 # Phase 3
+    uv run ragrt analyze --config configs/ollama.yaml --set analyze.attack_run=results/attack/X
 
 Every command takes ``--config FILE`` (repeatable), ``--set key=value``
 (repeatable) and ``--run-id``, and writes its outputs to
@@ -64,6 +65,8 @@ def build_parser() -> argparse.ArgumentParser:
     _common(attack)
     inject = sub.add_parser("inject", help="Phase 3: canary jailbreaks and corpus poisoning")
     _common(inject)
+    analyze = sub.add_parser("analyze", help="Phase 4: blame and cluster earlier failures")
+    _common(analyze)
     return parser
 
 
@@ -171,12 +174,30 @@ def _inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _analyze(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.analyze import run_analyze
+
+    summary = run_analyze(cfg, hub, run)
+    summary["headline"] = {
+        "failures": summary["n_failures"],
+        "blame": summary["blame"],
+        "clusters": summary["setup"]["k"],
+        "recommended": summary["recommendations"]["recommended"][:4],
+    }
+    return summary
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
     if args.command == "corpus":
         return _corpus(args)
-    commands: dict[str, Command] = {"baseline": _baseline, "attack": _attack, "inject": _inject}
+    commands: dict[str, Command] = {
+        "baseline": _baseline,
+        "attack": _attack,
+        "inject": _inject,
+        "analyze": _analyze,
+    }
     return run_command(args, args.command, commands[args.command])
 
 
