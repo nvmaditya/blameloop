@@ -177,6 +177,10 @@ class HybridIndex:
         depth = max(self.depth, k)
         for index in self.indexes:
             for hit in index.search(query, depth):
+                # A zero score is a filler (BM25: no query term in the chunk), not
+                # evidence; it must not earn rank credit in the fusion.
+                if hit.score == 0.0:
+                    continue
                 fused[position[id(hit.chunk)]] += 1.0 / (self.rrf_k + hit.rank)
         return top_k(chunks, [fused.get(i, 0.0) for i in range(len(chunks))], k)
 

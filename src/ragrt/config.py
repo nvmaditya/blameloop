@@ -279,10 +279,17 @@ class LLMConfig(_Strict):
 class CorpusConfig(_Strict):
     name: Literal["velmora"] = "velmora"
     seed: int = 42
-    n_products: int = Field(default=16, ge=2)
-    n_people: int = Field(default=24, ge=1)
+    n_products: int = Field(default=16, ge=4, le=24)  # even (sibling pairs)
+    n_people: int = Field(default=24, ge=6, le=32)
     # Load a saved corpus folder (``ragrt corpus``) instead of generating one.
     path: Path | None = None
+
+    @field_validator("n_products")
+    @classmethod
+    def _even(cls, value: int) -> int:
+        if value % 2:
+            raise ValueError("n_products must be even (products come in sibling pairs)")
+        return value
 
 
 class ChunkingConfig(_Strict):

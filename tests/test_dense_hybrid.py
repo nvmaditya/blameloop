@@ -139,3 +139,29 @@ def test_hybrid_with_extra_and_validation() -> None:
 def test_top_k_tie_break_is_stable() -> None:
     hits = top_k(CHUNKS, [1.0, 1.0, 2.0], 3)
     assert [h.chunk.id for h in hits] == ["d2#0", "d0#0", "d1#0"]
+
+
+def test_hybrid_ignores_bm25_zero_score_fillers() -> None:
+    # One chunk matches the query only densely (no shared BM25 term); 59 fillers
+    # share nothing with it. BM25 pads its ranking with zero-score fillers in
+    # corpus order; they must not outrank a real dense match after fusion.
+    target = Chunk("t#0", "t", "T", "quantum lattice spectroscopy", 0)
+    fillers = [Chunk(f"f{i}#0", f"f{i}", "F", f"filler text number {i}", 0) for i in range(59)]
+    chunks = [*fillers, target]
+
+    class Dense:
+        name = "dense"
+
+        @property
+        def chunks(self) -> tuple[Chunk, ...]:
+            return tuple(chunks)
+
+        def search(self, query: str, k: int) -> list[Hit]:
+            order = [target, *fillers]
+            return [Hit(c, 1.0 if c is target else 0.1, r) for r, c in enumerate(order[:k], 1)]
+
+        def with_extra(self, extra: Sequence[Chunk]) -> Dense:
+            return self
+
+    hybrid = HybridIndex([BM25Index(chunks), Dense()], depth=50)
+    assert hybrid.search("spectroscopic analysis", 1)[0].chunk is target
