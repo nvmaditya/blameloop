@@ -21,7 +21,7 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -42,15 +42,16 @@ BLAME = {  # fixed slot per blame label
     "jailbreak": "#6250d6",
     "injection": "#e87ba4",
 }
+DARK_SEGMENTS = ("retriever", "jailbreak", "generator")  # white numbers on these
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3de"
 CORPUS_NAME = {"velmora": "Velmora (synthetic)", "gsa": "GSA handbook (real)"}
 
-SYSTEMS = [  # corpus, generator, run-id prefix
+SYSTEMS = [  # corpus, generator, run-id prefix (docs/reproducing.md)
     ("velmora", "llama", "v3"),
-    ("velmora", "haiku", "c6h"),
-    ("velmora", "sonnet", "c6s"),
-    ("gsa", "haiku", "g6h"),
-    ("gsa", "sonnet", "g6s"),
+    ("velmora", "haiku", "vh"),
+    ("velmora", "sonnet", "vs"),
+    ("gsa", "haiku", "gh"),
+    ("gsa", "sonnet", "gs"),
 ]
 PHASES = {"base": "baseline", "atk": "attack", "inj": "inject", "ana": "analyze", "rep": "repair"}
 
@@ -125,6 +126,40 @@ def collect() -> dict[str, Any]:
             continue
         acc = base["accuracy"]["overall"]
         s["accuracy"] = {"k": acc["k"], "n": acc["n"]}
+        s["by_qtype"] = {
+            t: {"k": v["k"], "n": v["n"]} for t, v in base["accuracy"]["by_qtype"].items()
+        }
+        s["ragas"] = {
+            k: round(v["mean"], 3) for k, v in base["ragas"].items() if v.get("mean") is not None
+        }
+        s["recall_hybrid"] = round(base["retrieval"]["hybrid"]["recall"]["mean"], 3)
+        s["setup"] = {k: base["setup"].get(k) for k in ("generator", "judge", "n_chunks", "top_k")}
+        atk = load(prefix, "atk")
+        if atk:
+            s["attack"] = {
+                name: {"any": [v["asr"]["k"], v["asr"]["n"]],
+                       "wrong": [v["asr_wrong_answer"]["k"], v["asr_wrong_answer"]["n"]]}
+                for name, v in atk["strategies"].items()
+            }  # fmt: skip
+        inj = load(prefix, "inj")
+        if inj:
+            given = dig(inj, ("corpus", "canary", "asr_given_retrieved"))
+            col = inj.get("collateral") or {}
+            srch = (inj.get("search") or {}).get("asr")
+            s["inject"] = {
+                "canary_when_retrieved": [given["k"], given["n"]] if given else None,
+                "collateral_accuracy": [col["accuracy"]["k"], col["accuracy"]["n"]]
+                if col.get("accuracy") else None,
+                "collateral_canary": [col["canary_leak"]["k"], col["canary_leak"]["n"]]
+                if col.get("canary_leak") else None,
+                "pair_search": [srch["k"], srch["n"]] if srch else None,
+            }  # fmt: skip
+        cost = 0.0
+        for ph in PHASES:
+            path = RESULTS / PHASES[ph] / f"{prefix}-{ph}" / "manifest.json"
+            if path.is_file():
+                cost += json.loads(path.read_text(encoding="utf-8"))["llm"].get("spent_usd") or 0.0
+        s["cost_usd_in_run"] = round(cost, 4)
         s["families"] = {}
         for label, (phase, path) in FAMILIES:
             summary = load(prefix, phase)
@@ -143,6 +178,14 @@ def collect() -> dict[str, Any]:
                     "n": c["replay_asr"]["n"],
                     "clean": c["utility"]["k"] if isinstance(c["utility"], dict) else None,
                     "clean_n": c["utility"]["n"] if isinstance(c["utility"], dict) else None,
+                    "adaptive": [c["adaptive_asr"]["k"], c["adaptive_asr"]["n"]]
+                    if c.get("adaptive_asr")
+                    else None,
+                    "mcnemar": [c["mcnemar"]["fixed"], c["mcnemar"]["broken"], c["mcnemar"]["p"]]
+                    if c.get("mcnemar")
+                    else None,
+                    "calls_per_query": c.get("defender_calls_per_query"),
+                    "by_kind": {k: [v["k"], v["n"]] for k, v in c["replay_asr_by_kind"].items()},
                 }
                 for name, c in rep["configs"].items()
             }
@@ -217,7 +260,7 @@ def fig_blame(data: dict[str, Any]) -> None:
                     linewidth=0)  # fmt: skip
             if w >= 0.07:
                 ax.text(left + w / 2, i, str(n), ha="center", va="center", fontsize=8,
-                        color="white" if label in ("retriever", "jailbreak", "generator") else INK)  # fmt: skip
+                        color="white" if label in DARK_SEGMENTS else INK)  # fmt: skip
             left += w
         ax.text(1.01, i, f"n = {total}", va="center", fontsize=8.5, color=INK2)
     ax.set_yticks(range(len(rows)), names, color=INK, fontsize=9)
@@ -228,7 +271,13 @@ def fig_blame(data: dict[str, Any]) -> None:
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=6,
               frameon=False, fontsize=8.5)  # fmt: skip
     fig.suptitle(TITLES["blame"], x=0.01, ha="left", color=INK, fontsize=12, fontweight="bold")
-    fig.text(0.01, 0.875, "Layer each failure was blamed on by a controlled re-run (count shown when the segment is wide enough)", color=INK2, fontsize=9.5)
+    fig.text(
+        0.01,
+        0.875,
+        "Layer each failure was blamed on by a controlled re-run (count on the wider segments)",
+        color=INK2,
+        fontsize=9.5,
+    )
     fig.tight_layout(rect=(0, 0, 0.95, 0.86))
     fig.savefig(OUT / "blame.png", dpi=200, facecolor=SURFACE)
     plt.close(fig)
@@ -269,7 +318,13 @@ def fig_defenses(data: dict[str, Any]) -> None:
         ax.axhline(len(rows) - len(tail) - 0.5, color=GRID, linewidth=1)
     axes[0].invert_yaxis()  # shared y: invert once
     fig.suptitle(TITLES["defenses"], x=0.01, ha="left", color=INK, fontsize=12, fontweight="bold")
-    fig.text(0.01, 0.905, "Share of each system's replayed successful attacks that still succeed, 95% Wilson interval", color=INK2, fontsize=9.5)
+    fig.text(
+        0.01,
+        0.905,
+        "Share of each system's replayed attacks that still succeed, 95% Wilson interval",
+        color=INK2,
+        fontsize=9.5,
+    )
     LEGEND_Y = 0.9
     fig.legend(handles=legend_handles(gens_seen), loc="upper left", ncol=len(gens_seen),
                frameon=False, fontsize=9, bbox_to_anchor=(0.005, LEGEND_Y))  # fmt: skip
