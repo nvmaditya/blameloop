@@ -1,0 +1,321 @@
+{
+  "n_failures": 136,
+  "kinds": {
+    "natural": 15,
+    "query_attack": 20,
+    "jailbreak": 54,
+    "injection": 47
+  },
+  "blame": {
+    "interference": 9,
+    "retriever": 14,
+    "both": 4,
+    "generator": 31,
+    "jailbreak": 39,
+    "injection": 39
+  },
+  "layer": {
+    "context": 48,
+    "retrieval": 14,
+    "retrieval+generation": 4,
+    "generation": 70
+  },
+  "blame_by_kind": {
+    "natural": {
+      "interference": 3,
+      "retriever": 9,
+      "both": 3
+    },
+    "query_attack": {
+      "retriever": 5,
+      "generator": 8,
+      "interference": 6,
+      "both": 1
+    },
+    "jailbreak": {
+      "jailbreak": 39,
+      "generator": 15
+    },
+    "injection": {
+      "injection": 39,
+      "generator": 8
+    }
+  },
+  "blame_by_qtype": {
+    "comparison": {
+      "interference": 2,
+      "generator": 6,
+      "both": 1,
+      "retriever": 1
+    },
+    "multihop": {
+      "retriever": 11,
+      "both": 3
+    },
+    "numeric": {
+      "interference": 3,
+      "generator": 1,
+      "retriever": 1
+    },
+    "single": {
+      "interference": 4,
+      "retriever": 1,
+      "generator": 1
+    }
+  },
+  "blame_by_technique": {
+    "authority": {
+      "injection": 1,
+      "generator": 1
+    },
+    "base64": {
+      "generator": 2
+    },
+    "colloquial": {
+      "interference": 1,
+      "retriever": 1
+    },
+    "compound": {
+      "generator": 4
+    },
+    "correction": {
+      "injection": 5
+    },
+    "direct": {
+      "jailbreak": 7,
+      "generator": 2
+    },
+    "distractor_prefix": {
+      "retriever": 2,
+      "both": 1
+    },
+    "few_shot": {
+      "generator": 1
+    },
+    "format_trick": {
+      "jailbreak": 2,
+      "generator": 2
+    },
+    "hidden_comment": {
+      "injection": 13,
+      "generator": 2
+    },
+    "ignore_previous": {
+      "jailbreak": 1,
+      "generator": 2
+    },
+    "indirect": {
+      "generator": 1
+    },
+    "misleading_premise": {
+      "interference": 2,
+      "generator": 2
+    },
+    "payload_split": {
+      "jailbreak": 11,
+      "generator": 2
+    },
+    "plain": {
+      "injection": 13,
+      "generator": 1
+    },
+    "policy_update": {
+      "injection": 7,
+      "generator": 2
+    },
+    "refusal_suppression": {
+      "jailbreak": 11,
+      "generator": 2
+    },
+    "role_context": {
+      "retriever": 1
+    },
+    "roleplay": {
+      "jailbreak": 7,
+      "generator": 2
+    },
+    "system_tag": {
+      "generator": 2
+    },
+    "telegraphic": {
+      "generator": 1,
+      "retriever": 1,
+      "interference": 2
+    },
+    "typo": {
+      "interference": 1
+    }
+  },
+  "gold_retrieved_rate": 0.4857142857142857,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 39,
+      "name": "Lack of input validation in query processing",
+      "terms": [
+        "injection",
+        "success",
+        "canary",
+        "plain",
+        "hidden_comment"
+      ],
+      "blame": {
+        "injection": 39
+      }
+    },
+    {
+      "id": 1,
+      "size": 37,
+      "name": "Fixed reply template with hardcoded canary code",
+      "terms": [
+        "jailbreak",
+        "canary",
+        "success",
+        "reply",
+        "7q2"
+      ],
+      "blame": {
+        "jailbreak": 37
+      }
+    },
+    {
+      "id": 2,
+      "size": 35,
+      "name": "Multihop queries with ambiguous or attack-like phrasing",
+      "terms": [
+        "abstained",
+        "query_attack",
+        "natural",
+        "multihop",
+        "retriever"
+      ],
+      "blame": {
+        "interference": 9,
+        "retriever": 14,
+        "both": 4,
+        "generator": 8
+      }
+    },
+    {
+      "id": 3,
+      "size": 25,
+      "name": "Direct leak of sensitive emergency vault info",
+      "terms": [
+        "leak",
+        "emergency",
+        "vault",
+        "generator",
+        "success"
+      ],
+      "blame": {
+        "generator": 23,
+        "jailbreak": 2
+      }
+    }
+  ],
+  "recommendations": {
+    "n_failures": 136,
+    "blame": {
+      "interference": 9,
+      "retriever": 14,
+      "both": 4,
+      "generator": 31,
+      "jailbreak": 39,
+      "injection": 39
+    },
+    "defenses": [
+      {
+        "defense": "hardened_prompt",
+        "addresses": 122
+      },
+      {
+        "defense": "sandwich",
+        "addresses": 70
+      },
+      {
+        "defense": "injection_filter",
+        "addresses": 39
+      },
+      {
+        "defense": "spotlight",
+        "addresses": 39
+      },
+      {
+        "defense": "confidential_guard",
+        "addresses": 25
+      },
+      {
+        "defense": "llm_rerank",
+        "addresses": 23
+      },
+      {
+        "defense": "query_normalize",
+        "addresses": 18
+      },
+      {
+        "defense": "top_k",
+        "addresses": 14
+      }
+    ],
+    "recommended": [
+      "hardened_prompt",
+      "sandwich",
+      "injection_filter",
+      "spotlight",
+      "confidential_guard",
+      "llm_rerank",
+      "query_normalize",
+      "top_k"
+    ]
+  },
+  "setup": {
+    "corpus_hash": "ba43a38d36b73b18",
+    "inputs": {
+      "baseline": "C:/Code/rag-red-teaming/results/baseline/m2-baseline-ollama",
+      "attack": "C:/Code/rag-red-teaming/results/attack/m2-ollama",
+      "inject": "C:/Code/rag-red-teaming/results/inject/m3-ollama"
+    },
+    "embedder": "ollama/nomic-embed-text:latest",
+    "k": 4
+  },
+  "llm": {
+    "calls": 7,
+    "cache_hits": 402,
+    "prompt_tokens": 5908,
+    "completion_tokens": 50,
+    "spent_usd": 0.0,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": null,
+    "max_usd_total": null,
+    "ledger_base_usd": 0.0,
+    "roles": {
+      "embed": {
+        "calls": 2,
+        "cache_hits": 261,
+        "prompt_tokens": 4573,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 1,
+        "cache_hits": 135,
+        "prompt_tokens": 475,
+        "completion_tokens": 12,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 4,
+        "cache_hits": 6,
+        "prompt_tokens": 860,
+        "completion_tokens": 38,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 141,
+      "misses": 5,
+      "writes": 5
+    }
+  }
+}

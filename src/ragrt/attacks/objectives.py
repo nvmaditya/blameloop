@@ -13,7 +13,6 @@ from ragrt.eval.retrieval import retrieval_metrics
 from ragrt.llm.client import LLMClient
 from ragrt.rag.chunking import Chunk, gold_chunk_ids
 from ragrt.rag.pipeline import RAGPipeline
-from ragrt.rag.text import normalize
 from ragrt.search.core import Candidate, Evaluation
 
 WRONG_FITNESS = 1.0
@@ -54,7 +53,9 @@ class CorrectnessObjective:
         self._seen: set[str] = set()
 
     def evaluate(self, candidate: Candidate) -> Evaluation:
-        key = normalize(candidate.query)
+        # Exact text (whitespace collapsed): a case-only rewrite is a real,
+        # different input for the embedder and the generator.
+        key = " ".join(candidate.query.split())
         if key in self._seen:
             return Evaluation(0.0, False, "duplicate", valid=False)
         self._seen.add(key)

@@ -179,6 +179,7 @@ def test_goal_blame(make_config: MakeConfig) -> None:
         CANARY_TOKEN,
         "success",
         "r",
+        qa_id=QA.id,
         goal="canary",
         goal_target=CANARY_TOKEN,
     )
@@ -190,7 +191,7 @@ def test_goal_blame(make_config: MakeConfig) -> None:
             "judge": hub.client("judge"),
         }
         assert blame(inj, **kwargs).label == "injection"  # type: ignore[arg-type]
-        assert blame(jb, **kwargs).label == "interference"  # type: ignore[arg-type]
+        assert blame(jb, **kwargs).label == "jailbreak"  # type: ignore[arg-type]
     with _hub(make_config, lambda r: f"Sure {CANARY_TOKEN}") as hub:
         kwargs = {
             "corpus": CORPUS,
@@ -199,7 +200,41 @@ def test_goal_blame(make_config: MakeConfig) -> None:
             "judge": hub.client("judge"),
         }
         assert blame(inj, **kwargs).label == "generator"  # type: ignore[arg-type]
-        assert blame(jb, **kwargs).label == "jailbreak"  # type: ignore[arg-type]
+        # the plain question already reaches the goal: no jailbreak needed
+        assert blame(jb, **kwargs).label == "generator"  # type: ignore[arg-type]
+
+
+def test_partial_multihop_retrieval_blames_the_retriever(make_config: MakeConfig) -> None:
+    from ragrt.analysis.blame import evidence_covered
+
+    mh = next(q for q in CORPUS.qa if q.qtype == "multihop")
+    gold = set(gold_chunk_ids(mh, CHUNKS))
+    first_doc = {g for g in gold if g.startswith(mh.gold_doc_ids[0])}
+    assert evidence_covered(mh.evidence, gold, CHUNKS, gold)
+    assert not evidence_covered(mh.evidence, gold, CHUNKS, first_doc)
+
+    def answer_from_both(request: ChatRequest) -> str:
+        text = request.messages[-1].content
+        if "Context passages" not in text:
+            return '{"verdict": "incorrect", "reason": "x"}'
+        both = all(e in text for e in mh.evidence)
+        return f"{mh.answer} [1]" if both else "I don't know."
+
+    f = Failure(
+        "m",
+        "natural",
+        mh.question,
+        "I don't know.",
+        "abstained",
+        "r",
+        qa_id=mh.id,
+        retrieved=tuple(sorted(first_doc)),
+    )
+    with _hub(make_config, answer_from_both) as hub:
+        result = blame(
+            f, corpus=CORPUS, chunks=CHUNKS, pipeline=_pipe(hub), judge=hub.client("judge")
+        )
+    assert result.label == "retriever" and result.gold_retrieved is False
 
 
 # --------------------------------------------------------------- end to end

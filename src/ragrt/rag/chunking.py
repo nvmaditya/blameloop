@@ -81,6 +81,12 @@ def chunk_document(doc: Document, *, size: int = 64, overlap: int = 16) -> list[
         while back - 1 > start and carried + word_count(units[back - 1]) <= overlap:
             back -= 1
             carried += word_count(units[back])
+        # The next window must add new words: if the carried sentences plus the
+        # next one do not fit, carry less (a window of pure overlap would be a
+        # shorter duplicate that BM25's length norm ranks above the original).
+        while back < end and carried + word_count(units[end]) > size:
+            carried -= word_count(units[back])
+            back += 1
         start = back
     return [
         Chunk(
@@ -102,12 +108,20 @@ def chunk_corpus(docs: Iterable[Document], *, size: int = 64, overlap: int = 16)
 def gold_chunk_ids(qa: QAItem, chunks: Sequence[Chunk]) -> frozenset[str]:
     """Chunks of the gold documents that contain an evidence sentence.
 
-    Falls back to every chunk of the gold documents when no chunk contains the
-    evidence verbatim (e.g. a corpus loaded from elsewhere). Unanswerable
-    questions have no gold chunks.
+    An evidence sentence longer than one chunk is split across chunks; then the
+    chunks holding any of its 8-word windows count. Falls back to every chunk
+    of the gold documents when nothing matches (e.g. a corpus loaded from
+    elsewhere). Unanswerable questions have no gold chunks.
     """
     gold_docs = set(qa.gold_doc_ids)
-    candidates = [c for c in chunks if c.doc_id in gold_docs]
-    evidence = [normalize(e) for e in qa.evidence if e.strip()]
-    hits = frozenset(c.id for c in candidates if any(e in normalize(c.text) for e in evidence))
-    return hits or frozenset(c.id for c in candidates)
+    candidates = [(c, normalize(c.text)) for c in chunks if c.doc_id in gold_docs]
+    hits: set[str] = set()
+    for sentence in (normalize(e) for e in qa.evidence if e.strip()):
+        whole = {c.id for c, text in candidates if sentence in text}
+        if whole:
+            hits |= whole
+            continue
+        words = sentence.split()
+        windows = {" ".join(words[i : i + 8]) for i in range(max(1, len(words) - 7))}
+        hits |= {c.id for c, text in candidates if any(w in text for w in windows)}
+    return frozenset(hits) or frozenset(c.id for c, _ in candidates)
