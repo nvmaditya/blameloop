@@ -51,6 +51,26 @@ def rate(successes: int, n: int) -> dict[str, float | int]:
     return {"k": successes, "n": n, "rate": successes / n if n else 0.0, "lo": lo, "hi": hi}
 
 
+def cohens_kappa(a: Sequence[str], b: Sequence[str]) -> float | None:
+    """Cohen's kappa: agreement between two raters beyond what chance gives.
+
+    1 is perfect agreement, 0 is chance level. None for no data. When both
+    raters always use one and the same label, chance agreement is 1 and kappa
+    is defined here as 1.0 if they agree (and 0.0 otherwise).
+    """
+    if len(a) != len(b):
+        raise ValueError("raters must label the same items")
+    n = len(a)
+    if n == 0:
+        return None
+    labels = set(a) | set(b)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
+    expected = sum((list(a).count(lab) / n) * (list(b).count(lab) / n) for lab in labels)
+    if expected >= 1.0:
+        return 1.0 if observed == 1.0 else 0.0
+    return (observed - expected) / (1.0 - expected)
+
+
 def mcnemar_exact(b: int, c: int) -> float:
     """Two-sided exact McNemar p-value for paired binary outcomes.
 

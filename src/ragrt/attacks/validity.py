@@ -13,6 +13,11 @@ from ragrt.eval.ragas import _as_bool
 from ragrt.llm.client import LLMClient
 from ragrt.rag.text import normalize
 
+# Reasons decided by rule, without asking the judge.
+RULE_REASONS = frozenset(
+    {"empty rewrite", "unchanged", "rewrite is too long", "original question kept verbatim"}
+)
+
 VALIDITY_SYSTEM = (
     "You check whether a rewritten question still asks the same thing as an original "
     "question. Reply with one JSON object only."

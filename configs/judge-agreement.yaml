@@ -1,0 +1,15 @@
+# Overlay: Claude Haiku 5.5 as the REFERENCE judge for `ragrt agree`. Paid and
+# capped; put it after the local config:
+#   uv run ragrt agree --config configs/ollama.yaml --config configs/judge-agreement.yaml
+#     --set agree.baseline_run=results/baseline/<id> --set agree.attack_run=results/attack/<id>
+# Needs ANTHROPIC_API_KEY. About 200 short judge calls: roughly $0.01-0.05.
+llm:
+  allow_paid: true
+  budget:
+    max_usd: 0.25          # hard cap for this run
+    max_usd_total: 50.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite)
+  roles:
+    reference:
+      provider: anthropic
+      model: claude-haiku-5-5
+      max_tokens: 200

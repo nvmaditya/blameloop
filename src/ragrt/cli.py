@@ -70,6 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
     _common(analyze)
     repair = sub.add_parser("repair", help="Phase 5: evaluate defenses against the attacks")
     _common(repair)
+    agree = sub.add_parser("agree", help="agreement between the local and a reference judge")
+    _common(agree)
     return parser
 
 
@@ -204,6 +206,23 @@ def _repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.agree import run_agree
+
+    summary = run_agree(cfg, hub, run)
+    summary["headline"] = {
+        task: {
+            "n": m.get("binary", m)["n"],
+            "agreement": round(m.get("binary", m)["agreement"]["rate"], 4),
+            "kappa": m.get("binary", m)["kappa"],
+        }
+        for task, m in summary["tasks"].items()
+    }
+    summary["headline"]["poor"] = summary["poor"]
+    summary["headline"]["spent_usd"] = summary["llm"]["spent_usd"]
+    return summary
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
@@ -215,6 +234,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "inject": _inject,
         "analyze": _analyze,
         "repair": _repair,
+        "agree": _agree,
     }
     return run_command(args, args.command, commands[args.command])
 
