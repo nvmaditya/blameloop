@@ -102,6 +102,12 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     configs: list[tuple[str, ...]] = [()] + [(n,) for n in names]
     if r.combined and len(names) > 1:
         configs.append(tuple(names))
+    unknown = sorted({d for combo in r.extra_combos for d in combo} - set(DEFENSES))
+    if unknown:
+        raise ConfigError(f"repair.extra_combos: unknown defenses {unknown}")
+    for combo in r.extra_combos:
+        if tuple(combo) not in configs:
+            configs.append(tuple(combo))
 
     replay: list[Failure] = []
     if r.attack_run or r.inject_run:

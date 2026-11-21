@@ -300,3 +300,28 @@ def test_confidential_guard_ignores_ordinary_memo_words() -> None:
 def test_mcnemar_large_counts_do_not_overflow() -> None:
     assert mcnemar_exact(0, 1024) < 1e-300 or mcnemar_exact(0, 1024) == 0.0
     assert mcnemar_exact(600, 600) == pytest.approx(1.0)
+
+
+def test_repair_evaluates_extra_defense_combos(tmp_path: Path) -> None:
+    common = _isolated(tmp_path)
+    assert main(["inject", *common, "--set", "inject.n_targets=1", "--run-id", "i"]) == 0
+    res = tmp_path / "results"
+    args = [
+        "repair", *common,
+        "--set", f"repair.inject_run={(res / 'inject/i').as_posix()}",
+        "--set", "repair.defenses=[injection_filter,hardened_prompt,sandwich]",
+        "--set", "repair.extra_combos=[[injection_filter,hardened_prompt]]",
+        "--set", "repair.n_utility=2", "--set", "repair.adaptive.enabled=false",
+        "--run-id", "r",
+    ]  # fmt: skip
+    assert main(args) == 0
+    summary = json.loads((res / "repair" / "r" / "summary.json").read_text("utf-8"))
+    assert "injection_filter+hardened_prompt" in summary["configs"]
+    bad = [*args[:-2], "--set", "repair.extra_combos=[[nope]]", "--run-id", "r2"]
+    assert main(bad) == 2
+
+
+def test_jailbreak_blame_proposes_query_rewriting() -> None:
+    from ragrt.analysis.recommend import DEFENSES_FOR
+
+    assert DEFENSES_FOR["jailbreak"][0] == "query_normalize"

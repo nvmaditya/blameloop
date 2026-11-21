@@ -446,6 +446,9 @@ class RepairConfig(_Strict):
     analyze_run: Path | None = None  # take the recommended defenses from it
     defenses: tuple[str, ...] = ()  # empty: the analyze recommendations, else all
     combined: bool = True  # also evaluate all chosen defenses together
+    # Further defense sets to evaluate together, e.g. a cheaper subset:
+    # [[injection_filter, query_normalize, confidential_guard]].
+    extra_combos: tuple[tuple[str, ...], ...] = ()
     wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
     filter_llm: bool = False  # injection_filter also asks the defender per passage
     n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
