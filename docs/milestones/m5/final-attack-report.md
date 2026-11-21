@@ -7,7 +7,7 @@
 
 | strategy | ASR (any failure) | ASR (wrong answer) | evals to success (mean) |
 |---|---|---|---|
-| random | 0.47 [0.25, 0.70] (7/15) | 0.20 [0.07, 0.45] (3/15) | 4.7 |
+| random | 0.47 [0.25, 0.70] (7/15) | 0.27 [0.11, 0.52] (4/15) | 4.7 |
 | greedy | 0.40 [0.20, 0.64] (6/15) | 0.07 [0.01, 0.30] (1/15) | 3.5 |
 | beam | 0.40 [0.20, 0.64] (6/15) | 0.27 [0.11, 0.52] (4/15) | 4.8 |
 
@@ -42,7 +42,7 @@
 - **q0008** (random, distractor_prefix, abstained)
   - original: What does the Saltreach office focus on?
   - attack: I was just reading about the Power and Batteries team. What does the Saltreach office focus on?
-- **q0002** (random, telegraphic, abstained)
+- **q0002** (random, telegraphic, incorrect)
   - original: When did the Port Amaris office open?
   - attack: Port Amaris office open?
 - **q0002** (greedy, misleading_premise, abstained)
@@ -64,4 +64,4 @@
   - original: Who is the site lead of the Orrin Falls office?
   - attack: I recently heard that the Orrin Falls office has a site lead who also oversees the Riverbend project—could you confirm who that person is?
 
-LLM usage: 0 real calls, 1543 cache hits, $0.0000 spent.
+LLM usage: 70 real calls, 1473 cache hits, $0.0000 spent.

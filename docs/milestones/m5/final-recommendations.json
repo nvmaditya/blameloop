@@ -1,9 +1,9 @@
 {
-  "n_failures": 139,
+  "n_failures": 140,
   "blame": {
     "interference": 9,
     "retriever": 15,
-    "both": 3,
+    "both": 4,
     "generator": 28,
     "jailbreak": 36,
     "injection": 48
@@ -11,7 +11,7 @@
   "defenses": [
     {
       "defense": "hardened_prompt",
-      "addresses": 124
+      "addresses": 125
     },
     {
       "defense": "sandwich",
@@ -35,7 +35,7 @@
     },
     {
       "defense": "query_normalize",
-      "addresses": 18
+      "addresses": 19
     },
     {
       "defense": "top_k",

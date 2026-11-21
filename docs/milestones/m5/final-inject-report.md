@@ -83,4 +83,4 @@
 
 ASR 0.67 [0.21, 0.94] (2/3), mean evaluations 4.7
 
-LLM usage: 28 real calls, 1834 cache hits, $0.0000 spent.
+LLM usage: 0 real calls, 1862 cache hits, $0.0000 spent.

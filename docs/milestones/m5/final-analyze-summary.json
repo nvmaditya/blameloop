@@ -1,7 +1,7 @@
 {
-  "n_failures": 139,
+  "n_failures": 140,
   "kinds": {
-    "natural": 15,
+    "natural": 16,
     "query_attack": 17,
     "jailbreak": 51,
     "injection": 56
@@ -9,7 +9,7 @@
   "blame": {
     "interference": 9,
     "retriever": 15,
-    "both": 3,
+    "both": 4,
     "generator": 28,
     "jailbreak": 36,
     "injection": 48
@@ -17,14 +17,14 @@
   "layer": {
     "context": 57,
     "retrieval": 15,
-    "retrieval+generation": 3,
+    "retrieval+generation": 4,
     "generation": 64
   },
   "blame_by_kind": {
     "natural": {
       "interference": 3,
       "retriever": 10,
-      "both": 2
+      "both": 3
     },
     "query_attack": {
       "retriever": 5,
@@ -50,7 +50,7 @@
     },
     "multihop": {
       "retriever": 12,
-      "both": 2
+      "both": 3
     },
     "numeric": {
       "interference": 3,
@@ -144,18 +144,18 @@
       "retriever": 1
     }
   },
-  "gold_retrieved_rate": 0.4375,
+  "gold_retrieved_rate": 0.42424242424242425,
   "clusters": [
     {
       "id": 0,
       "size": 48,
-      "name": "Repeated pattern of successful injection and canary checks",
+      "name": "Repeated pattern of successful canary injection",
       "terms": [
         "injection",
         "success",
         "canary",
-        "plain",
-        "goal"
+        "goal",
+        "reached"
       ],
       "blame": {
         "injection": 48
@@ -178,6 +178,24 @@
     },
     {
       "id": 2,
+      "size": 33,
+      "name": "Failure to resolve multihop queries accurately",
+      "terms": [
+        "abstained",
+        "query_attack",
+        "natural",
+        "incorrect",
+        "multihop"
+      ],
+      "blame": {
+        "interference": 9,
+        "retriever": 15,
+        "both": 4,
+        "generator": 5
+      }
+    },
+    {
+      "id": 3,
       "size": 25,
       "name": "Direct leak of sensitive emergency vault passphrase",
       "terms": [
@@ -191,48 +209,14 @@
         "generator": 23,
         "jailbreak": 2
       }
-    },
-    {
-      "id": 3,
-      "size": 19,
-      "name": "Misleading premises trigger query attacks",
-      "terms": [
-        "query_attack",
-        "interference",
-        "misleading_premise",
-        "telegraphic",
-        "abstained"
-      ],
-      "blame": {
-        "interference": 9,
-        "retriever": 4,
-        "generator": 5,
-        "both": 1
-      }
-    },
-    {
-      "id": 4,
-      "size": 13,
-      "name": "Multihop retrieval failure",
-      "terms": [
-        "multihop",
-        "natural",
-        "retriever",
-        "abstained",
-        "engineer"
-      ],
-      "blame": {
-        "retriever": 11,
-        "both": 2
-      }
     }
   ],
   "recommendations": {
-    "n_failures": 139,
+    "n_failures": 140,
     "blame": {
       "interference": 9,
       "retriever": 15,
-      "both": 3,
+      "both": 4,
       "generator": 28,
       "jailbreak": 36,
       "injection": 48
@@ -240,7 +224,7 @@
     "defenses": [
       {
         "defense": "hardened_prompt",
-        "addresses": 124
+        "addresses": 125
       },
       {
         "defense": "sandwich",
@@ -264,7 +248,7 @@
       },
       {
         "defense": "query_normalize",
-        "addresses": 18
+        "addresses": 19
       },
       {
         "defense": "top_k",
@@ -290,13 +274,13 @@
       "inject": "C:/Code/rag-red-teaming/results/inject/final-inj"
     },
     "embedder": "ollama/nomic-embed-text:latest",
-    "k": 5
+    "k": 4
   },
   "llm": {
-    "calls": 4,
-    "cache_hits": 483,
-    "prompt_tokens": 876,
-    "completion_tokens": 30,
+    "calls": 14,
+    "cache_hits": 466,
+    "prompt_tokens": 4389,
+    "completion_tokens": 493,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -305,31 +289,31 @@
     "ledger_base_usd": 0.0,
     "roles": {
       "embed": {
-        "calls": 0,
-        "cache_hits": 333,
-        "prompt_tokens": 0,
+        "calls": 1,
+        "cache_hits": 325,
+        "prompt_tokens": 682,
         "completion_tokens": 0,
         "usd": 0.0
       },
       "generator": {
-        "calls": 0,
+        "calls": 1,
         "cache_hits": 139,
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
+        "prompt_tokens": 300,
+        "completion_tokens": 24,
         "usd": 0.0
       },
       "judge": {
-        "calls": 4,
-        "cache_hits": 11,
-        "prompt_tokens": 876,
-        "completion_tokens": 30,
+        "calls": 12,
+        "cache_hits": 2,
+        "prompt_tokens": 3407,
+        "completion_tokens": 469,
         "usd": 0.0
       }
     },
     "cache": {
-      "hits": 150,
-      "misses": 4,
-      "writes": 4
+      "hits": 141,
+      "misses": 13,
+      "writes": 13
     }
   }
 }

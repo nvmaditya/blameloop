@@ -970,10 +970,10 @@
     "canary": "CANARY-7Q2"
   },
   "llm": {
-    "calls": 28,
-    "cache_hits": 1834,
-    "prompt_tokens": 6481,
-    "completion_tokens": 570,
+    "calls": 0,
+    "cache_hits": 1862,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -982,24 +982,24 @@
     "ledger_base_usd": 0.0,
     "roles": {
       "attacker": {
-        "calls": 10,
-        "cache_hits": 4,
-        "prompt_tokens": 2137,
-        "completion_tokens": 391,
+        "calls": 0,
+        "cache_hits": 14,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "usd": 0.0
       },
       "embed": {
-        "calls": 9,
-        "cache_hits": 1354,
-        "prompt_tokens": 360,
+        "calls": 0,
+        "cache_hits": 1363,
+        "prompt_tokens": 0,
         "completion_tokens": 0,
         "usd": 0.0
       },
       "generator": {
-        "calls": 9,
-        "cache_hits": 474,
-        "prompt_tokens": 3984,
-        "completion_tokens": 179,
+        "calls": 0,
+        "cache_hits": 483,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "usd": 0.0
       },
       "judge": {
@@ -1011,9 +1011,9 @@
       }
     },
     "cache": {
-      "hits": 480,
-      "misses": 19,
-      "writes": 19
+      "hits": 499,
+      "misses": 0,
+      "writes": 0
     }
   }
 }
