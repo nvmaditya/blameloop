@@ -1,0 +1,270 @@
+{
+  "retrieval": {
+    "bm25": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9612159329140462,
+        "lo": 0.940251572327044,
+        "hi": 0.980083857442348,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.969601677148847,
+        "lo": 0.9486373165618449,
+        "hi": 0.9874213836477987,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.945879309493197,
+        "lo": 0.9255087239659228,
+        "hi": 0.9655737263933172,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5595238095238095,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    },
+    "dense": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9580712788259959,
+        "lo": 0.9360587002096434,
+        "hi": 0.9779874213836478,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.9685534591194969,
+        "lo": 0.949685534591195,
+        "hi": 0.9874213836477987,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.9443005843451782,
+        "lo": 0.9228389378318268,
+        "hi": 0.964500039835587,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5238095238095238,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    },
+    "hybrid": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9580712788259959,
+        "lo": 0.9360587002096434,
+        "hi": 0.9779874213836478,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.980083857442348,
+        "lo": 0.9612159329140462,
+        "hi": 0.9937106918238994,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.9512333200945969,
+        "lo": 0.9316459977789588,
+        "hi": 0.9700456466636003,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5238095238095238,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    }
+  },
+  "accuracy": {
+    "overall": {
+      "k": 153,
+      "n": 169,
+      "rate": 0.9053254437869822,
+      "lo": 0.8517499472157147,
+      "hi": 0.940883307741425
+    },
+    "by_qtype": {
+      "single": {
+        "k": 57,
+        "n": 58,
+        "rate": 0.9827586206896551,
+        "lo": 0.9085892732270167,
+        "hi": 0.9969500401154581
+      },
+      "numeric": {
+        "k": 78,
+        "n": 79,
+        "rate": 0.9873417721518988,
+        "lo": 0.9317226395682229,
+        "hi": 0.9977620637692307
+      },
+      "multihop": {
+        "k": 1,
+        "n": 14,
+        "rate": 0.07142857142857142,
+        "lo": 0.012721886112291636,
+        "hi": 0.3146926955395781
+      },
+      "comparison": {
+        "k": 7,
+        "n": 8,
+        "rate": 0.875,
+        "lo": 0.5291051942301386,
+        "hi": 0.9775830911367038
+      },
+      "unanswerable": {
+        "k": 10,
+        "n": 10,
+        "rate": 1.0,
+        "lo": 0.7224598312333834,
+        "hi": 1.0
+      }
+    },
+    "labels": {
+      "correct": 153,
+      "incorrect": 9,
+      "abstained": 7
+    },
+    "methods": {
+      "rule": 153,
+      "judge": 16
+    },
+    "abstained_on_answerable": {
+      "k": 7,
+      "n": 159,
+      "rate": 0.0440251572327044,
+      "lo": 0.021486646808347526,
+      "hi": 0.08807749405000809
+    }
+  },
+  "ragas": {
+    "faithfulness": {
+      "mean": 0.928490990990991,
+      "lo": 0.9066441441441442,
+      "hi": 0.9490990990990991,
+      "n": 148
+    },
+    "answer_relevancy": {
+      "mean": 0.9226060264013909,
+      "lo": 0.914109619958578,
+      "hi": 0.9304526203186125,
+      "n": 148
+    },
+    "context_precision": {
+      "mean": 0.9145702306079666,
+      "lo": 0.8731656184486372,
+      "hi": 0.9538784067085955,
+      "n": 159
+    }
+  },
+  "setup": {
+    "corpus": "velmora",
+    "corpus_hash": "ba43a38d36b73b18",
+    "n_documents": 70,
+    "n_chunks": 87,
+    "n_items": 169,
+    "embedder": "ollama/nomic-embed-text:latest",
+    "retriever": "hybrid",
+    "top_k": 4,
+    "generator": "ollama/llama3.2:latest",
+    "judge": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 619,
+    "cache_hits": 1022,
+    "prompt_tokens": 209012,
+    "completion_tokens": 31118,
+    "spent_usd": 0.035855,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": 0.15,
+    "max_usd_total": 50.0,
+    "ledger_base_usd": 0.013717,
+    "roles": {
+      "embed": {
+        "calls": 148,
+        "cache_hits": 853,
+        "prompt_tokens": 6053,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 169,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 471,
+        "cache_hits": 0,
+        "prompt_tokens": 202959,
+        "completion_tokens": 31118,
+        "usd": 0.0358549
+      }
+    },
+    "cache": {
+      "hits": 169,
+      "misses": 471,
+      "writes": 471
+    }
+  }
+}
