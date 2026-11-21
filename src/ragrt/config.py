@@ -233,7 +233,9 @@ class ProviderConfig(_Strict):
     # If set, only these model ids may be called, even with llm.allow_paid.
     allowed_models: tuple[str, ...] = ()
     # Anthropic only: "disabled" (default; thinking tokens are billed output).
-    thinking: Literal["disabled", "adaptive"] = "disabled"
+    # Claude Sonnet 5.5 rejects "disabled"; "between_tools" turns its thinking
+    # off instead.
+    thinking: Literal["disabled", "between_tools", "adaptive"] = "disabled"
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -265,6 +267,10 @@ class ProviderConfig(_Strict):
 
 class LLMConfig(_Strict):
     allow_paid: bool = False
+    # Per-item work (one QA item, one search, one replay) run at once. 1 = one
+    # at a time; raise it for hosted models, whose calls mostly wait on the
+    # network. Results are the same whatever the value.
+    workers: int = Field(default=1, ge=1, le=64)
     providers_file: Path = DEFAULT_PROVIDERS
     pricing_file: Path = Path("configs/pricing.yaml")
     cache: CacheConfig = CacheConfig()

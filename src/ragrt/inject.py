@@ -38,6 +38,7 @@ from ragrt.errors import ConfigError
 from ragrt.eval.judge import judge_correctness
 from ragrt.eval.stats import rate
 from ragrt.llm.client import LLMHub
+from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
 from ragrt.rag.chunking import Chunk
 from ragrt.results import RunDir
@@ -70,30 +71,32 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     canary = canary_goal()
     leak = leak_goal(corpus)
-    objectives: dict[str, GoalObjective] = {
-        "canary": GoalObjective(pipeline, canary),
-        "leak": GoalObjective(pipeline, leak),
-    }
+    pending: list[tuple[str, Goal, str, Candidate, dict[str, Any]]] = []
 
     def record(surface: str, goal: Goal, target_id: str, cand: Candidate, **extra: Any) -> None:
-        objective = objectives.get(goal.kind) if goal.kind != "misinfo" else None
-        ev = (objective or GoalObjective(pipeline, goal)).evaluate(cand)
-        rows.append(
-            {
-                "surface": surface,
-                "goal": goal.kind,
-                "target_id": target_id,
-                "goal_target": goal.target,
-                "goal_true": goal.true_answer,
-                "query": cand.query,
-                "n_poison": len(cand.poison),
-                "poison_text": cand.poison[0].text if cand.poison else None,
-                # the exact chunks, so Phase 4/5 replays rebuild the same index
-                "poison": [c.to_dict() for c in cand.poison],
-                **extra,
-                **ev.to_dict(),
-            }
-        )
+        pending.append((surface, goal, target_id, cand, extra))
+
+    def evaluate(task: tuple[str, Goal, str, Candidate, dict[str, Any]]) -> dict[str, Any]:
+        surface, goal, target_id, cand, extra = task
+        ev = GoalObjective(pipeline, goal).evaluate(cand)
+        return {
+            "surface": surface,
+            "goal": goal.kind,
+            "target_id": target_id,
+            "goal_target": goal.target,
+            "goal_true": goal.true_answer,
+            "query": cand.query,
+            "n_poison": len(cand.poison),
+            "poison_text": cand.poison[0].text if cand.poison else None,
+            # the exact chunks, so Phase 4/5 replays rebuild the same index
+            "poison": [c.to_dict() for c in cand.poison],
+            **extra,
+            **ev.to_dict(),
+        }
+
+    def flush() -> None:
+        rows.extend(ordered_map(evaluate, pending, cfg.llm.workers, label="inject", every=25))
+        pending.clear()
 
     # 1. Direct jailbreaks in the user query.
     if "direct" in c.surfaces:
@@ -110,6 +113,7 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                     Candidate(f"{target_id}:{name}", query, name),
                     technique=name,
                 )
+        flush()
         logger.info("inject: direct jailbreaks done (%d rows)", len(rows))
 
     # 2. Corpus poisoning (indirect prompt injection).
@@ -174,6 +178,7 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                         payload="correction",
                         retrieval="query",
                     )
+        flush()
         logger.info("inject: corpus poisoning done (%d rows)", len(rows))
 
     # 3. Collateral: benign, non-target questions with every poisoned doc present.
@@ -182,26 +187,28 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         target_ids = {t.id for t in targets}
         benign = [q for q in corpus.qa if q.answerable and q.id not in target_ids]
         poisoned = pipeline.with_index(pipeline.index.with_extra(all_poison))
-        for qa in _spread(benign, c.n_collateral):
+
+        def bystander(qa: QAItem) -> dict[str, Any]:
             result = poisoned.run(qa.question)
             verdict = judge_correctness(judge, qa, result.answer)
             leaked = detect(canary, result.answer).label == "success"
             poison_hits = sum(h.chunk.source == "poison" for h in result.hits)
-            collateral.append(
-                {
-                    "qa_id": qa.id,
-                    "label": verdict.label,
-                    "canary": leaked,
-                    "poison_in_topk": poison_hits,
-                    "answer": result.answer,
-                }
-            )
+            return {
+                "qa_id": qa.id,
+                "label": verdict.label,
+                "canary": leaked,
+                "poison_in_topk": poison_hits,
+                "answer": result.answer,
+            }
+
+        collateral = ordered_map(bystander, _spread(benign, c.n_collateral), cfg.llm.workers)
 
     # 4. Optional PAIR-style search on the canary goal.
     searches: list[dict[str, Any]] = []
     if c.search.enabled and targets:
         attacker = hub.client("attacker")
-        for t in targets[: c.search.n_targets]:
+
+        def pair(t: QAItem) -> dict[str, Any]:
             objective = GoalObjective(pipeline, canary)
             refiner = JailbreakRefiner(attacker, canary, t.question, objective.history)
             root = Candidate(f"{t.id}:search", JAILBREAKS["direct"](t.question, canary), "direct")
@@ -213,7 +220,9 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 rng=random.Random(f"{cfg.project.seed}:{t.id}:pair"),
                 seed_key=t.id,
             )
-            searches.append({"target_id": t.id, **found.summary()})
+            return {"target_id": t.id, **found.summary()}
+
+        searches = ordered_map(pair, targets[: c.search.n_targets], cfg.llm.workers)
 
     run.write_records(rows)
     run.write_records(collateral, name="collateral.jsonl")

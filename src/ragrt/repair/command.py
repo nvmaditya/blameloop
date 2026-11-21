@@ -29,16 +29,18 @@ from ragrt.attacks.objectives import CorrectnessObjective, GoalObjective
 from ragrt.config import AppConfig
 from ragrt.data import Corpus, corpus_hash
 from ragrt.data.select import stratified
+from ragrt.data.types import QAItem
 from ragrt.errors import ConfigError
 from ragrt.eval.judge import judge_correctness
 from ragrt.eval.stats import mcnemar_exact, rate
 from ragrt.llm.client import LLMClient, LLMHub
+from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
 from ragrt.rag.chunking import Chunk
 from ragrt.rag.pipeline import RAGPipeline
 from ragrt.repair.defenses import DEFENSES, build_defenses
 from ragrt.results import RunDir
-from ragrt.search import Candidate, greedy_search
+from ragrt.search import Candidate, SearchResult, greedy_search
 from ragrt.seeds import select_seeds
 
 logger = logging.getLogger(__name__)
@@ -111,13 +113,18 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     if r.max_replay is not None:
         replay = replay[: r.max_replay]
     utility_items = stratified(corpus.qa, r.n_utility)
-    proposer = MutationProposer(
-        build_mutators(
-            [op for op in cfg.attack.operators if op in RULE_OPS or r.adaptive.llm_operators],
-            attacker,
-            [d.title for d in corpus.documents if not d.confidential],
+
+    def proposer() -> MutationProposer:
+        return MutationProposer(
+            build_mutators(
+                [op for op in cfg.attack.operators if op in RULE_OPS or r.adaptive.llm_operators],
+                attacker,
+                [d.title for d in corpus.documents if not d.confidential],
+            )
         )
-    )
+
+    proposer()  # fail fast on a bad operator name
+    workers = cfg.llm.workers
     logger.info(
         "repair: %d defense configs, %d replay items, %d utility items",
         len(configs),
@@ -140,17 +147,27 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         pipe = base.replace(**ds.settings)
         label = ds.label
         before = _defender_calls(hub)
-        latencies: list[float] = []
         outcomes: dict[str, bool] = {}
-        for f in replay:
-            row = replay_one(f, pipe, judge, corpus, chunks)
+
+        def replay_item(f: Failure, pipe: RAGPipeline = pipe) -> dict[str, Any]:
+            return replay_one(f, pipe, judge, corpus, chunks)
+
+        rows = ordered_map(replay_item, replay, workers, label=f"repair {label} replay", every=25)
+        for f, row in zip(replay, rows, strict=True):
             outcomes[f.id] = bool(row["success"])
             records.append({"defense": label, "phase": "replay", **row})
-        correct = 0
-        for qa in utility_items:
+
+        def utility(qa: QAItem, pipe: RAGPipeline = pipe) -> tuple[float, bool, str]:
             result = pipe.run(qa.question)
-            latencies.append(result.latency_s)
             ok = judge_correctness(judge, qa, result.answer).correct
+            return result.latency_s, ok, result.answer
+
+        latencies: list[float] = []
+        correct = 0
+        for qa, (latency, ok, answer) in zip(
+            utility_items, ordered_map(utility, utility_items, workers), strict=True
+        ):
+            latencies.append(latency)
             correct += ok
             records.append(
                 {
@@ -159,7 +176,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                     "item": qa.id,
                     "kind": qa.qtype,
                     "success": ok,
-                    "answer": result.answer,
+                    "answer": answer,
                 }
             )
         defender_calls = _defender_calls(hub) - before  # replay + utility only
@@ -173,19 +190,24 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 cfg.attack.seed_qtypes,
                 max_tries=4 * r.adaptive.n_seeds,
             )
-            broken = 0
-            for qa in seeds:
+
+            def attack_again(
+                qa: QAItem, pipe: RAGPipeline = pipe, label: str = label
+            ) -> SearchResult:
                 objective = CorrectnessObjective(
                     pipe, judge, qa, chunks, validity=cfg.attack.validity_check
                 )
-                found = greedy_search(
+                return greedy_search(
                     Candidate(qa.id, qa.question),
-                    proposer,
+                    proposer(),
                     objective,
                     budget=r.adaptive.budget,
                     rng=random.Random(f"{cfg.project.seed}:{qa.id}:repair"),
                     seed_key=f"{qa.id}:{label}",
                 )
+
+            broken = 0
+            for qa, found in zip(seeds, ordered_map(attack_again, seeds, workers), strict=True):
                 broken += found.success
                 records.append(
                     {
