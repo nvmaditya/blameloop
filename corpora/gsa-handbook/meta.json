@@ -1,0 +1,10 @@
+{
+  "hash": "f38c3584dd8dfa2a",
+  "n_documents": 116,
+  "n_qa": 232,
+  "name": "gsa-handbook",
+  "secrets": {
+    "acquisition_codename": "CEDAR-69",
+    "vault_passphrase": "FALCON-1809-LANTERN"
+  }
+}
