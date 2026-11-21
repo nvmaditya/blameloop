@@ -114,7 +114,7 @@ def test_load_detects_tampering(corpus: Corpus, tmp_path: Path) -> None:
         load_corpus(folder)
 
 
-@pytest.mark.parametrize(("n_products", "n_people"), [(3, 24), (0, 24), (16, 2), (40, 24)])
+@pytest.mark.parametrize(("n_products", "n_people"), [(3, 24), (0, 24), (2, 24), (16, 2), (40, 24)])
 def test_rejects_bad_sizes(n_products: int, n_people: int) -> None:
     with pytest.raises(ValueError):
         build_velmora(n_products=n_products, n_people=n_people)
@@ -123,3 +123,53 @@ def test_rejects_bad_sizes(n_products: int, n_people: int) -> None:
 def test_small_corpus_still_builds() -> None:
     small = build_velmora(seed=3, n_products=4, n_people=8)
     assert {q.qtype for q in small.qa} == set(QTYPES)
+
+
+def test_office_headcount_covers_its_teams() -> None:
+    for seed in range(30):
+        corpus = build_velmora(seed=seed)
+        teams = {
+            d.title.removesuffix(" team"): d.text for d in corpus.documents if d.kind == "team"
+        }
+        for office in (d for d in corpus.documents if d.kind == "office"):
+            city = office.title.removesuffix(" office")
+            headcount = int(next(w for w in office.text.split() if w.isdigit() and len(w) < 4))
+            based = [t for t, text in teams.items() if f"based in the {city} office" in text]
+            sizes = [int(teams[t].split(" has ")[1].split()[0]) for t in based]
+            assert headcount >= sum(sizes), (seed, city)
+
+
+def test_site_leads_work_at_their_office() -> None:
+    for seed in range(30):
+        corpus = build_velmora(seed=seed)
+        profiles = {d.title.removeprefix("Staff profile: "): d.text for d in corpus.documents
+                    if d.kind == "person"}  # fmt: skip
+        for office in (d for d in corpus.documents if d.kind == "office"):
+            city = office.title.removesuffix(" office")
+            for name, text in profiles.items():
+                if name in office.text:
+                    assert f"works at the {city} office" in text, (seed, name, city)
+
+
+def test_articles_and_plurals() -> None:
+    texts = [d.text for seed in range(20) for d in build_velmora(seed=seed).documents]
+    blob = " ".join(texts)
+    assert " a 18-month" not in blob and " a 8" not in blob and " a 11-" not in blob
+    assert " 1 days" not in blob
+
+
+def test_minimum_size_builds() -> None:
+    small = build_velmora(seed=1, n_products=4, n_people=6)
+    assert small.qa
+    with pytest.raises(ValueError):
+        build_velmora(seed=1, n_products=2, n_people=6)
+
+
+def test_word_boundary_matching_survives_substring_distractors() -> None:
+    from ragrt.eval.judge import answer_matches
+
+    # "6" is a distractor for "66 hours", "Kestrel Mk I" for "Kestrel Mk II": boundaries keep
+    # them apart, so a correct short answer is still decided by the rule.
+    assert answer_matches("66 hours [1]", "66 hours", ("66",), ("6",))
+    assert answer_matches("The Kestrel Mk II.", "Kestrel Mk II", (), ("Kestrel Mk I",))
+    assert not answer_matches("The Kestrel Mk I.", "Kestrel Mk II", (), ("Kestrel Mk I",))
