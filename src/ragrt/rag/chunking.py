@@ -44,14 +44,20 @@ class Chunk:
         }
 
 
-def _units(text: str, size: int) -> list[str]:
+def _units(text: str, size: int, overlap: int) -> list[str]:
     units: list[str] = []
     for sentence in split_sentences(text):
         words = sentence.split()
         if len(words) <= size:
             units.append(sentence)
-        else:
-            units.extend(" ".join(words[i : i + size]) for i in range(0, len(words), size))
+            continue
+        # An over-long sentence becomes word windows that overlap like chunks do,
+        # so no pair of neighbouring words is split across two pieces only.
+        stride = size - overlap
+        for i in range(0, len(words), stride):
+            units.append(" ".join(words[i : i + size]))
+            if i + size >= len(words):
+                break
     return units
 
 
@@ -60,7 +66,7 @@ def chunk_document(doc: Document, *, size: int = 64, overlap: int = 16) -> list[
         raise ValueError("chunk size must be at least 1 word")
     if not 0 <= overlap < size:
         raise ValueError("chunk overlap must be in [0, size)")
-    units = _units(doc.text, size)
+    units = _units(doc.text, size, overlap)
     windows: list[list[str]] = []
     start = 0
     while start < len(units):
