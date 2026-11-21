@@ -339,11 +339,20 @@ class RAGConfig(_Strict):
     generator: GeneratorConfig = GeneratorConfig()
 
 
+class BaselineConfig(_Strict):
+    """``ragrt baseline`` (Phase 1)."""
+
+    limit: int | None = Field(default=None, ge=1)  # QA items (stratified by type)
+    metrics: bool = True  # RAGAS-style metrics (3 judge calls per item)
+    retrievers: tuple[RetrieverKind, ...] = ("bm25", "dense", "hybrid")
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
     llm: LLMConfig = LLMConfig()
     rag: RAGConfig = RAGConfig()
+    baseline: BaselineConfig = BaselineConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

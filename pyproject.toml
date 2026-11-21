@@ -35,6 +35,7 @@ dev = [
 ]
 
 [project.scripts]
+ragrt = "ragrt.cli:main"
 ragrt-smoke = "ragrt.llm.smoke:main"
 ragrt-serve = "ragrt.llm.serve:main"
 

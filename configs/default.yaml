@@ -84,3 +84,9 @@ rag:
   generator:
     role: generator
     system_prompt: null # null = ragrt.rag.prompts.DEFAULT_SYSTEM_PROMPT
+
+# `ragrt baseline` (Phase 1): score the unattacked system.
+baseline:
+  limit: null           # all QA items; e.g. 20 for a quick run (stratified by type)
+  metrics: true         # RAGAS-style metrics: 3 judge calls per item
+  retrievers: [bm25, dense, hybrid]   # retrieval-only comparison (no LLM calls)
