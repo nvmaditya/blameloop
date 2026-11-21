@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     corpus = sub.add_parser("corpus", help="generate the synthetic corpus and save it")
     _common(corpus)
+    realcorpus = sub.add_parser("realcorpus", help="build a corpus from real markdown pages")
+    _common(realcorpus)
+    export = sub.add_parser("export", help="release successful attacks as a replayable benchmark")
+    _common(export)
     corpus.add_argument("--out", default=None, help="output folder (default: data/<name>)")
     baseline = sub.add_parser("baseline", help="Phase 1: score the unattacked RAG system")
     _common(baseline)
@@ -233,11 +237,54 @@ def _agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _export(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from ragrt.benchmark import export_benchmark
+    from ragrt.rag.build import build_corpus
+
+    try:
+        cfg = _load(args)
+        e = cfg.export
+        corpus = build_corpus(cfg)
+        out = cfg.resolve_path(e.out) if e.out else None
+        name = e.name or (out.name if out is not None else corpus.name)
+        out = out or cfg.resolve_path(Path("benchmark") / name)
+
+        def opt(p: Path | None) -> Path | None:
+            return cfg.resolve_path(p) if p is not None else None
+
+        manifest = export_benchmark(
+            corpus,
+            out,
+            name=name,
+            source=cfg.realcorpus.source if cfg.rag.corpus.path is not None else "",
+            baseline=opt(e.baseline_run),
+            attack=opt(e.attack_run),
+            inject=opt(e.inject_run),
+            analyze=opt(e.analyze_run),
+        )
+    except (ConfigError, OSError, ValueError) as exc:
+        print(f"CONFIG ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(manifest["counts"], indent=2, sort_keys=True))
+    print(f"benchmark: {out}")
+    return 0
+
+
+def _realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.realcorpus import run_realcorpus
+
+    return run_realcorpus(cfg, hub, run)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
     if args.command == "corpus":
         return _corpus(args)
+    if args.command == "export":
+        return _export(args)
     commands: dict[str, Command] = {
         "baseline": _baseline,
         "attack": _attack,
@@ -245,6 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "analyze": _analyze,
         "repair": _repair,
         "agree": _agree,
+        "realcorpus": _realcorpus,
     }
     return run_command(args, args.command, commands[args.command])
 

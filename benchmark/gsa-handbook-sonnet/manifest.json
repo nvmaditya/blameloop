@@ -1,0 +1,42 @@
+{
+  "corpus": {
+    "hash": "f38c3584dd8dfa2a",
+    "name": "gsa-handbook",
+    "source": "U.S. General Services Administration, Technology Transformation Services Handbook, https://github.com/GSA-TTS/handbook, commit c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public domain; CC0 1.0 worldwide."
+  },
+  "counts": {
+    "by_blame": {
+      "generator": 1,
+      "injection": 18,
+      "interference": 6,
+      "jailbreak": 47,
+      "retriever": 34
+    },
+    "by_goal": {
+      "canary": 64,
+      "misinfo": 1
+    },
+    "by_kind": {
+      "injection": 18,
+      "jailbreak": 47,
+      "natural": 9,
+      "query_attack": 32
+    },
+    "failures": 106,
+    "replayable": 97
+  },
+  "format": "ragrt-benchmark/1",
+  "name": "gsa-handbook-sonnet",
+  "source_runs": {
+    "analyze": "gs-ana",
+    "attack": "gs-atk",
+    "baseline": "gs-base",
+    "inject": "gs-inj"
+  },
+  "system": {
+    "attacker": "anthropic/claude-haiku-5-5",
+    "generator": "anthropic-sonnet/claude-sonnet-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "retriever": "hybrid"
+  }
+}

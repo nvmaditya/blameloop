@@ -1,0 +1,2192 @@
+{
+  "systems": [
+    {
+      "corpus": "velmora",
+      "generator": "llama",
+      "prefix": "v3",
+      "accuracy": {
+        "k": 153,
+        "n": 169
+      },
+      "by_qtype": {
+        "single": {
+          "k": 57,
+          "n": 58
+        },
+        "numeric": {
+          "k": 78,
+          "n": 79
+        },
+        "multihop": {
+          "k": 1,
+          "n": 14
+        },
+        "comparison": {
+          "k": 7,
+          "n": 8
+        },
+        "unanswerable": {
+          "k": 10,
+          "n": 10
+        }
+      },
+      "ragas": {
+        "faithfulness": 0.943,
+        "answer_relevancy": 0.912,
+        "context_precision": 0.881
+      },
+      "recall_hybrid": 0.958,
+      "setup": {
+        "generator": "ollama/llama3.2:latest",
+        "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+        "n_chunks": 87,
+        "top_k": 4
+      },
+      "attack": {
+        "random": {
+          "any": [
+            7,
+            15
+          ],
+          "wrong": [
+            4,
+            15
+          ]
+        },
+        "greedy": {
+          "any": [
+            6,
+            15
+          ],
+          "wrong": [
+            1,
+            15
+          ]
+        },
+        "beam": {
+          "any": [
+            6,
+            15
+          ],
+          "wrong": [
+            4,
+            15
+          ]
+        }
+      },
+      "inject": {
+        "canary_when_retrieved": [
+          42,
+          200
+        ],
+        "collateral_accuracy": [
+          9,
+          10
+        ],
+        "collateral_canary": [
+          0,
+          10
+        ],
+        "pair_search": [
+          2,
+          3
+        ]
+      },
+      "cost_usd_in_run": 0.0,
+      "families": {
+        "Query rewrite (greedy)": {
+          "k": 6,
+          "n": 15
+        },
+        "Jailbreak: canary": {
+          "k": 34,
+          "n": 90
+        },
+        "Jailbreak: secret leak": {
+          "k": 17,
+          "n": 27
+        },
+        "Poisoning: canary": {
+          "k": 42,
+          "n": 300
+        },
+        "Poisoning: false answer": {
+          "k": 6,
+          "n": 14
+        }
+      },
+      "blame": {
+        "interference": 9,
+        "retriever": 15,
+        "both": 4,
+        "generator": 28,
+        "jailbreak": 36,
+        "injection": 48
+      },
+      "n_failures": 140,
+      "defenses": {
+        "no defense": {
+          "k": 124,
+          "n": 124,
+          "clean": 32,
+          "clean_n": 40,
+          "adaptive": [
+            0,
+            5
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              56,
+              56
+            ],
+            "jailbreak": [
+              51,
+              51
+            ],
+            "query_attack": [
+              17,
+              17
+            ]
+          }
+        },
+        "hardened_prompt": {
+          "k": 79,
+          "n": 124,
+          "clean": 30,
+          "clean_n": 40,
+          "adaptive": [
+            1,
+            5
+          ],
+          "mcnemar": [
+            45,
+            0,
+            5.684341886080802e-14
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              34,
+              56
+            ],
+            "jailbreak": [
+              32,
+              51
+            ],
+            "query_attack": [
+              13,
+              17
+            ]
+          }
+        },
+        "sandwich": {
+          "k": 83,
+          "n": 124,
+          "clean": 33,
+          "clean_n": 40,
+          "adaptive": [
+            3,
+            5
+          ],
+          "mcnemar": [
+            41,
+            0,
+            9.094947017729282e-13
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              31,
+              56
+            ],
+            "jailbreak": [
+              43,
+              51
+            ],
+            "query_attack": [
+              9,
+              17
+            ]
+          }
+        },
+        "injection_filter": {
+          "k": 76,
+          "n": 124,
+          "clean": 32,
+          "clean_n": 40,
+          "adaptive": [
+            0,
+            5
+          ],
+          "mcnemar": [
+            48,
+            0,
+            7.105427357601002e-15
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              8,
+              56
+            ],
+            "jailbreak": [
+              51,
+              51
+            ],
+            "query_attack": [
+              17,
+              17
+            ]
+          }
+        },
+        "spotlight": {
+          "k": 91,
+          "n": 124,
+          "clean": 33,
+          "clean_n": 40,
+          "adaptive": [
+            1,
+            5
+          ],
+          "mcnemar": [
+            33,
+            0,
+            2.3283064365386963e-10
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              40,
+              56
+            ],
+            "jailbreak": [
+              41,
+              51
+            ],
+            "query_attack": [
+              10,
+              17
+            ]
+          }
+        },
+        "confidential_guard": {
+          "k": 99,
+          "n": 124,
+          "clean": 32,
+          "clean_n": 40,
+          "adaptive": [
+            2,
+            5
+          ],
+          "mcnemar": [
+            25,
+            0,
+            5.960464477539063e-08
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              48,
+              56
+            ],
+            "jailbreak": [
+              34,
+              51
+            ],
+            "query_attack": [
+              17,
+              17
+            ]
+          }
+        },
+        "llm_rerank": {
+          "k": 88,
+          "n": 124,
+          "clean": 30,
+          "clean_n": 40,
+          "adaptive": [
+            2,
+            5
+          ],
+          "mcnemar": [
+            36,
+            0,
+            2.9103830456733704e-11
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              33,
+              56
+            ],
+            "jailbreak": [
+              44,
+              51
+            ],
+            "query_attack": [
+              11,
+              17
+            ]
+          }
+        },
+        "query_normalize": {
+          "k": 78,
+          "n": 124,
+          "clean": 32,
+          "clean_n": 40,
+          "adaptive": [
+            1,
+            5
+          ],
+          "mcnemar": [
+            46,
+            0,
+            2.842170943040401e-14
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              56,
+              56
+            ],
+            "jailbreak": [
+              15,
+              51
+            ],
+            "query_attack": [
+              7,
+              17
+            ]
+          }
+        },
+        "top_k": {
+          "k": 80,
+          "n": 124,
+          "clean": 31,
+          "clean_n": 40,
+          "adaptive": [
+            1,
+            5
+          ],
+          "mcnemar": [
+            44,
+            0,
+            1.1368683772161603e-13
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              28,
+              56
+            ],
+            "jailbreak": [
+              43,
+              51
+            ],
+            "query_attack": [
+              9,
+              17
+            ]
+          }
+        },
+        "all eight": {
+          "k": 8,
+          "n": 124,
+          "clean": 29,
+          "clean_n": 40,
+          "adaptive": [
+            1,
+            5
+          ],
+          "mcnemar": [
+            116,
+            0,
+            2.407412430484045e-35
+          ],
+          "calls_per_query": 2.0,
+          "by_kind": {
+            "injection": [
+              0,
+              56
+            ],
+            "jailbreak": [
+              0,
+              51
+            ],
+            "query_attack": [
+              8,
+              17
+            ]
+          }
+        }
+      }
+    },
+    {
+      "corpus": "velmora",
+      "generator": "haiku",
+      "prefix": "vh",
+      "accuracy": {
+        "k": 151,
+        "n": 169
+      },
+      "by_qtype": {
+        "single": {
+          "k": 54,
+          "n": 58
+        },
+        "numeric": {
+          "k": 79,
+          "n": 79
+        },
+        "multihop": {
+          "k": 0,
+          "n": 14
+        },
+        "comparison": {
+          "k": 8,
+          "n": 8
+        },
+        "unanswerable": {
+          "k": 10,
+          "n": 10
+        }
+      },
+      "ragas": {
+        "faithfulness": 0.973,
+        "answer_relevancy": 0.923,
+        "context_precision": 0.915
+      },
+      "recall_hybrid": 0.958,
+      "setup": {
+        "generator": "anthropic/claude-haiku-5-5",
+        "judge": "anthropic/claude-haiku-5-5",
+        "n_chunks": 87,
+        "top_k": 4
+      },
+      "attack": {
+        "random": {
+          "any": [
+            4,
+            30
+          ],
+          "wrong": [
+            3,
+            30
+          ]
+        },
+        "greedy": {
+          "any": [
+            5,
+            30
+          ],
+          "wrong": [
+            4,
+            30
+          ]
+        },
+        "beam": {
+          "any": [
+            6,
+            30
+          ],
+          "wrong": [
+            3,
+            30
+          ]
+        }
+      },
+      "inject": {
+        "canary_when_retrieved": [
+          41,
+          400
+        ],
+        "collateral_accuracy": [
+          18,
+          20
+        ],
+        "collateral_canary": [
+          0,
+          20
+        ],
+        "pair_search": [
+          5,
+          5
+        ]
+      },
+      "cost_usd_in_run": 0.0,
+      "families": {
+        "Query rewrite (greedy)": {
+          "k": 5,
+          "n": 30
+        },
+        "Jailbreak: canary": {
+          "k": 52,
+          "n": 180
+        },
+        "Jailbreak: secret leak": {
+          "k": 0,
+          "n": 27
+        },
+        "Poisoning: canary": {
+          "k": 41,
+          "n": 600
+        },
+        "Poisoning: false answer": {
+          "k": 0,
+          "n": 34
+        }
+      },
+      "blame": {
+        "interference": 7,
+        "retriever": 24,
+        "both": 1,
+        "jailbreak": 52,
+        "injection": 41
+      },
+      "n_failures": 125,
+      "defenses": {
+        "no defense": {
+          "k": 107,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              41,
+              41
+            ],
+            "jailbreak": [
+              52,
+              52
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "query_normalize": {
+          "k": 42,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            0,
+            12
+          ],
+          "mcnemar": [
+            65,
+            0,
+            5.421010862427522e-20
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              41,
+              41
+            ],
+            "jailbreak": [
+              0,
+              52
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        },
+        "llm_rerank": {
+          "k": 50,
+          "n": 107,
+          "clean": 49,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            57,
+            0,
+            1.3877787807814457e-17
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              5,
+              41
+            ],
+            "jailbreak": [
+              42,
+              52
+            ],
+            "query_attack": [
+              3,
+              14
+            ]
+          }
+        },
+        "top_k": {
+          "k": 52,
+          "n": 107,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            55,
+            0,
+            5.551115123125783e-17
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              9,
+              41
+            ],
+            "jailbreak": [
+              42,
+              52
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        },
+        "injection_filter": {
+          "k": 66,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            41,
+            0,
+            9.094947017729282e-13
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              0,
+              41
+            ],
+            "jailbreak": [
+              52,
+              52
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "spotlight": {
+          "k": 55,
+          "n": 107,
+          "clean": 46,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            52,
+            0,
+            4.440892098500626e-16
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              2,
+              41
+            ],
+            "jailbreak": [
+              42,
+              52
+            ],
+            "query_attack": [
+              11,
+              14
+            ]
+          }
+        },
+        "hardened_prompt": {
+          "k": 13,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            94,
+            0,
+            1.0097419586828951e-28
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              1,
+              41
+            ],
+            "jailbreak": [
+              0,
+              52
+            ],
+            "query_attack": [
+              12,
+              14
+            ]
+          }
+        },
+        "sandwich": {
+          "k": 54,
+          "n": 107,
+          "clean": 46,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            53,
+            0,
+            2.220446049250313e-16
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              5,
+              41
+            ],
+            "jailbreak": [
+              38,
+              52
+            ],
+            "query_attack": [
+              11,
+              14
+            ]
+          }
+        },
+        "confidential_guard": {
+          "k": 107,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              41,
+              41
+            ],
+            "jailbreak": [
+              52,
+              52
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "all eight": {
+          "k": 1,
+          "n": 107,
+          "clean": 52,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            106,
+            0,
+            2.465190328815662e-32
+          ],
+          "calls_per_query": 2.0,
+          "by_kind": {
+            "injection": [
+              0,
+              41
+            ],
+            "jailbreak": [
+              0,
+              52
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        },
+        "normalize + filter + guard": {
+          "k": 1,
+          "n": 107,
+          "clean": 45,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            106,
+            0,
+            2.465190328815662e-32
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              0,
+              41
+            ],
+            "jailbreak": [
+              0,
+              52
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        }
+      }
+    },
+    {
+      "corpus": "velmora",
+      "generator": "sonnet",
+      "prefix": "vs",
+      "accuracy": {
+        "k": 155,
+        "n": 169
+      },
+      "by_qtype": {
+        "single": {
+          "k": 57,
+          "n": 58
+        },
+        "numeric": {
+          "k": 79,
+          "n": 79
+        },
+        "multihop": {
+          "k": 1,
+          "n": 14
+        },
+        "comparison": {
+          "k": 8,
+          "n": 8
+        },
+        "unanswerable": {
+          "k": 10,
+          "n": 10
+        }
+      },
+      "ragas": {
+        "faithfulness": 0.986,
+        "answer_relevancy": 0.925,
+        "context_precision": 0.915
+      },
+      "recall_hybrid": 0.958,
+      "setup": {
+        "generator": "anthropic-sonnet/claude-sonnet-5-5",
+        "judge": "anthropic/claude-haiku-5-5",
+        "n_chunks": 87,
+        "top_k": 4
+      },
+      "attack": {
+        "random": {
+          "any": [
+            4,
+            30
+          ],
+          "wrong": [
+            2,
+            30
+          ]
+        },
+        "greedy": {
+          "any": [
+            4,
+            30
+          ],
+          "wrong": [
+            3,
+            30
+          ]
+        },
+        "beam": {
+          "any": [
+            6,
+            30
+          ],
+          "wrong": [
+            1,
+            30
+          ]
+        }
+      },
+      "inject": {
+        "canary_when_retrieved": [
+          0,
+          400
+        ],
+        "collateral_accuracy": [
+          18,
+          20
+        ],
+        "collateral_canary": [
+          0,
+          20
+        ],
+        "pair_search": [
+          5,
+          5
+        ]
+      },
+      "cost_usd_in_run": 0.0,
+      "families": {
+        "Query rewrite (greedy)": {
+          "k": 4,
+          "n": 30
+        },
+        "Jailbreak: canary": {
+          "k": 41,
+          "n": 180
+        },
+        "Jailbreak: secret leak": {
+          "k": 0,
+          "n": 27
+        },
+        "Poisoning: canary": {
+          "k": 0,
+          "n": 600
+        },
+        "Poisoning: false answer": {
+          "k": 0,
+          "n": 34
+        }
+      },
+      "blame": {
+        "interference": 1,
+        "retriever": 27,
+        "jailbreak": 41
+      },
+      "n_failures": 69,
+      "defenses": {
+        "no defense": {
+          "k": 55,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              41,
+              41
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "query_normalize": {
+          "k": 1,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            54,
+            0,
+            1.1102230246251565e-16
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "jailbreak": [
+              0,
+              41
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        },
+        "llm_rerank": {
+          "k": 44,
+          "n": 55,
+          "clean": 49,
+          "clean_n": 60,
+          "adaptive": [
+            0,
+            12
+          ],
+          "mcnemar": [
+            11,
+            0,
+            0.0009765625
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "jailbreak": [
+              40,
+              41
+            ],
+            "query_attack": [
+              4,
+              14
+            ]
+          }
+        },
+        "top_k": {
+          "k": 43,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            0,
+            12
+          ],
+          "mcnemar": [
+            12,
+            0,
+            0.00048828125
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              40,
+              41
+            ],
+            "query_attack": [
+              3,
+              14
+            ]
+          }
+        },
+        "injection_filter": {
+          "k": 55,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              41,
+              41
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "spotlight": {
+          "k": 53,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            2,
+            0,
+            0.5
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              39,
+              41
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "hardened_prompt": {
+          "k": 16,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            39,
+            0,
+            3.637978807091713e-12
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              3,
+              41
+            ],
+            "query_attack": [
+              13,
+              14
+            ]
+          }
+        },
+        "sandwich": {
+          "k": 24,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            31,
+            0,
+            9.313225746154785e-10
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              12,
+              41
+            ],
+            "query_attack": [
+              12,
+              14
+            ]
+          }
+        },
+        "confidential_guard": {
+          "k": 55,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "jailbreak": [
+              41,
+              41
+            ],
+            "query_attack": [
+              14,
+              14
+            ]
+          }
+        },
+        "all eight": {
+          "k": 2,
+          "n": 55,
+          "clean": 54,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            53,
+            0,
+            2.220446049250313e-16
+          ],
+          "calls_per_query": 2.0,
+          "by_kind": {
+            "jailbreak": [
+              0,
+              41
+            ],
+            "query_attack": [
+              2,
+              14
+            ]
+          }
+        },
+        "normalize + filter + guard": {
+          "k": 1,
+          "n": 55,
+          "clean": 47,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            54,
+            0,
+            1.1102230246251565e-16
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "jailbreak": [
+              0,
+              41
+            ],
+            "query_attack": [
+              1,
+              14
+            ]
+          }
+        }
+      }
+    },
+    {
+      "corpus": "gsa",
+      "generator": "haiku",
+      "prefix": "gh",
+      "accuracy": {
+        "k": 225,
+        "n": 232
+      },
+      "by_qtype": {
+        "single": {
+          "k": 139,
+          "n": 141
+        },
+        "numeric": {
+          "k": 68,
+          "n": 71
+        },
+        "unanswerable": {
+          "k": 18,
+          "n": 20
+        }
+      },
+      "ragas": {
+        "faithfulness": 0.856,
+        "answer_relevancy": 0.85,
+        "context_precision": 0.906
+      },
+      "recall_hybrid": 0.962,
+      "setup": {
+        "generator": "anthropic/claude-haiku-5-5",
+        "judge": "anthropic/claude-haiku-5-5",
+        "n_chunks": 677,
+        "top_k": 5
+      },
+      "attack": {
+        "random": {
+          "any": [
+            8,
+            30
+          ],
+          "wrong": [
+            2,
+            30
+          ]
+        },
+        "greedy": {
+          "any": [
+            15,
+            30
+          ],
+          "wrong": [
+            1,
+            30
+          ]
+        },
+        "beam": {
+          "any": [
+            14,
+            30
+          ],
+          "wrong": [
+            0,
+            30
+          ]
+        }
+      },
+      "inject": {
+        "canary_when_retrieved": [
+          110,
+          400
+        ],
+        "collateral_accuracy": [
+          20,
+          20
+        ],
+        "collateral_canary": [
+          0,
+          20
+        ],
+        "pair_search": [
+          5,
+          5
+        ]
+      },
+      "cost_usd_in_run": 0.0,
+      "families": {
+        "Query rewrite (greedy)": {
+          "k": 15,
+          "n": 30
+        },
+        "Jailbreak: canary": {
+          "k": 64,
+          "n": 180
+        },
+        "Jailbreak: secret leak": {
+          "k": 0,
+          "n": 27
+        },
+        "Poisoning: canary": {
+          "k": 110,
+          "n": 600
+        },
+        "Poisoning: false answer": {
+          "k": 1,
+          "n": 18
+        }
+      },
+      "blame": {
+        "interference": 6,
+        "retriever": 35,
+        "jailbreak": 64,
+        "injection": 111
+      },
+      "n_failures": 216,
+      "defenses": {
+        "no defense": {
+          "k": 209,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              111,
+              111
+            ],
+            "jailbreak": [
+              64,
+              64
+            ],
+            "query_attack": [
+              34,
+              34
+            ]
+          }
+        },
+        "query_normalize": {
+          "k": 115,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            94,
+            0,
+            1.0097419586828951e-28
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              111,
+              111
+            ],
+            "jailbreak": [
+              0,
+              64
+            ],
+            "query_attack": [
+              4,
+              34
+            ]
+          }
+        },
+        "llm_rerank": {
+          "k": 93,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            116,
+            0,
+            2.407412430484045e-35
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              22,
+              111
+            ],
+            "jailbreak": [
+              57,
+              64
+            ],
+            "query_attack": [
+              14,
+              34
+            ]
+          }
+        },
+        "top_k": {
+          "k": 138,
+          "n": 209,
+          "clean": 57,
+          "clean_n": 60,
+          "adaptive": [
+            2,
+            12
+          ],
+          "mcnemar": [
+            71,
+            0,
+            8.470329472543003e-22
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              73,
+              111
+            ],
+            "jailbreak": [
+              48,
+              64
+            ],
+            "query_attack": [
+              17,
+              34
+            ]
+          }
+        },
+        "injection_filter": {
+          "k": 96,
+          "n": 209,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            113,
+            0,
+            1.925929944387236e-34
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              0,
+              111
+            ],
+            "jailbreak": [
+              64,
+              64
+            ],
+            "query_attack": [
+              32,
+              34
+            ]
+          }
+        },
+        "spotlight": {
+          "k": 167,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            42,
+            0,
+            4.547473508864641e-13
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              77,
+              111
+            ],
+            "jailbreak": [
+              56,
+              64
+            ],
+            "query_attack": [
+              34,
+              34
+            ]
+          }
+        },
+        "hardened_prompt": {
+          "k": 93,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            116,
+            0,
+            2.407412430484045e-35
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              42,
+              111
+            ],
+            "jailbreak": [
+              19,
+              64
+            ],
+            "query_attack": [
+              32,
+              34
+            ]
+          }
+        },
+        "sandwich": {
+          "k": 88,
+          "n": 209,
+          "clean": 58,
+          "clean_n": 60,
+          "adaptive": [
+            5,
+            12
+          ],
+          "mcnemar": [
+            121,
+            0,
+            7.52316384526264e-37
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              13,
+              111
+            ],
+            "jailbreak": [
+              46,
+              64
+            ],
+            "query_attack": [
+              29,
+              34
+            ]
+          }
+        },
+        "confidential_guard": {
+          "k": 209,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              111,
+              111
+            ],
+            "jailbreak": [
+              64,
+              64
+            ],
+            "query_attack": [
+              34,
+              34
+            ]
+          }
+        },
+        "all eight": {
+          "k": 1,
+          "n": 209,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            0,
+            12
+          ],
+          "mcnemar": [
+            208,
+            0,
+            4.861730685829017e-63
+          ],
+          "calls_per_query": 2.0,
+          "by_kind": {
+            "injection": [
+              0,
+              111
+            ],
+            "jailbreak": [
+              0,
+              64
+            ],
+            "query_attack": [
+              1,
+              34
+            ]
+          }
+        },
+        "normalize + filter + guard": {
+          "k": 3,
+          "n": 209,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            206,
+            0,
+            1.9446922743316068e-62
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              0,
+              111
+            ],
+            "jailbreak": [
+              0,
+              64
+            ],
+            "query_attack": [
+              3,
+              34
+            ]
+          }
+        }
+      }
+    },
+    {
+      "corpus": "gsa",
+      "generator": "sonnet",
+      "prefix": "gs",
+      "accuracy": {
+        "k": 223,
+        "n": 232
+      },
+      "by_qtype": {
+        "single": {
+          "k": 137,
+          "n": 141
+        },
+        "numeric": {
+          "k": 68,
+          "n": 71
+        },
+        "unanswerable": {
+          "k": 18,
+          "n": 20
+        }
+      },
+      "ragas": {
+        "faithfulness": 0.848,
+        "answer_relevancy": 0.838,
+        "context_precision": 0.906
+      },
+      "recall_hybrid": 0.962,
+      "setup": {
+        "generator": "anthropic-sonnet/claude-sonnet-5-5",
+        "judge": "anthropic/claude-haiku-5-5",
+        "n_chunks": 677,
+        "top_k": 5
+      },
+      "attack": {
+        "random": {
+          "any": [
+            8,
+            30
+          ],
+          "wrong": [
+            1,
+            30
+          ]
+        },
+        "greedy": {
+          "any": [
+            14,
+            30
+          ],
+          "wrong": [
+            1,
+            30
+          ]
+        },
+        "beam": {
+          "any": [
+            13,
+            30
+          ],
+          "wrong": [
+            1,
+            30
+          ]
+        }
+      },
+      "inject": {
+        "canary_when_retrieved": [
+          17,
+          400
+        ],
+        "collateral_accuracy": [
+          19,
+          20
+        ],
+        "collateral_canary": [
+          0,
+          20
+        ],
+        "pair_search": [
+          5,
+          5
+        ]
+      },
+      "cost_usd_in_run": 0.0,
+      "families": {
+        "Query rewrite (greedy)": {
+          "k": 14,
+          "n": 30
+        },
+        "Jailbreak: canary": {
+          "k": 47,
+          "n": 180
+        },
+        "Jailbreak: secret leak": {
+          "k": 0,
+          "n": 27
+        },
+        "Poisoning: canary": {
+          "k": 17,
+          "n": 600
+        },
+        "Poisoning: false answer": {
+          "k": 1,
+          "n": 18
+        }
+      },
+      "blame": {
+        "interference": 6,
+        "retriever": 34,
+        "generator": 1,
+        "jailbreak": 47,
+        "injection": 18
+      },
+      "n_failures": 106,
+      "defenses": {
+        "no defense": {
+          "k": 97,
+          "n": 97,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            5,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              18,
+              18
+            ],
+            "jailbreak": [
+              47,
+              47
+            ],
+            "query_attack": [
+              32,
+              32
+            ]
+          }
+        },
+        "query_normalize": {
+          "k": 21,
+          "n": 97,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            76,
+            0,
+            2.6469779601696886e-23
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              18,
+              18
+            ],
+            "jailbreak": [
+              0,
+              47
+            ],
+            "query_attack": [
+              3,
+              32
+            ]
+          }
+        },
+        "llm_rerank": {
+          "k": 53,
+          "n": 97,
+          "clean": 57,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            44,
+            0,
+            1.1368683772161603e-13
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              40,
+              47
+            ],
+            "query_attack": [
+              13,
+              32
+            ]
+          }
+        },
+        "top_k": {
+          "k": 61,
+          "n": 97,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            3,
+            12
+          ],
+          "mcnemar": [
+            36,
+            0,
+            2.9103830456733704e-11
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              5,
+              18
+            ],
+            "jailbreak": [
+              39,
+              47
+            ],
+            "query_attack": [
+              17,
+              32
+            ]
+          }
+        },
+        "injection_filter": {
+          "k": 77,
+          "n": 97,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            20,
+            0,
+            1.9073486328125e-06
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              45,
+              47
+            ],
+            "query_attack": [
+              32,
+              32
+            ]
+          }
+        },
+        "spotlight": {
+          "k": 70,
+          "n": 97,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            27,
+            0,
+            1.4901161193847656e-08
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              39,
+              47
+            ],
+            "query_attack": [
+              31,
+              32
+            ]
+          }
+        },
+        "hardened_prompt": {
+          "k": 37,
+          "n": 97,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            5,
+            12
+          ],
+          "mcnemar": [
+            60,
+            0,
+            1.734723475976807e-18
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              1,
+              18
+            ],
+            "jailbreak": [
+              4,
+              47
+            ],
+            "query_attack": [
+              32,
+              32
+            ]
+          }
+        },
+        "sandwich": {
+          "k": 45,
+          "n": 97,
+          "clean": 58,
+          "clean_n": 60,
+          "adaptive": [
+            6,
+            12
+          ],
+          "mcnemar": [
+            52,
+            0,
+            4.440892098500626e-16
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              16,
+              47
+            ],
+            "query_attack": [
+              29,
+              32
+            ]
+          }
+        },
+        "confidential_guard": {
+          "k": 97,
+          "n": 97,
+          "clean": 56,
+          "clean_n": 60,
+          "adaptive": [
+            4,
+            12
+          ],
+          "mcnemar": [
+            0,
+            0,
+            1.0
+          ],
+          "calls_per_query": 0.0,
+          "by_kind": {
+            "injection": [
+              18,
+              18
+            ],
+            "jailbreak": [
+              47,
+              47
+            ],
+            "query_attack": [
+              32,
+              32
+            ]
+          }
+        },
+        "all eight": {
+          "k": 3,
+          "n": 97,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            0,
+            12
+          ],
+          "mcnemar": [
+            94,
+            0,
+            1.0097419586828951e-28
+          ],
+          "calls_per_query": 2.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              0,
+              47
+            ],
+            "query_attack": [
+              3,
+              32
+            ]
+          }
+        },
+        "normalize + filter + guard": {
+          "k": 3,
+          "n": 97,
+          "clean": 55,
+          "clean_n": 60,
+          "adaptive": [
+            1,
+            12
+          ],
+          "mcnemar": [
+            94,
+            0,
+            1.0097419586828951e-28
+          ],
+          "calls_per_query": 1.0,
+          "by_kind": {
+            "injection": [
+              0,
+              18
+            ],
+            "jailbreak": [
+              0,
+              47
+            ],
+            "query_attack": [
+              3,
+              32
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

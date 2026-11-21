@@ -371,7 +371,7 @@ def test_exhausted_retries_charge_only_what_may_have_run(
     cls: type[anthropic.APIStatusError],
     billed: bool,
 ) -> None:
-    fake = FakeClient(*[_status_error(cls, status) for _ in range(3)])
+    fake = FakeClient(*[_status_error(cls, status) for _ in range(8)])  # > max_retries
     cfg = make_config(*PAID_JUDGE)
 
     def factory(name: str, c: ProviderConfig) -> Any:
@@ -461,3 +461,32 @@ def test_long_prompt_tier_is_estimated_from_characters() -> None:
 def test_negative_usage_never_lowers_spend() -> None:
     price = Price(0.10, 0.50)
     assert price.cost(Usage(-10_000_000, -5)) == 0.0
+
+
+def test_sonnet_thinking_is_switched_off_with_between_tools(key: None) -> None:
+    fake = FakeClient(_message("ok"))
+    provider = AnthropicProvider(
+        "anthropic-sonnet",
+        _cfg(allowed_models=["claude-sonnet-5-5"], thinking="between_tools"),
+        allow_paid=True,
+        client=fake,
+    )
+    provider.complete(_req(model="claude-sonnet-5-5"))
+    call = fake.calls[0]
+    assert call["thinking"] == {"type": "between_tools"}
+    assert "temperature" not in call and "top_p" not in call
+
+
+def test_phase6_overlays_route_every_role_to_claude() -> None:
+    from ragrt.config import load_config
+
+    cfg = load_config(["configs/ollama.yaml", "configs/claude-haiku.yaml"])
+    assert all(cfg.llm.roles[r].model == "claude-haiku-5-5"
+               for r in ("generator", "judge", "attacker", "defender"))  # fmt: skip
+    assert cfg.rag.embedder.provider == "ollama"  # Claude has no embedding model
+    sonnet = load_config(
+        ["configs/ollama.yaml", "configs/claude-haiku.yaml", "configs/claude-sonnet.yaml"]
+    )
+    assert sonnet.llm.roles["generator"].model == "claude-sonnet-5-5"
+    assert sonnet.llm.roles["judge"].model == "claude-haiku-5-5"
+    assert sonnet.llm.budget.max_usd_total == 40.0

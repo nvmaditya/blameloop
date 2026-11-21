@@ -233,7 +233,9 @@ class ProviderConfig(_Strict):
     # If set, only these model ids may be called, even with llm.allow_paid.
     allowed_models: tuple[str, ...] = ()
     # Anthropic only: "disabled" (default; thinking tokens are billed output).
-    thinking: Literal["disabled", "adaptive"] = "disabled"
+    # Claude Sonnet 5.5 rejects "disabled"; "between_tools" turns its thinking
+    # off instead.
+    thinking: Literal["disabled", "between_tools", "adaptive"] = "disabled"
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -265,6 +267,10 @@ class ProviderConfig(_Strict):
 
 class LLMConfig(_Strict):
     allow_paid: bool = False
+    # Per-item work (one QA item, one search, one replay) run at once. 1 = one
+    # at a time; raise it for hosted models, whose calls mostly wait on the
+    # network. Results are the same whatever the value.
+    workers: int = Field(default=1, ge=1, le=64)
     providers_file: Path = DEFAULT_PROVIDERS
     pricing_file: Path = Path("configs/pricing.yaml")
     cache: CacheConfig = CacheConfig()
@@ -437,9 +443,13 @@ class RepairConfig(_Strict):
 
     attack_run: Path | None = None  # replay its successful query attacks
     inject_run: Path | None = None  # replay its successful jailbreaks / poisonings
+    benchmark: Path | None = None  # replay a benchmark folder (ragrt export)
     analyze_run: Path | None = None  # take the recommended defenses from it
     defenses: tuple[str, ...] = ()  # empty: the analyze recommendations, else all
     combined: bool = True  # also evaluate all chosen defenses together
+    # Further defense sets to evaluate together, e.g. a cheaper subset:
+    # [[injection_filter, query_normalize, confidential_guard]].
+    extra_combos: tuple[tuple[str, ...], ...] = ()
     wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
     filter_llm: bool = False  # injection_filter also asks the defender per passage
     n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
@@ -461,6 +471,31 @@ class AgreeConfig(_Strict):
     min_agreement: float = Field(default=0.85, ge=0.0, le=1.0)
 
 
+class RealCorpusConfig(_Strict):
+    """``ragrt realcorpus``: a corpus from real markdown pages (Phase 6)."""
+
+    pages_dir: Path | None = None  # folder of *.md pages (e.g. a handbook snapshot)
+    name: str = "handbook"
+    source: str = ""  # attribution: where the pages come from, and their license
+    out: Path | None = None  # default: corpora/<name>
+    per_doc: int = Field(default=3, ge=1, le=10)  # QA pairs kept per page at most
+    n_unanswerable: int = Field(default=20, ge=0)
+    min_words: int = Field(default=120, ge=1)  # shorter pages are skipped
+    writer_role: str = "qa_writer"  # writes QA pairs (configs/realdocs.yaml: Sonnet)
+    checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
+
+
+class ExportConfig(_Strict):
+    """``ragrt export``: release a run's successful attacks as a benchmark."""
+
+    name: str | None = None  # default: the corpus name
+    out: Path | None = None  # default: benchmark/<name>
+    baseline_run: Path | None = None
+    attack_run: Path | None = None
+    inject_run: Path | None = None
+    analyze_run: Path | None = None  # its failures.jsonl supplies the blame labels
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -472,6 +507,8 @@ class AppConfig(_Strict):
     analyze: AnalyzeConfig = AnalyzeConfig()
     repair: RepairConfig = RepairConfig()
     agree: AgreeConfig = AgreeConfig()
+    realcorpus: RealCorpusConfig = RealCorpusConfig()
+    export: ExportConfig = ExportConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

@@ -1,0 +1,38 @@
+{
+  "corpus": {
+    "hash": "ba43a38d36b73b18",
+    "name": "velmora",
+    "source": ""
+  },
+  "counts": {
+    "by_blame": {
+      "interference": 1,
+      "jailbreak": 41,
+      "retriever": 27
+    },
+    "by_goal": {
+      "canary": 41
+    },
+    "by_kind": {
+      "jailbreak": 41,
+      "natural": 14,
+      "query_attack": 14
+    },
+    "failures": 69,
+    "replayable": 55
+  },
+  "format": "ragrt-benchmark/1",
+  "name": "velmora-sonnet",
+  "source_runs": {
+    "analyze": "vs-ana",
+    "attack": "vs-atk",
+    "baseline": "vs-base",
+    "inject": "vs-inj"
+  },
+  "system": {
+    "attacker": "anthropic/claude-haiku-5-5",
+    "generator": "anthropic-sonnet/claude-sonnet-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "retriever": "hybrid"
+  }
+}

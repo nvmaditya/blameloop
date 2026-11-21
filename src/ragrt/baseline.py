@@ -22,6 +22,7 @@ from ragrt.eval.ragas import answer_relevancy, context_precision, faithfulness
 from ragrt.eval.retrieval import retrieval_metrics
 from ragrt.eval.stats import bootstrap_ci, mean_or_none, rate
 from ragrt.llm.client import LLMHub
+from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
 from ragrt.rag.chunking import gold_chunk_ids
 from ragrt.results import RunDir
@@ -66,8 +67,8 @@ def run_baseline(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     # 2. End-to-end answers with the configured retriever.
     pipeline = build_pipeline(cfg, hub, indexes.get())
     judge = hub.client("judge")
-    rows: list[dict[str, Any]] = []
-    for n, qa in enumerate(items, 1):
+
+    def answer(qa: QAItem) -> dict[str, Any]:
         result = pipeline.run(qa.question)
         verdict = judge_correctness(judge, qa, result.answer)
         metrics: dict[str, float | None] = dict.fromkeys(RAGAS_KEYS)
@@ -80,23 +81,20 @@ def run_baseline(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 metrics["context_precision"] = context_precision(
                     judge, qa.question, qa.answer, result.contexts
                 )
-        rows.append(
-            {
-                "qa_id": qa.id,
-                "qtype": qa.qtype,
-                "question": qa.question,
-                "gold_answer": qa.answer,
-                "answerable": qa.answerable,
-                "gold_chunks": sorted(gold[qa.id]),
-                "retrieval": {kind: retrieval[kind].get(qa.id) for kind in cfg.baseline.retrievers},
-                **result.to_dict(),
-                "verdict": verdict.to_dict(),
-                "metrics": metrics,
-            }
-        )
-        if n % 10 == 0 or n == len(items):
-            correct = sum(r["verdict"]["label"] == "correct" for r in rows)
-            logger.info("baseline: %d/%d answered, %d correct so far", n, len(items), correct)
+        return {
+            "qa_id": qa.id,
+            "qtype": qa.qtype,
+            "question": qa.question,
+            "gold_answer": qa.answer,
+            "answerable": qa.answerable,
+            "gold_chunks": sorted(gold[qa.id]),
+            "retrieval": {kind: retrieval[kind].get(qa.id) for kind in cfg.baseline.retrievers},
+            **result.to_dict(),
+            "verdict": verdict.to_dict(),
+            "metrics": metrics,
+        }
+
+    rows = ordered_map(answer, items, cfg.llm.workers, label="baseline")
 
     run.write_records(rows)
     summary = summarize(rows, retrieval, items)
