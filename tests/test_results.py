@@ -64,10 +64,49 @@ def test_default_run_id_contains_config_hash(
     assert run.run_id.endswith(cfg.config_hash())
 
 
-@pytest.mark.parametrize("bad", ["", "..", "a/b", "a\\b"])
+@pytest.mark.parametrize(
+    "bad",
+    ["", "..", ".", "a/b", "a\\b", "C:", "C:evil", "D:outside", "foo.", "foo ", "NUL",
+     "con.txt", "...", ".. ", "a" * 200],
+)  # fmt: skip
 def test_run_id_must_be_plain(
     make_config: Callable[..., AppConfig], tmp_path: Path, bad: str
 ) -> None:
     cfg = make_config(f"project.results_dir={tmp_path.as_posix()}")
-    with pytest.raises(ValueError, match="plain folder name"):
+    with pytest.raises(ValueError, match="plain folder or file name"):
         RunDir.create(cfg, "x", run_id=bad)
+
+
+def test_default_run_ids_never_collide(
+    make_config: Callable[..., AppConfig], tmp_path: Path
+) -> None:
+    cfg = make_config(f"project.results_dir={tmp_path.as_posix()}")
+    ids = {RunDir.create(cfg, "x").run_id for _ in range(3)}
+    assert len(ids) == 3
+
+
+def test_command_and_file_names_cannot_escape(
+    make_config: Callable[..., AppConfig], tmp_path: Path
+) -> None:
+    cfg = make_config(f"project.results_dir={tmp_path.as_posix()}")
+    with pytest.raises(ValueError, match="command"):
+        RunDir.create(cfg, "../..", run_id="rid")
+    run = RunDir.create(cfg, "x", run_id="safe")
+    with pytest.raises(ValueError, match="file name"):
+        run.write_json("../out.json", {})
+
+
+def test_lone_surrogates_are_written_as_escapes(tmp_path: Path) -> None:
+    path = tmp_path / "s.jsonl"
+    lone = "bad" + chr(0xD800) + "end"
+    write_jsonl(path, [{"q": lone}])
+    assert read_jsonl(path) == [{"q": lone}]
+
+
+def test_manifest_extra_cannot_override_identity(
+    make_config: Callable[..., AppConfig], tmp_path: Path
+) -> None:
+    cfg = make_config(f"project.results_dir={tmp_path.as_posix()}")
+    run = RunDir.create(cfg, "x", run_id="r")
+    manifest = json.loads(run.write_manifest(cfg, {"run_id": "fake"}).read_text("utf-8"))
+    assert manifest["run_id"] == "r"

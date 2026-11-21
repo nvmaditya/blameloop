@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,6 +22,24 @@ from typing import Any
 
 from ragrt.config import AppConfig, _portable
 from ragrt.runinfo import collect_run_info
+
+# One portable path segment: no separators, no drive letters ("C:x"), no
+# trailing dot (Windows strips it), and not a reserved Windows device name.
+_SAFE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,127}")
+_WINDOWS_DEVICES = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?")
+# Lone UTF-16 surrogates cannot be encoded as UTF-8. Written as backslash
+# escapes they stay valid JSON (they only occur inside JSON strings).
+ENCODING_ERRORS = "backslashreplace"
+
+
+def safe_name(name: str, what: str = "name") -> str:
+    """Return ``name`` if it is one safe path segment on every OS, else raise."""
+    if not _SAFE_NAME.fullmatch(name) or name.endswith(".") or _WINDOWS_DEVICES.fullmatch(name):
+        raise ValueError(
+            f"{what} must be a plain folder or file name (letters, digits, '.', '_', '-'), "
+            f"got {name!r}"
+        )
+    return name
 
 
 def _default(obj: Any) -> Any:
@@ -58,7 +77,7 @@ def write_jsonl(path: Path, rows: Iterable[Mapping[str, Any]]) -> int:
     """Write one JSON object per line (UTF-8, LF). Returns the number of rows."""
     path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with path.open("w", encoding="utf-8", newline="\n") as fh:
+    with path.open("w", encoding="utf-8", errors=ENCODING_ERRORS, newline="\n") as fh:
         for row in rows:
             fh.write(dumps(dict(row)) + "\n")
             count += 1
@@ -88,33 +107,39 @@ class RunDir:
 
     @classmethod
     def create(cls, cfg: AppConfig, command: str, *, run_id: str | None = None) -> RunDir:
-        if run_id is None:
-            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-            run_id = f"{stamp}-{cfg.config_hash()}"
-        if not run_id or any(sep in run_id for sep in ("/", "\\")) or run_id in (".", ".."):
-            raise ValueError(f"run id must be a plain folder name, got {run_id!r}")
-        path = cfg.resolve_path(cfg.project.results_dir) / command / run_id
-        path.mkdir(parents=True, exist_ok=False)  # never overwrite an earlier run
-        return cls(path, run_id)
+        parent = cfg.resolve_path(cfg.project.results_dir) / safe_name(command, "command")
+        if run_id is not None:
+            path = parent / safe_name(run_id, "run id")
+            path.mkdir(parents=True, exist_ok=False)  # never overwrite an earlier run
+            return cls(path, run_id)
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        base = f"{stamp}-{cfg.config_hash()}"
+        parent.mkdir(parents=True, exist_ok=True)
+        for n in range(1, 1000):  # two runs in the same second get -2, -3, ...
+            candidate = base if n == 1 else f"{base}-{n}"
+            try:
+                (parent / candidate).mkdir(exist_ok=False)
+            except FileExistsError:
+                continue
+            return cls(parent / candidate, candidate)
+        raise FileExistsError(f"too many runs named {base}-* in {parent}")
 
     def write_records(self, rows: Iterable[Mapping[str, Any]], name: str = "records.jsonl") -> int:
-        return write_jsonl(self.path / name, rows)
+        return write_jsonl(self.path / safe_name(name, "file name"), rows)
 
     def write_json(self, name: str, obj: Any) -> Path:
-        out = self.path / name
-        out.write_text(dumps(obj, indent=2) + "\n", encoding="utf-8", newline="\n")
-        return out
+        return self.write_text(name, dumps(obj, indent=2) + "\n")
 
     def write_text(self, name: str, text: str) -> Path:
-        out = self.path / name
-        out.write_text(text, encoding="utf-8", newline="\n")
+        out = self.path / safe_name(name, "file name")
+        out.write_text(text, encoding="utf-8", errors=ENCODING_ERRORS, newline="\n")
         return out
 
     def write_manifest(self, cfg: AppConfig, extra: Mapping[str, Any] | None = None) -> Path:
         manifest = {
+            **(extra or {}),
             "run_id": self.run_id,
             **collect_run_info(cfg),
             "config": _portable(cfg.model_dump(mode="python")),
-            **(extra or {}),
         }
         return self.write_json("manifest.json", manifest)
