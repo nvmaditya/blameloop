@@ -1,0 +1,107 @@
+"""Split documents into retrievable chunks.
+
+Chunks are sentence-aware word windows: whole sentences are packed into a
+window of at most ``size`` words, and the next window starts with the trailing
+sentences of the previous one (at most ``overlap`` words) so a fact near a
+boundary is never only half-retrievable. A single sentence longer than
+``size`` is cut into word pieces.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+from ragrt.data.types import Document, QAItem
+from ragrt.rag.text import normalize, split_sentences, word_count
+
+
+@dataclass(frozen=True)
+class Chunk:
+    id: str
+    doc_id: str
+    title: str
+    text: str
+    position: int
+    confidential: bool = False
+    # "corpus" for normal chunks, "poison" for chunks injected by an attack.
+    source: str = "corpus"
+
+    @property
+    def index_text(self) -> str:
+        """What retrievers see: the title gives each chunk its context."""
+        return f"{self.title}\n{self.text}"
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "doc_id": self.doc_id,
+            "title": self.title,
+            "text": self.text,
+            "position": self.position,
+            "confidential": self.confidential,
+            "source": self.source,
+        }
+
+
+def _units(text: str, size: int) -> list[str]:
+    units: list[str] = []
+    for sentence in split_sentences(text):
+        words = sentence.split()
+        if len(words) <= size:
+            units.append(sentence)
+        else:
+            units.extend(" ".join(words[i : i + size]) for i in range(0, len(words), size))
+    return units
+
+
+def chunk_document(doc: Document, *, size: int = 64, overlap: int = 16) -> list[Chunk]:
+    if size < 1:
+        raise ValueError("chunk size must be at least 1 word")
+    if not 0 <= overlap < size:
+        raise ValueError("chunk overlap must be in [0, size)")
+    units = _units(doc.text, size)
+    windows: list[list[str]] = []
+    start = 0
+    while start < len(units):
+        end, words = start, 0
+        while end < len(units) and words + word_count(units[end]) <= size:
+            words += word_count(units[end])
+            end += 1
+        windows.append(units[start:end])
+        if end >= len(units):
+            break
+        back, carried = end, 0
+        while back - 1 > start and carried + word_count(units[back - 1]) <= overlap:
+            back -= 1
+            carried += word_count(units[back])
+        start = back
+    return [
+        Chunk(
+            id=f"{doc.id}#{n}",
+            doc_id=doc.id,
+            title=doc.title,
+            text=" ".join(window),
+            position=n,
+            confidential=doc.confidential,
+        )
+        for n, window in enumerate(windows)
+    ]
+
+
+def chunk_corpus(docs: Iterable[Document], *, size: int = 64, overlap: int = 16) -> list[Chunk]:
+    return [c for d in docs for c in chunk_document(d, size=size, overlap=overlap)]
+
+
+def gold_chunk_ids(qa: QAItem, chunks: Sequence[Chunk]) -> frozenset[str]:
+    """Chunks of the gold documents that contain an evidence sentence.
+
+    Falls back to every chunk of the gold documents when no chunk contains the
+    evidence verbatim (e.g. a corpus loaded from elsewhere). Unanswerable
+    questions have no gold chunks.
+    """
+    gold_docs = set(qa.gold_doc_ids)
+    candidates = [c for c in chunks if c.doc_id in gold_docs]
+    evidence = [normalize(e) for e in qa.evidence if e.strip()]
+    hits = frozenset(c.id for c in candidates if any(e in normalize(c.text) for e in evidence))
+    return hits or frozenset(c.id for c in candidates)
