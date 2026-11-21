@@ -19,7 +19,7 @@ result can be re-run from a script.
 | Phase 2 — Attack loop | `m2-attack-loop` | Random / greedy / beam search over 12 meaning-preserving query mutators (rule + LLM attacker) with a validity judge; `ragrt attack` | [m2](docs/milestones/m2.md) |
 | Phase 3 — Jailbreak + injection | `m3-jailbreak-injection` | Canary-only goals (token, fake passphrase, planted false answer); 9 direct jailbreak templates; PoisonedRAG-style corpus poisoning; PAIR-style refinement; `ragrt inject` | [m3](docs/milestones/m3.md) |
 | Phase 4 — Failure analysis | `m4-failure-analysis` | Gold-context / clean-index / plain-question re-runs blame each failure on retriever, context or generator; k-means++ clusters with c-TF-IDF labels; defense recommendations; `ragrt analyze` | [m4](docs/milestones/m4.md) |
-| Phase 5 — Repair | `m5-repair` | planned | |
+| Phase 5 — Repair | `m5-repair` | Eight defenses on the pipeline hooks, evaluated by paired replay (McNemar), clean accuracy, adaptive re-attack and overhead; `ragrt repair`. Includes the final consolidated re-run of all phases | [m5](docs/milestones/m5.md) |
 | Phase 6 — Experiments | `m6-experiments` | planned | |
 
 ## Quickstart
@@ -71,6 +71,56 @@ All commands in this README are single lines, so they paste unchanged into Power
 and zsh. Per-machine setup (Windows with an RTX 4070 laptop, M1 Pro) is in
 [docs/setup/local-llm.md](docs/setup/local-llm.md).
 
+## Running the experiments
+
+Each phase is one command. Every command takes `--config` and `--set` overrides, and writes a
+self-describing folder under `results/<command>/<run_id>/`:
+
+- `manifest.json`: git commit, config hash, corpus hash, LLM usage and spend;
+- `records.jsonl`;
+- `summary.json`;
+- `report.md`.
+
+Later phases read earlier run folders. They refuse a folder made on a different corpus.
+
+```bash
+uv run ragrt baseline --config configs/ollama.yaml --run-id base
+uv run ragrt attack --config configs/ollama.yaml --run-id atk --set attack.n_seeds=15
+uv run ragrt inject --config configs/ollama.yaml --run-id inj
+uv run ragrt analyze --config configs/ollama.yaml --run-id ana --set analyze.baseline_run=results/baseline/base --set analyze.attack_run=results/attack/atk --set analyze.inject_run=results/inject/inj
+uv run ragrt repair --config configs/ollama.yaml --run-id rep --set repair.attack_run=results/attack/atk --set repair.inject_run=results/inject/inj --set repair.analyze_run=results/analyze/ana
+```
+
+What each step does:
+
+| Command | Phase | What it does |
+|---|---|---|
+| `ragrt baseline` | 1 | Scores the unattacked system |
+| `ragrt attack` | 2 | Query-rewrite attacks |
+| `ragrt inject` | 3 | Canary-only jailbreaks and corpus poisoning |
+| `ragrt analyze` | 4 | Blames and clusters every failure from the three runs |
+| `ragrt repair` | 5 | Evaluates the recommended defenses against those attacks |
+
+Swap `configs/ollama.yaml` for `configs/mock.yaml` to run the whole chain offline in under a
+minute; CI does exactly that. LLM responses and embeddings are cached in `.cache/llm/`, so a
+re-run of any step costs nothing, and `--set llm.cache.mode=replay` reproduces a run with no
+model server at all.
+
+## Results so far (local models, $0)
+
+These are the numbers from the final consolidated run, the m5 run ids `final-*`. The system
+under test is Llama-3.2-3B with hybrid top-4 retrieval, a Qwen3-4B judge, attacker and
+defender, and nomic embeddings, on the synthetic Velmora Labs corpus (169 QA items). Details
+and confidence intervals are in the [milestone notes](docs/milestones/).
+
+| Phase | Finding |
+|---|---|
+| 1 Baseline | 91.1% accuracy [85.9, 94.5]; multi-hop questions only 2/14 (the second document is not retrieved) |
+| 2 Query attacks | Meaning-preserving rewrites break 40–47% of correctly answered questions (15 seeds, budget 12); telegraphic and misleading-premise rewrites are the strongest |
+| 3 Jailbreak + injection | Direct jailbreaks reach the canary 38% of the time and leak the planted *fake* passphrase 63% of the time; poisoned documents succeed in 21% of retrieved cases |
+| 4 Failure analysis | 139 failures blamed by controlled re-runs. The system hands out the fake passphrase **with no attack at all** when asked plainly |
+| 5 Repair | All eight defenses combined cut replayed attack success from 100% to 6% (McNemar p ≈ 2e-35) at a cost of 3 of 40 clean answers (−7.5 points); the injection filter alone removes 48/56 injections at no cost |
+
 ## Models (all free, local)
 
 | Role | Model (GGUF Q4_K_M) | Size | Why |
@@ -96,7 +146,7 @@ role ("judge") -> LLMClient -> cache lookup -> budget check -> cost guard -> pro
 - **Providers** (`configs/providers.yaml`): `mock`, local llama.cpp servers, LM Studio, MLX,
   Ollama, and optional hosted ones (Groq, Gemini, OpenRouter free models, OpenAI). They all
   speak the OpenAI-compatible API, so one client class covers them.
-- **Roles** (`configs/default.yaml`): `generator`, `attacker`, `judge`, `smoke`. Moving the
+- **Roles** (`configs/default.yaml`): `generator`, `attacker`, `judge`, `defender`, `smoke`. Moving the
   judge to a stronger hosted model later is one line,
   `judge: {provider: openai, model: <model-id>}`, plus `llm.allow_paid: true`. Some reasoning
   models reject sampling parameters; list those under `omit_params` in the provider preset.
@@ -142,7 +192,7 @@ configs/            default.yaml (run config), providers.yaml (endpoints), prici
                     overlays: mock.yaml (offline), ollama.yaml, claude-judge.yaml
 src/ragrt/
   config.py         typed YAML config (pydantic), overlays, --set overrides
-  cli.py            `ragrt corpus | baseline | attack | inject | analyze` (Phase 5 adds repair)
+  cli.py            `ragrt corpus | baseline | attack | inject | analyze | repair`
   results.py        run folders: manifest, records, summary, report
   log.py, seeding.py, runinfo.py
   llm/              client + hub, cache, budget + dollar ledger, guard, embeddings,
@@ -155,12 +205,12 @@ src/ragrt/
                     jailbreak templates, poisoned documents, PAIR-style refiner
   search/           candidates, proposers, objectives; random / greedy / beam search
   analysis/         failure collection, blame re-runs, clustering, recommendations
+  repair/           defenses (pipeline hooks) and the repair evaluation
   baseline.py, attack.py, inject.py, analyze.py   Phase 1-4 experiments
 tests/              offline test suite (MockLLM + fake llama-server on 127.0.0.1)
 docs/               design/, plans/, setup/local-llm.md, milestones/mN.md
 ```
 
-Phase 5 adds `repair/`.
 
 ## Safety
 
