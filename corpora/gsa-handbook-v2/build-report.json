@@ -1,0 +1,26 @@
+{
+  "hash": "d71ea6ae1ca3f8e5",
+  "name": "gsa-handbook-v2",
+  "out": "C:/Code/rag-red-teaming/corpora/gsa-handbook-v2",
+  "pages": 114,
+  "qa": {
+    "bad_length": 4,
+    "duplicate": 0,
+    "kept": 218,
+    "no_answer": 3,
+    "no_evidence": 3,
+    "proposed": 228
+  },
+  "qtypes": {
+    "numeric": 78,
+    "single": 140,
+    "unanswerable": 20
+  },
+  "source": "U.S. General Services Administration, Technology Transformation Services Handbook, https://github.com/GSA-TTS/handbook, commit c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public domain; CC0 1.0 worldwide.",
+  "unanswerable": {
+    "kept": 20,
+    "proposed": 40,
+    "verified": 30
+  },
+  "words": 103522
+}
