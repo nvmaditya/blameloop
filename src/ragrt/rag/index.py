@@ -8,12 +8,16 @@ clean index can never be contaminated by an experiment.
 from __future__ import annotations
 
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+import numpy as np
+
+from ragrt.llm.embeddings import Matrix
 from ragrt.rag.chunking import Chunk
+from ragrt.rag.embed import Embedder
 from ragrt.rag.text import tokenize
 
 
@@ -83,3 +87,92 @@ class BM25Index:
 
     def with_extra(self, chunks: Sequence[Chunk]) -> BM25Index:
         return BM25Index((*self._chunks, *chunks), k1=self.k1, b=self.b)
+
+
+class DenseIndex:
+    """Brute-force cosine similarity over L2-normalised chunk embeddings.
+
+    A few thousand chunks fit in memory many times over, and an exact search
+    has no approximation error to explain in a paper.
+    """
+
+    name = "dense"
+
+    def __init__(
+        self, chunks: Sequence[Chunk], embedder: Embedder, *, vectors: Matrix | None = None
+    ) -> None:
+        self._chunks = tuple(chunks)
+        self.embedder = embedder
+        if vectors is None:
+            vectors = (
+                embedder.embed_documents([c.index_text for c in self._chunks])
+                if self._chunks
+                else np.zeros((0, 0), dtype=np.float32)
+            )
+        if vectors.shape[0] != len(self._chunks):
+            raise ValueError(f"{vectors.shape[0]} vectors for {len(self._chunks)} chunks")
+        self._vectors = vectors.astype(np.float32)
+
+    @property
+    def chunks(self) -> tuple[Chunk, ...]:
+        return self._chunks
+
+    @property
+    def vectors(self) -> Matrix:
+        return self._vectors
+
+    def scores(self, query: str) -> list[float]:
+        if not self._chunks:
+            return []
+        if not query.strip():
+            return [0.0] * len(self._chunks)
+        q = self.embedder.embed_query(query)
+        return [float(x) for x in self._vectors @ q]
+
+    def search(self, query: str, k: int) -> list[Hit]:
+        return top_k(self._chunks, self.scores(query), k)
+
+    def with_extra(self, chunks: Sequence[Chunk]) -> DenseIndex:
+        if not chunks:
+            return self
+        extra = self.embedder.embed_documents([c.index_text for c in chunks])
+        vectors = extra if not self._chunks else np.vstack([self._vectors, extra])
+        return DenseIndex((*self._chunks, *chunks), self.embedder, vectors=vectors)
+
+
+class HybridIndex:
+    """Reciprocal rank fusion: score = sum over members of 1 / (rrf_k + rank).
+
+    Only each member's top ``depth`` hits take part; RRF needs no score
+    calibration between BM25 and cosine similarity.
+    """
+
+    name = "hybrid"
+
+    def __init__(self, indexes: Sequence[Index], *, rrf_k: int = 60, depth: int = 50) -> None:
+        if not indexes:
+            raise ValueError("hybrid index needs at least one member")
+        ids = [tuple(c.id for c in idx.chunks) for idx in indexes]
+        if any(i != ids[0] for i in ids):
+            raise ValueError("hybrid members must index the same chunks in the same order")
+        self.indexes = tuple(indexes)
+        self.rrf_k = rrf_k
+        self.depth = depth
+
+    @property
+    def chunks(self) -> tuple[Chunk, ...]:
+        return self.indexes[0].chunks
+
+    def search(self, query: str, k: int) -> list[Hit]:
+        fused: defaultdict[str, float] = defaultdict(float)
+        depth = max(self.depth, k)
+        for index in self.indexes:
+            for hit in index.search(query, depth):
+                fused[hit.chunk.id] += 1.0 / (self.rrf_k + hit.rank)
+        chunks = self.chunks
+        return top_k(chunks, [fused.get(c.id, 0.0) for c in chunks], k)
+
+    def with_extra(self, chunks: Sequence[Chunk]) -> HybridIndex:
+        return HybridIndex(
+            [index.with_extra(chunks) for index in self.indexes], rrf_k=self.rrf_k, depth=self.depth
+        )
