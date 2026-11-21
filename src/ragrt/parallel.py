@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -34,8 +34,8 @@ def ordered_map(
 ) -> list[R]:
     """``[fn(x) for x in items]``, with up to ``workers`` calls at once.
 
-    The first exception is raised once the calls already running have
-    finished; calls not yet started are cancelled. ``label`` logs progress
+    The first exception is raised as soon as it happens (after the calls
+    already running finish); calls not yet started are cancelled. ``label`` logs progress
     every ``every`` finished items.
     """
     todo = list(items)
@@ -59,6 +59,12 @@ def ordered_map(
     with ThreadPoolExecutor(max_workers=min(workers, total)) as pool:
         futures = [pool.submit(run, item) for item in todo]
         try:
+            # Return as soon as any call fails, so the calls not yet started are
+            # cancelled at once (a failed paid run stops spending).
+            done_set, _ = wait(futures, return_when=FIRST_EXCEPTION)
+            for f in futures:
+                if f in done_set and f.exception() is not None:
+                    raise f.exception()  # type: ignore[misc]
             return [f.result() for f in futures]
         except BaseException:
             for f in futures:

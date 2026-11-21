@@ -90,3 +90,46 @@ def _chain(tmp_path: Path, workers: int) -> dict[str, Any]:
 
 def test_workers_do_not_change_any_record(tmp_path: Path) -> None:
     assert _chain(tmp_path, 1) == _chain(tmp_path, 4)
+
+
+def test_identical_concurrent_requests_make_one_call(make_config: Any) -> None:
+    from ragrt.config import ProviderConfig
+    from ragrt.llm.client import LLMHub
+    from ragrt.llm.providers.mock import MockProvider
+
+    calls: list[int] = []
+    lock = threading.Lock()
+
+    def sampler(request: Any) -> str:  # a slow model that samples: every call differs
+        with lock:
+            calls.append(1)
+            n = len(calls)
+        time.sleep(0.05)
+        return f"answer #{n}"
+
+    cfg = make_config()
+
+    def factory(name: str, c: ProviderConfig) -> MockProvider:
+        return MockProvider(name, c, sampler)
+
+    with LLMHub(cfg, provider_factory=factory) as hub:
+        judge = hub.client("judge")
+        answers = ordered_map(lambda _: judge.complete("same prompt"), range(8), workers=8)
+    assert len(calls) == 1 and len(set(answers)) == 1
+
+
+def test_a_failure_cancels_work_not_yet_started() -> None:
+    started: list[int] = []
+    lock = threading.Lock()
+
+    def work(x: int) -> int:
+        with lock:
+            started.append(x)
+        if x == 1:
+            raise RuntimeError("stop")
+        time.sleep(1.0 if x == 0 else 0.01)
+        return x
+
+    with pytest.raises(RuntimeError, match="stop"):
+        ordered_map(work, range(200), workers=4)
+    assert len(started) < 50  # the old code ran all 200 while item 0 was still busy
