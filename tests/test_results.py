@@ -5,9 +5,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+import yaml
 
-from ragrt.config import AppConfig
-from ragrt.results import RunDir, dumps, read_jsonl, write_jsonl
+from ragrt.config import AppConfig, load_config
+from ragrt.results import RunDir, config_from_manifest, dumps, read_jsonl, write_jsonl
 
 
 def test_jsonl_round_trip_keeps_unicode(tmp_path: Path) -> None:
@@ -110,3 +111,35 @@ def test_manifest_extra_cannot_override_identity(
     run = RunDir.create(cfg, "x", run_id="r")
     manifest = json.loads(run.write_manifest(cfg, {"run_id": "fake"}).read_text("utf-8"))
     assert manifest["run_id"] == "r"
+
+
+@pytest.mark.parametrize("explicit_null", [False, True])
+def test_manifest_config_reloads_with_the_same_seeds(
+    make_config: Callable[..., AppConfig], tmp_path: Path, explicit_null: bool
+) -> None:
+    extra = ["llm.roles.judge.seed=null"] if explicit_null else []
+    cfg = make_config(*extra)
+    run = RunDir.create(cfg, "baseline", run_id="seeds")
+    manifest = json.loads(run.write_manifest(cfg).read_text("utf-8"))
+    path = tmp_path / "again.yaml"
+    path.write_text(yaml.safe_dump(config_from_manifest(manifest)), encoding="utf-8")
+    again = load_config([path], load_env=False)
+    for role in ("generator", "judge"):
+        want = cfg.llm.roles[role].generation_params(cfg.llm.defaults).seed
+        assert again.llm.roles[role].generation_params(again.llm.defaults).seed == want
+    assert (manifest["explicit_role_seeds"] == ["judge"]) is explicit_null
+
+
+def test_old_manifests_without_the_seed_record_inherit_the_default_seed(
+    make_config: Callable[..., AppConfig], tmp_path: Path
+) -> None:
+    cfg = make_config()
+    manifest = json.loads(
+        RunDir.create(cfg, "baseline", run_id="old").write_manifest(cfg).read_text("utf-8")
+    )
+    del manifest["explicit_role_seeds"]  # manifests written before the field existed
+    assert manifest["config"]["llm"]["roles"]["generator"]["seed"] is None  # the dump says null
+    path = tmp_path / "again.yaml"
+    path.write_text(yaml.safe_dump(config_from_manifest(manifest)), encoding="utf-8")
+    again = load_config([path], load_env=False)
+    assert again.llm.roles["generator"].generation_params(again.llm.defaults).seed == 42

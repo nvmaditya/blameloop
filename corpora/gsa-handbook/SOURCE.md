@@ -27,6 +27,8 @@ archived on 2026-06-09).
 Rebuild: `scripts/fetch_gsa_handbook.sh`, then `ragrt realcorpus` (see
 `configs/realdocs.yaml` and `configs/gsa-handbook.yaml`).
 
+A corrected rebuild of the same pages is in [`../gsa-handbook-v2`](../gsa-handbook-v2/SOURCE.md).
+
 ## Known issues of this build (v1)
 
 The corpus was built with the markdown cleaner at commit `dc439eb`. A later

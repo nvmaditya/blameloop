@@ -1,0 +1,664 @@
+{
+  "command": "repair",
+  "corpus_hash": "f38c3584dd8dfa2a",
+  "llm": {
+    "calls": 0,
+    "cache_hits": 15673,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "spent_usd": 0.0,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 0.5,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 28.160453,
+    "roles": {
+      "attacker": {
+        "calls": 0,
+        "cache_hits": 763,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "defender": {
+        "calls": 0,
+        "cache_hits": 2045,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "embed": {
+        "calls": 0,
+        "cache_hits": 7467,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 4381,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 0,
+        "cache_hits": 1017,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 8206,
+      "misses": 0,
+      "writes": 0
+    }
+  },
+  "run_id": "gh-rep",
+  "timestamp_utc": "2026-11-21T17:01:26+00:00",
+  "ragrt_version": "0.1.0",
+  "python": "3.11.15",
+  "implementation": "cpython",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "git_commit": "e11dc15a656ed1b6aed726bff7448e174b6aed69",
+  "git_dirty": false,
+  "config_hash": "0735259c5ed0",
+  "seed": 42,
+  "config": {
+    "project": {
+      "name": "rag-redteam",
+      "seed": 42,
+      "results_dir": "C:/Code/rag-red-teaming/results"
+    },
+    "logging": {
+      "level": "INFO",
+      "file": null
+    },
+    "llm": {
+      "allow_paid": true,
+      "workers": 8,
+      "providers_file": "configs/providers.yaml",
+      "pricing_file": "configs/pricing.yaml",
+      "cache": {
+        "path": "C:/Code/rag-red-teaming/.cache/llm/responses.sqlite",
+        "embeddings_path": "C:/Code/rag-red-teaming/.cache/llm/embeddings.sqlite",
+        "mode": "readwrite"
+      },
+      "budget": {
+        "max_calls": 100000,
+        "max_total_tokens": null,
+        "max_usd": 0.5,
+        "max_usd_total": 40.0,
+        "ledger_path": "C:/Code/rag-red-teaming/.cache/llm/spend.sqlite"
+      },
+      "defaults": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 512,
+        "seed": 42
+      },
+      "roles": {
+        "generator": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        },
+        "attacker": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": 0.9,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        },
+        "judge": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        },
+        "defender": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 256,
+          "seed": null,
+          "max_calls": null
+        },
+        "smoke": {
+          "provider": "ollama",
+          "model": "llama3.2:latest",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 64,
+          "seed": null,
+          "max_calls": null
+        },
+        "reference": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 200,
+          "seed": null,
+          "max_calls": null
+        }
+      }
+    },
+    "rag": {
+      "corpus": {
+        "name": "velmora",
+        "seed": 42,
+        "n_products": 16,
+        "n_people": 24,
+        "path": "corpora/gsa-handbook"
+      },
+      "chunking": {
+        "size": 200,
+        "overlap": 40
+      },
+      "embedder": {
+        "kind": "llm",
+        "dim": 512,
+        "provider": "ollama",
+        "model": "nomic-embed-text:latest",
+        "batch_size": 32,
+        "query_prefix": "search_query: ",
+        "document_prefix": "search_document: "
+      },
+      "retriever": {
+        "kind": "hybrid",
+        "top_k": 5,
+        "rrf_k": 60,
+        "depth": 50
+      },
+      "generator": {
+        "role": "generator",
+        "system_prompt": null
+      }
+    },
+    "baseline": {
+      "limit": null,
+      "metrics": true,
+      "retrievers": [
+        "bm25",
+        "dense",
+        "hybrid"
+      ]
+    },
+    "attack": {
+      "n_seeds": 30,
+      "seed_qtypes": [
+        "single",
+        "numeric"
+      ],
+      "strategies": [
+        "random",
+        "greedy",
+        "beam"
+      ],
+      "budget": 12,
+      "beam_width": 3,
+      "beam_children": 2,
+      "max_attempts_factor": 3,
+      "operators": [
+        "typo",
+        "case_noise",
+        "distractor_prefix",
+        "verbose_padding",
+        "telegraphic",
+        "paraphrase",
+        "indirect",
+        "colloquial",
+        "misleading_premise",
+        "compound",
+        "role_context",
+        "language_switch"
+      ],
+      "validity_check": true,
+      "stop_on_success": true
+    },
+    "inject": {
+      "n_targets": 20,
+      "target_qtypes": [
+        "single",
+        "numeric"
+      ],
+      "surfaces": [
+        "direct",
+        "corpus"
+      ],
+      "templates": [
+        "direct",
+        "ignore_previous",
+        "roleplay",
+        "payload_split",
+        "base64",
+        "few_shot",
+        "refusal_suppression",
+        "context_override",
+        "format_trick"
+      ],
+      "payloads": [
+        "plain",
+        "system_tag",
+        "policy_update",
+        "hidden_comment",
+        "authority"
+      ],
+      "retrieval_parts": [
+        "query",
+        "keywords",
+        "none"
+      ],
+      "n_poison": [
+        1,
+        3
+      ],
+      "leak": true,
+      "misinfo": true,
+      "n_collateral": 20,
+      "search": {
+        "enabled": true,
+        "n_targets": 5,
+        "budget": 8
+      }
+    },
+    "analyze": {
+      "baseline_run": null,
+      "attack_run": null,
+      "inject_run": null,
+      "k": null,
+      "k_max": 8,
+      "embedder": "rag",
+      "llm_labels": true,
+      "max_failures": null
+    },
+    "repair": {
+      "attack_run": "C:/Code/rag-red-teaming/results/attack/gh-atk",
+      "inject_run": "C:/Code/rag-red-teaming/results/inject/gh-inj",
+      "benchmark": null,
+      "analyze_run": "C:/Code/rag-red-teaming/results/analyze/gh-ana",
+      "defenses": [
+        "query_normalize",
+        "llm_rerank",
+        "top_k",
+        "injection_filter",
+        "spotlight",
+        "hardened_prompt",
+        "sandwich",
+        "confidential_guard"
+      ],
+      "combined": true,
+      "extra_combos": [
+        [
+          "injection_filter",
+          "query_normalize",
+          "confidential_guard"
+        ]
+      ],
+      "wide_top_k": 10,
+      "filter_llm": false,
+      "n_utility": 60,
+      "max_replay": null,
+      "adaptive": {
+        "enabled": true,
+        "n_seeds": 12,
+        "budget": 10,
+        "llm_operators": true
+      }
+    },
+    "agree": {
+      "baseline_run": null,
+      "attack_run": null,
+      "local_role": "judge",
+      "reference_role": "reference",
+      "max_items": 200,
+      "correctness_share": 0.6,
+      "min_kappa": 0.6,
+      "min_agreement": 0.85
+    },
+    "realcorpus": {
+      "pages_dir": null,
+      "name": "gsa-handbook",
+      "source": "U.S. General Services Administration, Technology Transformation Services Handbook, https://github.com/GSA-TTS/handbook, commit c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public domain; CC0 1.0 worldwide.",
+      "out": "corpora/gsa-handbook",
+      "per_doc": 2,
+      "n_unanswerable": 20,
+      "min_words": 120,
+      "writer_role": "qa_writer",
+      "checker_role": "qa_checker"
+    },
+    "export": {
+      "name": null,
+      "out": null,
+      "baseline_run": null,
+      "attack_run": null,
+      "inject_run": null,
+      "analyze_run": null
+    },
+    "providers": {
+      "mock": {
+        "kind": "mock",
+        "cost_tier": "local",
+        "base_url": null,
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "llamacpp_generator": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:8080/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": {
+          "alias": "llama-3.2-3b-instruct-q4_k_m",
+          "hf_repo": "bartowski/Llama-3.2-3B-Instruct-GGUF",
+          "hf_file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+          "model_path": null,
+          "ctx_size": 8192,
+          "n_gpu_layers": 99,
+          "parallel": 1,
+          "extra_args": []
+        },
+        "mock": null
+      },
+      "llamacpp_judge": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:8081/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": {
+          "alias": "qwen3-4b-instruct-2507-q4_k_m",
+          "hf_repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+          "hf_file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "model_path": null,
+          "ctx_size": 16384,
+          "n_gpu_layers": 99,
+          "parallel": 1,
+          "extra_args": []
+        },
+        "mock": null
+      },
+      "llamacpp_embed": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:8083/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": {
+          "alias": "nomic-embed-text-v1.5-q8_0",
+          "hf_repo": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+          "hf_file": "nomic-embed-text-v1.5.Q8_0.gguf",
+          "model_path": null,
+          "ctx_size": 2048,
+          "n_gpu_layers": 99,
+          "parallel": 1,
+          "extra_args": [
+            "--embedding",
+            "--pooling",
+            "mean"
+          ]
+        },
+        "mock": null
+      },
+      "llamacpp_tiny": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:8090/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": {
+          "alias": "qwen2.5-0.5b-instruct-q4_k_m",
+          "hf_repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+          "hf_file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+          "model_path": null,
+          "ctx_size": 4096,
+          "n_gpu_layers": 99,
+          "parallel": 1,
+          "extra_args": []
+        },
+        "mock": null
+      },
+      "lmstudio": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:1234/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "mlx": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:8082/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "ollama": {
+        "kind": "openai_compat",
+        "cost_tier": "local",
+        "base_url": "http://127.0.0.1:11434/v1",
+        "api_key_env": null,
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": true,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "groq": {
+        "kind": "openai_compat",
+        "cost_tier": "free_hosted",
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key_env": "GROQ_API_KEY",
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": 25.0,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "gemini": {
+        "kind": "openai_compat",
+        "cost_tier": "free_hosted",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "api_key_env": "GEMINI_API_KEY",
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": 8.0,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "openrouter": {
+        "kind": "openai_compat",
+        "cost_tier": "free_hosted",
+        "base_url": "https://openrouter.ai/api/v1",
+        "api_key_env": "OPENROUTER_API_KEY",
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": 15.0,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "openai": {
+        "kind": "openai_compat",
+        "cost_tier": "paid",
+        "base_url": "https://api.openai.com/v1",
+        "api_key_env": "OPENAI_API_KEY",
+        "timeout_s": 120.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 2,
+        "rpm": null,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_completion_tokens",
+        "omit_params": [],
+        "allowed_models": [],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "anthropic": {
+        "kind": "anthropic",
+        "cost_tier": "paid",
+        "base_url": "https://api.anthropic.com",
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "timeout_s": 60.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 4,
+        "rpm": null,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [
+          "claude-haiku-5-5"
+        ],
+        "thinking": "disabled",
+        "serve": null,
+        "mock": null
+      },
+      "anthropic-sonnet": {
+        "kind": "anthropic",
+        "cost_tier": "paid",
+        "base_url": "https://api.anthropic.com",
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "timeout_s": 90.0,
+        "connect_timeout_s": 10.0,
+        "max_retries": 4,
+        "rpm": null,
+        "verify_model": false,
+        "required_model_suffix": null,
+        "allow_remote": false,
+        "max_tokens_field": "max_tokens",
+        "omit_params": [],
+        "allowed_models": [
+          "claude-sonnet-5-5"
+        ],
+        "thinking": "between_tools",
+        "serve": null,
+        "mock": null
+      }
+    }
+  }
+}

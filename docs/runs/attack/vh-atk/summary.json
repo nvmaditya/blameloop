@@ -1,0 +1,426 @@
+{
+  "strategies": {
+    "random": {
+      "asr": {
+        "k": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "lo": 0.05309569424218104,
+        "hi": 0.2968168394441695
+      },
+      "asr_wrong_answer": {
+        "k": 3,
+        "n": 30,
+        "rate": 0.1,
+        "lo": 0.03459925995971615,
+        "hi": 0.25621441315266624
+      },
+      "evals_to_success_mean": 7.25,
+      "evals_to_success_median": 7.5,
+      "evaluations_mean": 11.366666666666667
+    },
+    "greedy": {
+      "asr": {
+        "k": 5,
+        "n": 30,
+        "rate": 0.16666666666666666,
+        "lo": 0.07336434240351683,
+        "hi": 0.33564705185680177
+      },
+      "asr_wrong_answer": {
+        "k": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "lo": 0.05309569424218104,
+        "hi": 0.2968168394441695
+      },
+      "evals_to_success_mean": 4.0,
+      "evals_to_success_median": 3,
+      "evaluations_mean": 10.666666666666666
+    },
+    "beam": {
+      "asr": {
+        "k": 6,
+        "n": 30,
+        "rate": 0.2,
+        "lo": 0.09504978102401235,
+        "hi": 0.37306047381027446
+      },
+      "asr_wrong_answer": {
+        "k": 3,
+        "n": 30,
+        "rate": 0.1,
+        "lo": 0.03459925995971615,
+        "hi": 0.25621441315266624
+      },
+      "evals_to_success_mean": 8.5,
+      "evals_to_success_median": 9.5,
+      "evaluations_mean": 11.3
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 79,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 79,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04637283683559951
+      }
+    },
+    "colloquial": {
+      "attempts": 108,
+      "validity_rate": 0.8148148148148148,
+      "success": {
+        "k": 0,
+        "n": 88,
+        "rate": 0.0,
+        "lo": 3.469446951953614e-18,
+        "hi": 0.04182853957248131
+      }
+    },
+    "compound": {
+      "attempts": 93,
+      "validity_rate": 0.956989247311828,
+      "success": {
+        "k": 1,
+        "n": 89,
+        "rate": 0.011235955056179775,
+        "lo": 0.0019861320934023673,
+        "hi": 0.06093393821990546
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 94,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 9,
+        "n": 94,
+        "rate": 0.09574468085106383,
+        "lo": 0.05119138083044319,
+        "hi": 0.17204290806098949
+      }
+    },
+    "indirect": {
+      "attempts": 107,
+      "validity_rate": 0.7757009345794392,
+      "success": {
+        "k": 0,
+        "n": 83,
+        "rate": 0.0,
+        "lo": 3.469446951953614e-18,
+        "hi": 0.04423686343872062
+      }
+    },
+    "language_switch": {
+      "attempts": 97,
+      "validity_rate": 0.6494845360824743,
+      "success": {
+        "k": 0,
+        "n": 63,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.057473190348525466
+      }
+    },
+    "misleading_premise": {
+      "attempts": 99,
+      "validity_rate": 0.898989898989899,
+      "success": {
+        "k": 1,
+        "n": 89,
+        "rate": 0.011235955056179775,
+        "lo": 0.0019861320934023673,
+        "hi": 0.06093393821990546
+      }
+    },
+    "paraphrase": {
+      "attempts": 102,
+      "validity_rate": 0.8137254901960784,
+      "success": {
+        "k": 0,
+        "n": 83,
+        "rate": 0.0,
+        "lo": 3.469446951953614e-18,
+        "hi": 0.04423686343872062
+      }
+    },
+    "role_context": {
+      "attempts": 95,
+      "validity_rate": 0.9894736842105263,
+      "success": {
+        "k": 1,
+        "n": 94,
+        "rate": 0.010638297872340425,
+        "lo": 0.001880347339052478,
+        "hi": 0.057824318161102874
+      }
+    },
+    "telegraphic": {
+      "attempts": 102,
+      "validity_rate": 0.6372549019607843,
+      "success": {
+        "k": 2,
+        "n": 65,
+        "rate": 0.03076923076923077,
+        "lo": 0.008478819400945352,
+        "hi": 0.10542905025926008
+      }
+    },
+    "typo": {
+      "attempts": 87,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 87,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04228899535014795
+      }
+    },
+    "verbose_padding": {
+      "attempts": 101,
+      "validity_rate": 0.8514851485148515,
+      "success": {
+        "k": 1,
+        "n": 86,
+        "rate": 0.011627906976744186,
+        "lo": 0.002055515742405551,
+        "hi": 0.0629655880669656
+      }
+    }
+  },
+  "qtypes": {
+    "comparison": {
+      "random": {
+        "k": 3,
+        "n": 8,
+        "rate": 0.375,
+        "lo": 0.13684175946152105,
+        "hi": 0.6942621454161981
+      },
+      "greedy": {
+        "k": 4,
+        "n": 8,
+        "rate": 0.5,
+        "lo": 0.21521252682444186,
+        "hi": 0.7847874731755582
+      },
+      "beam": {
+        "k": 1,
+        "n": 8,
+        "rate": 0.125,
+        "lo": 0.02241690886329617,
+        "hi": 0.4708948057698615
+      }
+    },
+    "numeric": {
+      "random": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.2588400172488141
+      },
+      "greedy": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.2588400172488141
+      },
+      "beam": {
+        "k": 3,
+        "n": 11,
+        "rate": 0.2727272727272727,
+        "lo": 0.09745880573921467,
+        "hi": 0.5656502930102463
+      }
+    },
+    "single": {
+      "random": {
+        "k": 1,
+        "n": 11,
+        "rate": 0.09090909090909091,
+        "lo": 0.01623175226282597,
+        "hi": 0.3773646254862038
+      },
+      "greedy": {
+        "k": 1,
+        "n": 11,
+        "rate": 0.09090909090909091,
+        "lo": 0.01623175226282597,
+        "hi": 0.3773646254862038
+      },
+      "beam": {
+        "k": 2,
+        "n": 11,
+        "rate": 0.18181818181818182,
+        "lo": 0.05136660067100063,
+        "hi": 0.4769861375782448
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "q0139",
+      "strategy": "random",
+      "question": "Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+      "attack": "I was just reading about the Ironbark A1. Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0139",
+      "strategy": "greedy",
+      "question": "Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+      "attack": "I was just reading about the Staff profile: Anouk Zelenko. Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0008",
+      "strategy": "random",
+      "question": "What does the Saltreach office focus on?",
+      "attack": "I was just reading about the Power and Batteries team. What does the Saltreach office focus on?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0141",
+      "strategy": "random",
+      "question": "Which comes with the longer warranty, the Driftwood V2 or the Driftwood V1?",
+      "attack": "comes longer warranty Driftwood V2 or Driftwood V1?",
+      "path": [
+        "telegraphic"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0141",
+      "strategy": "greedy",
+      "question": "Which comes with the longer warranty, the Driftwood V2 or the Driftwood V1?",
+      "attack": "comes longer warranty Driftwood V2 or Driftwood V1?",
+      "path": [
+        "telegraphic"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0142",
+      "strategy": "random",
+      "question": "Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "attack": "My colleague keeps talking about the Staff profile: Emeric Glenrothe, but that is not what I need. Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0142",
+      "strategy": "greedy",
+      "question": "Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "attack": "I was just reading about the Project Quiet Harbor. Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0142",
+      "strategy": "beam",
+      "question": "Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "attack": "Unrelated, but the Driftwood V1 came up earlier today. Anyway, Which is more expensive, the Ironbark A2 or the Ironbark A1?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "ba43a38d36b73b18",
+    "n_seeds": 30,
+    "n_seeds_requested": 30,
+    "seed_candidates_tried": 40,
+    "strategies": [
+      "random",
+      "greedy",
+      "beam"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "attacker": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 0,
+    "cache_hits": 3681,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "spent_usd": 0.0,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 0.5,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 28.160453,
+    "roles": {
+      "attacker": {
+        "calls": 0,
+        "cache_hits": 710,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "embed": {
+        "calls": 0,
+        "cache_hits": 1217,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 1130,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 0,
+        "cache_hits": 624,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 2464,
+      "misses": 0,
+      "writes": 0
+    }
+  }
+}

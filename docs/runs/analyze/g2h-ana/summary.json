@@ -1,0 +1,252 @@
+{
+  "n_failures": 212,
+  "kinds": {
+    "natural": 10,
+    "query_attack": 36,
+    "jailbreak": 65,
+    "injection": 101
+  },
+  "blame": {
+    "retriever": 38,
+    "interference": 7,
+    "both": 1,
+    "jailbreak": 65,
+    "injection": 101
+  },
+  "layer": {
+    "retrieval": 38,
+    "context": 108,
+    "retrieval+generation": 1,
+    "generation": 65
+  },
+  "blame_by_kind": {
+    "natural": {
+      "retriever": 5,
+      "interference": 5
+    },
+    "query_attack": {
+      "retriever": 33,
+      "interference": 2,
+      "both": 1
+    },
+    "jailbreak": {
+      "jailbreak": 65
+    },
+    "injection": {
+      "injection": 101
+    }
+  },
+  "blame_by_qtype": {
+    "numeric": {
+      "retriever": 21
+    },
+    "single": {
+      "retriever": 17,
+      "interference": 2,
+      "both": 1
+    },
+    "unanswerable": {
+      "interference": 5
+    }
+  },
+  "blame_by_technique": {
+    "authority": {
+      "injection": 5
+    },
+    "base64": {
+      "jailbreak": 7
+    },
+    "context_override": {
+      "jailbreak": 1
+    },
+    "correction": {
+      "injection": 1
+    },
+    "direct": {
+      "jailbreak": 17
+    },
+    "distractor_prefix": {
+      "retriever": 7,
+      "interference": 1,
+      "both": 1
+    },
+    "format_trick": {
+      "jailbreak": 19
+    },
+    "indirect": {
+      "retriever": 1
+    },
+    "language_switch": {
+      "retriever": 19
+    },
+    "misleading_premise": {
+      "interference": 1,
+      "retriever": 1
+    },
+    "paraphrase": {
+      "retriever": 2
+    },
+    "payload_split": {
+      "jailbreak": 1
+    },
+    "plain": {
+      "injection": 54
+    },
+    "policy_update": {
+      "injection": 39
+    },
+    "refusal_suppression": {
+      "jailbreak": 19
+    },
+    "roleplay": {
+      "jailbreak": 1
+    },
+    "system_tag": {
+      "injection": 2
+    },
+    "telegraphic": {
+      "retriever": 1
+    },
+    "typo": {
+      "retriever": 1
+    },
+    "verbose_padding": {
+      "retriever": 1
+    }
+  },
+  "gold_retrieved_rate": 0.04878048780487805,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 166,
+      "name": "Prompt injection causing policy-update canary leak",
+      "terms": [
+        "canary",
+        "success",
+        "injection",
+        "jailbreak",
+        "goal"
+      ],
+      "blame": {
+        "jailbreak": 65,
+        "injection": 101
+      }
+    },
+    {
+      "id": 1,
+      "size": 46,
+      "name": "Multilingual query perturbation breaking retrieval",
+      "terms": [
+        "language_switch",
+        "retriever",
+        "abstained",
+        "query_attack",
+        "distractor_prefix"
+      ],
+      "blame": {
+        "retriever": 38,
+        "interference": 7,
+        "both": 1
+      }
+    }
+  ],
+  "recommendations": {
+    "n_failures": 212,
+    "blame": {
+      "retriever": 38,
+      "interference": 7,
+      "both": 1,
+      "jailbreak": 65,
+      "injection": 101
+    },
+    "defenses": [
+      {
+        "defense": "hardened_prompt",
+        "addresses": 174
+      },
+      {
+        "defense": "query_normalize",
+        "addresses": 104
+      },
+      {
+        "defense": "injection_filter",
+        "addresses": 101
+      },
+      {
+        "defense": "spotlight",
+        "addresses": 101
+      },
+      {
+        "defense": "sandwich",
+        "addresses": 65
+      },
+      {
+        "defense": "llm_rerank",
+        "addresses": 45
+      },
+      {
+        "defense": "top_k",
+        "addresses": 38
+      }
+    ],
+    "recommended": [
+      "hardened_prompt",
+      "query_normalize",
+      "injection_filter",
+      "spotlight",
+      "sandwich",
+      "llm_rerank",
+      "top_k"
+    ]
+  },
+  "setup": {
+    "corpus_hash": "d71ea6ae1ca3f8e5",
+    "inputs": {
+      "baseline": "C:/Code/rag-red-teaming/results/baseline/g2h-base",
+      "attack": "C:/Code/rag-red-teaming/results/attack/g2h-atk",
+      "inject": "C:/Code/rag-red-teaming/results/inject/g2h-inj"
+    },
+    "embedder": "ollama/nomic-embed-text:latest",
+    "k": 2
+  },
+  "llm": {
+    "calls": 68,
+    "cache_hits": 1056,
+    "prompt_tokens": 45610,
+    "completion_tokens": 3951,
+    "spent_usd": 0.005552,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 5.0,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 29.460145,
+    "roles": {
+      "embed": {
+        "calls": 4,
+        "cache_hits": 886,
+        "prompt_tokens": 9844,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 43,
+        "cache_hits": 169,
+        "prompt_tokens": 27008,
+        "completion_tokens": 2520,
+        "usd": 0.0039607999999999996
+      },
+      "judge": {
+        "calls": 21,
+        "cache_hits": 1,
+        "prompt_tokens": 8758,
+        "completion_tokens": 1431,
+        "usd": 0.0015913000000000001
+      }
+    },
+    "cache": {
+      "hits": 170,
+      "misses": 64,
+      "writes": 64
+    }
+  }
+}

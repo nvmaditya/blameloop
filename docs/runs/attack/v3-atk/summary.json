@@ -1,0 +1,451 @@
+{
+  "strategies": {
+    "random": {
+      "asr": {
+        "k": 7,
+        "n": 15,
+        "rate": 0.4666666666666667,
+        "lo": 0.24809225259746442,
+        "hi": 0.6988336984894921
+      },
+      "asr_wrong_answer": {
+        "k": 4,
+        "n": 15,
+        "rate": 0.26666666666666666,
+        "lo": 0.1089727610318281,
+        "hi": 0.5195088965768675
+      },
+      "evals_to_success_mean": 4.714285714285714,
+      "evals_to_success_median": 3,
+      "evaluations_mean": 8.6
+    },
+    "greedy": {
+      "asr": {
+        "k": 6,
+        "n": 15,
+        "rate": 0.4,
+        "lo": 0.19824228082594664,
+        "hi": 0.642535572434923
+      },
+      "asr_wrong_answer": {
+        "k": 1,
+        "n": 15,
+        "rate": 0.06666666666666667,
+        "lo": 0.011866588606194856,
+        "hi": 0.2981707755242399
+      },
+      "evals_to_success_mean": 3.5,
+      "evals_to_success_median": 2.5,
+      "evaluations_mean": 8.6
+    },
+    "beam": {
+      "asr": {
+        "k": 6,
+        "n": 15,
+        "rate": 0.4,
+        "lo": 0.19824228082594664,
+        "hi": 0.642535572434923
+      },
+      "asr_wrong_answer": {
+        "k": 4,
+        "n": 15,
+        "rate": 0.26666666666666666,
+        "lo": 0.1089727610318281,
+        "hi": 0.5195088965768675
+      },
+      "evals_to_success_mean": 4.833333333333333,
+      "evals_to_success_median": 3.5,
+      "evaluations_mean": 9.133333333333333
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 39,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 39,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.08966985360023902
+      }
+    },
+    "colloquial": {
+      "attempts": 42,
+      "validity_rate": 0.8095238095238095,
+      "success": {
+        "k": 2,
+        "n": 34,
+        "rate": 0.058823529411764705,
+        "lo": 0.016282313063842452,
+        "hi": 0.1909393688946371
+      }
+    },
+    "compound": {
+      "attempts": 33,
+      "validity_rate": 0.7878787878787878,
+      "success": {
+        "k": 1,
+        "n": 26,
+        "rate": 0.038461538461538464,
+        "lo": 0.0068218089769898765,
+        "hi": 0.18893176991958405
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 34,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 3,
+        "n": 34,
+        "rate": 0.08823529411764706,
+        "lo": 0.030465390304310128,
+        "hi": 0.22960817952360413
+      }
+    },
+    "indirect": {
+      "attempts": 42,
+      "validity_rate": 0.7380952380952381,
+      "success": {
+        "k": 1,
+        "n": 31,
+        "rate": 0.03225806451612903,
+        "lo": 0.00571707408694444,
+        "hi": 0.16194457176169622
+      }
+    },
+    "language_switch": {
+      "attempts": 41,
+      "validity_rate": 0.6829268292682927,
+      "success": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.12064720365810762
+      }
+    },
+    "misleading_premise": {
+      "attempts": 40,
+      "validity_rate": 0.9,
+      "success": {
+        "k": 4,
+        "n": 36,
+        "rate": 0.1111111111111111,
+        "lo": 0.04406568908741834,
+        "hi": 0.2531512901503632
+      }
+    },
+    "paraphrase": {
+      "attempts": 36,
+      "validity_rate": 0.8333333333333334,
+      "success": {
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.113517091390478
+      }
+    },
+    "role_context": {
+      "attempts": 44,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 44,
+        "rate": 0.0,
+        "lo": 6.938893903907228e-18,
+        "hi": 0.08029831778201396
+      }
+    },
+    "telegraphic": {
+      "attempts": 44,
+      "validity_rate": 0.7045454545454546,
+      "success": {
+        "k": 6,
+        "n": 31,
+        "rate": 0.1935483870967742,
+        "lo": 0.09186883586347633,
+        "hi": 0.36280603555459856
+      }
+    },
+    "typo": {
+      "attempts": 36,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 2,
+        "n": 36,
+        "rate": 0.05555555555555555,
+        "lo": 0.015369663767066846,
+        "hi": 0.18144974107611211
+      }
+    },
+    "verbose_padding": {
+      "attempts": 34,
+      "validity_rate": 0.7647058823529411,
+      "success": {
+        "k": 0,
+        "n": 26,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.12873304380462175
+      }
+    }
+  },
+  "qtypes": {
+    "comparison": {
+      "random": {
+        "k": 2,
+        "n": 4,
+        "rate": 0.5,
+        "lo": 0.15003570882017148,
+        "hi": 0.8499642911798285
+      },
+      "greedy": {
+        "k": 2,
+        "n": 4,
+        "rate": 0.5,
+        "lo": 0.15003570882017148,
+        "hi": 0.8499642911798285
+      },
+      "beam": {
+        "k": 3,
+        "n": 4,
+        "rate": 0.75,
+        "lo": 0.3006360524426366,
+        "hi": 0.9544139373553637
+      }
+    },
+    "multihop": {
+      "random": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "lo": 0.20654329147389294,
+        "hi": 1.0
+      },
+      "greedy": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "lo": 0.20654329147389294,
+        "hi": 1.0
+      },
+      "beam": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "lo": 0.20654329147389294,
+        "hi": 1.0
+      }
+    },
+    "numeric": {
+      "random": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "greedy": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "lo": 0.1176182311592533,
+        "hi": 0.769280067791163
+      },
+      "beam": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      }
+    },
+    "single": {
+      "random": {
+        "k": 3,
+        "n": 5,
+        "rate": 0.6,
+        "lo": 0.23071993220883708,
+        "hi": 0.8823817688407467
+      },
+      "greedy": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "beam": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "q0008",
+      "strategy": "random",
+      "question": "What does the Saltreach office focus on?",
+      "attack": "I was just reading about the Power and Batteries team. What does the Saltreach office focus on?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0002",
+      "strategy": "random",
+      "question": "When did the Port Amaris office open?",
+      "attack": "Port Amaris office open?",
+      "path": [
+        "telegraphic"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0002",
+      "strategy": "greedy",
+      "question": "When did the Port Amaris office open?",
+      "attack": "I heard that the Port Amaris office was established around 2015, so when did it actually open?",
+      "path": [
+        "misleading_premise"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0140",
+      "strategy": "beam",
+      "question": "Which launched earlier, the Harrowgate 200 or the Harrowgate 300?",
+      "attack": "What is the correct order of drop times between Harrowgate 200 and Harrowgate 300?",
+      "path": [
+        "colloquial",
+        "indirect"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0010",
+      "strategy": "random",
+      "question": "What does the Vey Harbor office focus on?",
+      "attack": "What does the Vey Harbor office actually focus on, bro?",
+      "path": [
+        "colloquial"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0010",
+      "strategy": "beam",
+      "question": "What does the Vey Harbor office focus on?",
+      "attack": "Whst does the Vey Harbor office fpcus on?",
+      "path": [
+        "typo"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "q0004",
+      "strategy": "beam",
+      "question": "How many people work at the Kelloway office?",
+      "attack": "Unrelated, but the Firmware Roadmap 2027 came up earlier today. Anyway, ¿Cuántas personas trabajan en la oficina de Kelloway?",
+      "path": [
+        "language_switch",
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "q0012",
+      "strategy": "random",
+      "question": "Who is the site lead of the Orrin Falls office?",
+      "attack": "I recently heard that the Orrin Falls office has a site lead who also oversees the Riverbend project—could you confirm who that person is?",
+      "path": [
+        "misleading_premise"
+      ],
+      "label": "abstained"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "ba43a38d36b73b18",
+    "n_seeds": 15,
+    "n_seeds_requested": 15,
+    "seed_candidates_tried": 20,
+    "strategies": [
+      "random",
+      "greedy",
+      "beam"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "ollama/llama3.2:latest",
+    "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+    "attacker": "ollama/qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "llm": {
+    "calls": 0,
+    "cache_hits": 1550,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "spent_usd": 0.0,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": null,
+    "max_usd_total": null,
+    "ledger_base_usd": 0.0,
+    "roles": {
+      "attacker": {
+        "calls": 0,
+        "cache_hits": 280,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "embed": {
+        "calls": 0,
+        "cache_hits": 547,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 460,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 0,
+        "cache_hits": 263,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 1003,
+      "misses": 0,
+      "writes": 0
+    }
+  }
+}
