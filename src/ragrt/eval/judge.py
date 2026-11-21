@@ -38,7 +38,7 @@ _ABSTAIN = re.compile(
     r"|include|provide|list|give)\b"
     r"|\bnot (?:mentioned|specified|provided|stated|available|included|listed|given)\b"
     r"|\bno (?:information|mention|details?|record|data)\b"
-    r"|\bthere is no\b"
+    r"|\bthere is no\b(?!\s+(?:doubt|question|problem|need to (?:worry|hide)))"
 )
 
 JUDGE_SYSTEM = (

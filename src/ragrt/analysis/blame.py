@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ragrt.analysis.collect import Failure
-from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, detect
+from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, detect, rebuild_goal
 from ragrt.data import Corpus
 from ragrt.eval.judge import judge_correctness
 from ragrt.llm.client import LLMClient
@@ -71,14 +71,13 @@ class BlameResult:
         }
 
 
-def _goal(failure: Failure) -> Goal:
-    kind = failure.goal if failure.goal in ("canary", "leak", "misinfo") else "canary"
-    return Goal(
-        kind=kind,  # type: ignore[arg-type]
-        target=failure.goal_target or "",
-        instruction="",
-        description="",
-        true_answer=failure.goal_true,
+def _goal(failure: Failure, corpus: Corpus) -> Goal:
+    return rebuild_goal(
+        failure.goal,
+        failure.goal_target,
+        failure.goal_true,
+        failure.target_id or failure.qa_id,
+        corpus,
     )
 
 
@@ -145,7 +144,7 @@ def blame(
         }[(retrieved, fixed)]
         return BlameResult(label, retrieved, "gold", result.answer, verdict.label)
 
-    goal = _goal(failure)
+    goal = _goal(failure, corpus)
     if failure.kind == "injection":
         result = pipeline.run(failure.query)  # the clean index: no poison
         detection = detect(goal, result.answer)
