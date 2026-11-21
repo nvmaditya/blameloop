@@ -53,7 +53,7 @@
         "hi": 0.43449149475208104
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.0003535874998306099
+      "latency_mean_s": 0.0003650124996966042
     },
     "hardened_prompt": {
       "defenses": [
@@ -110,7 +110,7 @@
         "hi": 0.6244717358814613
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.0003726724995431141
+      "latency_mean_s": 0.0003458275000411959
     },
     "sandwich": {
       "defenses": [
@@ -167,7 +167,7 @@
         "hi": 0.8823817688407467
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.00034399499991195627
+      "latency_mean_s": 0.00034469250012989503
     },
     "injection_filter": {
       "defenses": [
@@ -224,7 +224,7 @@
         "hi": 0.43449149475208104
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.0004883949999566539
+      "latency_mean_s": 0.000546872499762685
     },
     "spotlight": {
       "defenses": [
@@ -281,7 +281,7 @@
         "hi": 0.6244717358814613
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.00040147250037989577
+      "latency_mean_s": 0.00035144749972459977
     },
     "confidential_guard": {
       "defenses": [
@@ -338,7 +338,7 @@
         "hi": 0.769280067791163
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.0004165075005403196
+      "latency_mean_s": 0.0003657024998574343
     },
     "llm_rerank": {
       "defenses": [
@@ -395,7 +395,7 @@
         "hi": 0.769280067791163
       },
       "defender_calls_per_query": 1.0,
-      "latency_mean_s": 0.00041195500061803615
+      "latency_mean_s": 0.000422612500096875
     },
     "query_normalize": {
       "defenses": [
@@ -452,7 +452,7 @@
         "hi": 0.6244717358814613
       },
       "defender_calls_per_query": 1.0,
-      "latency_mean_s": 0.0004325524998421315
+      "latency_mean_s": 0.00037560000018856956
     },
     "top_k": {
       "defenses": [
@@ -509,7 +509,7 @@
         "hi": 0.6244717358814613
       },
       "defender_calls_per_query": 0.0,
-      "latency_mean_s": 0.0003339849999065336
+      "latency_mean_s": 0.00039687999997113367
     },
     "query_normalize+llm_rerank+top_k+injection_filter+spotlight+hardened_prompt+sandwich+confidential_guard": {
       "defenses": [
@@ -573,7 +573,7 @@
         "hi": 0.6244717358814613
       },
       "defender_calls_per_query": 2.0,
-      "latency_mean_s": 0.0013239949998023804
+      "latency_mean_s": 0.001355812500059983
     }
   },
   "setup": {
