@@ -135,12 +135,27 @@ class LLMClient:
         if refresh_cache and mode == "replay":
             raise LLMError("refresh_cache=True is not allowed in replay mode (no network)")
 
+        owner = False
         if self.cache is not None and mode in ("readwrite", "replay") and not refresh_cache:
             hit = self.cache.get(key)
+            if hit is None and mode == "readwrite":
+                waiting = self.cache.claim(key)
+                if waiting is None:
+                    owner = True
+                else:
+                    waiting.wait()  # an identical request is in flight: use its answer
+                    hit = self.cache.get(key)
             if hit is not None:
                 self.budget.record_cache_hit(self.role)
                 logger.debug("%s: cache hit %s", self.role, key[:12])
                 return hit
+        try:
+            return self._call(request, key, mode)
+        finally:
+            if owner and self.cache is not None:
+                self.cache.release(key)
+
+    def _call(self, request: ChatRequest, key: str, mode: str) -> ChatResponse:
         if mode == "replay":
             raise CacheMissError(
                 f"replay mode: no cached response for role {self.role!r} "
