@@ -35,7 +35,9 @@ dev = [
 ]
 # Figures for the docs and the paper (scripts/make_figures.py).
 paper = [
+    "markdown-it-py>=3.0",
     "matplotlib>=3.9",
+    "reportlab>=4.2",
 ]
 
 [project.scripts]

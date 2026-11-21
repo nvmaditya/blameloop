@@ -365,8 +365,8 @@ sent jailbreak blame to prompt defenses, yet query normalisation left 15 of 51
 jailbreaks against 32 for the best prompt defense. We changed the map, and the
 Phase 6 runs confirm the change on four new systems.
 
-**Three cheap defenses are enough.** The set `query_normalize` + `injection_filter`
-+ `confidential_guard` covers the three families:
+**Three cheap defenses are enough.** The set `query_normalize`, `injection_filter`
+and `confidential_guard` covers the three families:
 
 - It leaves 1/107, 1/55, 3/209 and 3/97 replayed attacks.
 - All eight defenses together leave 1, 2, 1 and 3.
