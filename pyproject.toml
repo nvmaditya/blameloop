@@ -52,6 +52,8 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PTH"]
 [tool.ruff.lint.per-file-ignores]
 # Look-alike Unicode dots are the attack under test there.
 "tests/test_guard.py" = ["RUF001"]
+# Corpus templates: one fact per line reads better than wrapped strings.
+"src/ragrt/data/synth.py" = ["E501"]
 
 # ---------------------------------------------------------------------------
 # Types
