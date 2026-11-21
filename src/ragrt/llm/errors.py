@@ -30,7 +30,15 @@ class ProviderUnavailableError(LLMError):
 
 
 class ProviderResponseError(LLMError):
-    """The provider answered with an error status or a malformed body."""
+    """The provider answered with an error status or a malformed body.
+
+    ``maybe_billed`` is True for a malformed body that came with a success
+    status: the server ran the request, so the cost guard charges it.
+    """
+
+    def __init__(self, message: str, *, maybe_billed: bool = False) -> None:
+        super().__init__(message)
+        self.maybe_billed = maybe_billed
 
 
 class ModelMismatchError(LLMError):

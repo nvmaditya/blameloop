@@ -22,7 +22,13 @@ from ragrt.errors import ConfigError
 from ragrt.llm.budget import CallBudget
 from ragrt.llm.cache import ResponseCache, cache_key
 from ragrt.llm.embeddings import EmbeddingCache, EmbeddingClient
-from ragrt.llm.errors import CacheError, CacheMissError, LLMError, ProviderUnavailableError
+from ragrt.llm.errors import (
+    CacheError,
+    CacheMissError,
+    LLMError,
+    ProviderResponseError,
+    ProviderUnavailableError,
+)
 from ragrt.llm.guard import check_model
 from ragrt.llm.ledger import SpendLedger
 from ragrt.llm.pricing import CostMeter, PriceTable
@@ -149,7 +155,7 @@ class LLMClient:
         self.budget.reserve(self.role, est_usd=est)
         try:
             response = self.provider.complete(request)
-        except ProviderUnavailableError as exc:
+        except (ProviderUnavailableError, ProviderResponseError) as exc:
             charged = 0.0
             if self.meter is not None and est and exc.maybe_billed:
                 # Possibly processed and billed (timeout, dropped connection, or a
@@ -163,10 +169,16 @@ class LLMClient:
             self.budget.settle(self.role, est, 0.0)
             raise
         self.budget.record_usage(self.role, response.usage)
-        usd = 0.0
-        if self.meter is not None:
-            usd = self.meter.charge(self.role, self.model, response.usage)
-        self.budget.settle(self.role, est, usd)
+        meter = self.meter
+        # 4: the ledger write and the release of the estimate happen together,
+        # so a concurrent reserve never counts this call twice.
+        self.budget.commit(
+            self.role,
+            est,
+            (lambda: meter.charge(self.role, self.model, response.usage))
+            if meter is not None
+            else None,
+        )
         logger.debug(
             "%s: %s/%s %.2fs tokens=%d+%d",
             self.role,

@@ -44,7 +44,8 @@ RETRY_STATUS = frozenset({408, 409, 425, 429, 500, 502, 503, 504})
 NOT_PROCESSED_STATUS = frozenset({408, 409, 425, 429})
 LISTING_UNSUPPORTED = frozenset({404, 405, 501})
 MAX_BACKOFF_S = 60.0
-_CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout)
+# The request was never sent: no connection could be opened or borrowed.
+_CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 
 
 class OpenAICompatProvider(Provider):
@@ -193,7 +194,8 @@ class OpenAICompatProvider(Provider):
         def bad(reason: str) -> ProviderResponseError:
             return ProviderResponseError(
                 f"{self.name}: malformed response (HTTP {resp.status_code}, {reason}): "
-                f"{resp.text[:300]}"
+                f"{resp.text[:300]}",
+                maybe_billed=200 <= resp.status_code < 300,
             )
 
         try:
@@ -305,7 +307,8 @@ def _parse_embeddings(name: str, model: str, resp: httpx.Response, n: int) -> Em
 
     def bad(reason: str) -> ProviderResponseError:
         return ProviderResponseError(
-            f"{name}: malformed embeddings response ({reason}): {resp.text[:300]}"
+            f"{name}: malformed embeddings response ({reason}): {resp.text[:300]}",
+            maybe_billed=200 <= resp.status_code < 300,
         )
 
     try:

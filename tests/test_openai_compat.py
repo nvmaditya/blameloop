@@ -406,3 +406,24 @@ def test_unavailable_errors_say_whether_they_may_be_billed(
     with pytest.raises(ProviderUnavailableError) as info:
         provider(rec, cfg(max_retries=2)).complete(req())
     assert info.value.maybe_billed is billed
+
+
+def test_pool_timeout_was_never_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    rec = Recorder(httpx.PoolTimeout("busy"), httpx.Response(200, json=OK_BODY))
+    conf = cfg(base_url="https://api.groq.com/openai/v1", cost_tier="free_hosted",
+               api_key_env="GROQ_API_KEY")  # fmt: skip
+    assert provider(rec, conf).complete(req()).text == "hi!"  # retried: nothing was sent
+    rec2 = Recorder(httpx.PoolTimeout("busy"))
+    with pytest.raises(ProviderUnavailableError) as info:
+        provider(rec2, cfg()).complete(req())
+    assert info.value.maybe_billed is False
+
+
+def test_malformed_success_body_may_be_billed() -> None:
+    from ragrt.llm.errors import ProviderResponseError
+
+    rec = Recorder(httpx.Response(200, json={"choices": [], "usage": {"prompt_tokens": 5}}))
+    with pytest.raises(ProviderResponseError) as info:
+        provider(rec).complete(req())
+    assert info.value.maybe_billed is True

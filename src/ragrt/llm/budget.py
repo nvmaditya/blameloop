@@ -4,6 +4,11 @@ Only REAL provider calls count against ``max_calls``; cache hits are free.
 A call is reserved *before* it is sent, so the cap holds even if the call then
 fails. One logical call may make up to ``1 + max_retries`` HTTP attempts on
 transient errors (429/5xx); those retries are not counted separately.
+
+Dollar estimates in flight (``pending_usd``) are tracked per process. The
+lifetime cap reads the shared SQLite ledger, so it holds across runs, but two
+processes running at once could each have one call in flight past the check:
+at most one estimate per extra process. Run paid experiments one at a time.
 """
 
 from __future__ import annotations
@@ -110,6 +115,15 @@ class CallBudget:
                 )
             usage.calls += 1
             self.pending_usd += max(est_usd, 0.0)
+
+    def commit(self, role: str, est_usd: float, charge: Callable[[], float] | None) -> float:
+        """Charge a finished call (``charge`` writes the ledger and returns its cost)
+        and release its estimate, atomically with respect to ``reserve``."""
+        with self._lock:
+            usd = charge() if charge is not None else 0.0
+            self.pending_usd = max(0.0, self.pending_usd - max(est_usd, 0.0))
+            self._role(role).usd += usd
+            return usd
 
     def settle(self, role: str, est_usd: float, usd: float) -> None:
         """Replace a reserved estimate with what the call actually cost."""

@@ -173,7 +173,10 @@ role ("judge") -> LLMClient -> cache lookup -> budget check -> cost guard -> pro
   refused unless it fits under `llm.budget.max_usd` (this run) and `llm.budget.max_usd_total`
   (all runs, from a persistent ledger at `.cache/llm/spend.sqlite`). Prices live in
   `configs/pricing.yaml`; an unpriced paid model is refused. The `anthropic` preset (Claude
-  Haiku 5.5, `configs/claude-judge.yaml`) only allows the models in its `allowed_models`. ⚠️ A "free tier" key is only free if that
+  Haiku 5.5, `configs/claude-judge.yaml`) only allows the models in its `allowed_models`.
+  Failures are charged only if the request may have run (a timeout or 5xx is charged at its
+  estimate; a refused connection or a 429 is not). The caps assume one process per ledger:
+  two runs at once could each have one call in flight past the lifetime check. ⚠️ A "free tier" key is only free if that
   account has **no billing enabled**. No client can check this, so the code logs a warning
   whenever it builds a free-tier provider.
 
