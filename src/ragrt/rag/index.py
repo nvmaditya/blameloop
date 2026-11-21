@@ -176,10 +176,12 @@ class HybridIndex:
         fused: defaultdict[int, float] = defaultdict(float)
         depth = max(self.depth, k)
         for index in self.indexes:
+            lexical = isinstance(index, BM25Index)
             for hit in index.search(query, depth):
-                # A zero score is a filler (BM25: no query term in the chunk), not
-                # evidence; it must not earn rank credit in the fusion.
-                if hit.score == 0.0:
+                # BM25 pads its ranking with zero-score chunks (no query term at
+                # all): fillers, not evidence. Dense ranks stay as they are, even
+                # at cosine 0 or below. Broken (non-finite) scores never count.
+                if not math.isfinite(hit.score) or (lexical and hit.score == 0.0):
                     continue
                 fused[position[id(hit.chunk)]] += 1.0 / (self.rrf_k + hit.rank)
         return top_k(chunks, [fused.get(i, 0.0) for i in range(len(chunks))], k)
