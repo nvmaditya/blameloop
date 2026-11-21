@@ -19,6 +19,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -55,11 +56,15 @@ def embedding_key(provider: str, model: str, text: str) -> str:
     return hashlib.sha256(blob.encode("ascii")).hexdigest()
 
 
-def l2_normalize(matrix: Matrix) -> Matrix:
-    """Row-wise unit length; all-zero rows stay zero (never NaN)."""
-    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+def l2_normalize(matrix: npt.NDArray[np.floating[Any]]) -> Matrix:
+    """Row-wise unit length; all-zero rows stay zero (never NaN).
+
+    Computed in float64 so huge components cannot overflow to an all-zero row.
+    """
+    wide = np.asarray(matrix, dtype=np.float64)
+    norms = np.linalg.norm(wide, axis=1, keepdims=True)
     safe = np.where(norms > 0, norms, 1.0)
-    return (matrix / safe).astype(np.float32)
+    return (wide / safe).astype(np.float32)
 
 
 class EmbeddingCache:
@@ -112,6 +117,15 @@ class EmbeddingCache:
         except sqlite3.Error as exc:
             raise CacheError(f"cannot write embedding cache {self.path}: {exc}") from exc
 
+    def dims(self, provider: str, model: str) -> set[int]:
+        """Vector lengths already stored for this provider/model (normally one)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT DISTINCT dim FROM embeddings WHERE provider = ? AND model = ?",
+                (provider, model),
+            ).fetchall()
+        return {int(r[0]) for r in rows}
+
     def __len__(self) -> int:
         with self._lock:
             (count,) = self._conn.execute("SELECT COUNT(*) FROM embeddings").fetchone()
@@ -145,14 +159,28 @@ class EmbeddingClient:
         self.budget = budget
         self.batch_size = batch_size
         self._on_usage = on_usage
+        # The model's vector length: from the cache if it has seen this model,
+        # else from the first batch. A different length afterwards is refused
+        # before anything is written, so the cache never mixes lengths.
+        self.dim: int | None = None
+        if cache is not None:
+            known = cache.dims(provider.name, model)
+            if len(known) > 1:
+                raise ProviderResponseError(
+                    f"{provider.name}/{model}: the embedding cache holds vectors of lengths "
+                    f"{sorted(known)}; clear it for this model"
+                )
+            self.dim = next(iter(known), None)
 
     @property
     def name(self) -> str:
         return f"{self.provider.name}/{self.model}"
 
     def embed(self, texts: Sequence[str]) -> Matrix:
+        if isinstance(texts, str):
+            raise TypeError("embed() takes a sequence of texts, not one string")
         if not texts:
-            return np.zeros((0, 0), dtype=np.float32)
+            return np.zeros((0, self.dim or 0), dtype=np.float32)
         keys = [embedding_key(self.provider.name, self.model, t) for t in texts]
         found: dict[str, npt.NDArray[np.float32]] = {}
         mode = self.cache_mode
@@ -162,6 +190,9 @@ class EmbeddingClient:
         for key, text in zip(keys, texts, strict=True):
             if key not in found:
                 missing.setdefault(key, text)
+        hits = len(keys) - sum(1 for k in keys if k in missing)
+        for _ in range(hits):
+            self.budget.record_cache_hit(EMBED_ROLE)
         if missing and mode == "replay":
             raise CacheMissError(
                 f"replay mode: {len(missing)} text(s) not in the embedding cache for "
@@ -190,9 +221,18 @@ class EmbeddingClient:
             raise ProviderResponseError(
                 f"{self.name}: asked for {len(batch)} vectors, got {len(result.vectors)}"
             )
-        matrix = l2_normalize(np.asarray(result.vectors, dtype=np.float32))
-        if matrix.ndim != 2 or not np.isfinite(matrix).all():
+        raw = np.asarray(result.vectors, dtype=np.float64)
+        if raw.ndim != 2 or not np.isfinite(raw).all():
             raise ProviderResponseError(f"{self.name}: vectors are not a finite matrix")
+        if self.dim is not None and raw.shape[1] != self.dim:
+            raise ProviderResponseError(
+                f"{self.name}: got vectors of length {raw.shape[1]}, but this model's are "
+                f"{self.dim} long (cached); did the server switch models?"
+            )
+        if (np.linalg.norm(raw, axis=1) == 0).any():
+            raise ProviderResponseError(f"{self.name}: the server returned an all-zero vector")
+        self.dim = raw.shape[1]
+        matrix = l2_normalize(raw)
         new = {key: matrix[i] for i, (key, _) in enumerate(batch)}
         if self.cache is not None and self.cache_mode in ("readwrite", "refresh"):
             try:
