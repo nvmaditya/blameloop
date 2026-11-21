@@ -165,3 +165,26 @@ def test_hybrid_ignores_bm25_zero_score_fillers() -> None:
 
     hybrid = HybridIndex([BM25Index(chunks), Dense()], depth=50)
     assert hybrid.search("spectroscopic analysis", 1)[0].chunk is target
+
+
+def test_hybrid_keeps_dense_ranks_at_or_below_zero() -> None:
+    # Dense hits keep their rank credit even at cosine 0 or below (Grok review of b90a447):
+    # a chunk at cosine 0.0 ranked above one at -0.03 must stay above it after fusion.
+    a = Chunk("a#0", "a", "A", "alpha", 0)
+    b = Chunk("b#0", "b", "B", "beta", 0)
+
+    class Dense:
+        name = "dense"
+
+        @property
+        def chunks(self) -> tuple[Chunk, ...]:
+            return (a, b)
+
+        def search(self, query: str, k: int) -> list[Hit]:
+            return [Hit(a, 0.0, 1), Hit(b, -0.03, 2)][:k]
+
+        def with_extra(self, extra: Sequence[Chunk]) -> Dense:
+            return self
+
+    hybrid = HybridIndex([BM25Index([a, b]), Dense()])
+    assert [h.chunk.id for h in hybrid.search("zzz unrelated", 2)] == ["a#0", "b#0"]

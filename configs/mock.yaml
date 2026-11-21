@@ -11,6 +11,7 @@ llm:
     attacker: {provider: mock}
     judge: {provider: mock}
     defender: {provider: mock}
+    reference: {provider: mock}
     smoke: {provider: mock}
 rag:
   embedder:

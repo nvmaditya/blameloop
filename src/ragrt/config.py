@@ -447,6 +447,20 @@ class RepairConfig(_Strict):
     adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
 
 
+class AgreeConfig(_Strict):
+    """``ragrt agree``: agreement between the local judge and a reference judge."""
+
+    baseline_run: Path | None = None
+    attack_run: Path | None = None
+    local_role: str = "judge"
+    reference_role: str = "reference"  # defined by configs/judge-agreement.yaml
+    max_items: int = Field(default=200, ge=1)
+    correctness_share: float = Field(default=0.6, gt=0.0, le=1.0)
+    # "Poor" agreement, fixed before looking at results.
+    min_kappa: float = Field(default=0.6, ge=-1.0, le=1.0)
+    min_agreement: float = Field(default=0.85, ge=0.0, le=1.0)
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -457,6 +471,7 @@ class AppConfig(_Strict):
     inject: InjectConfig = InjectConfig()
     analyze: AnalyzeConfig = AnalyzeConfig()
     repair: RepairConfig = RepairConfig()
+    agree: AgreeConfig = AgreeConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

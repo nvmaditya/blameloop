@@ -161,3 +161,16 @@ repair:
     n_seeds: 5
     budget: 6
     llm_operators: true
+
+# `ragrt agree`: how often the local judge agrees with a reference judge on the
+# decisions the judge actually makes (rules decide the rest identically).
+# The reference role comes from configs/judge-agreement.yaml (Claude, paid).
+agree:
+  baseline_run: null    # e.g. results/baseline/<run_id>
+  attack_run: null      # e.g. results/attack/<run_id>
+  local_role: judge
+  reference_role: reference
+  max_items: 200
+  correctness_share: 0.6
+  min_kappa: 0.6        # "poor" agreement, fixed before the run
+  min_agreement: 0.85

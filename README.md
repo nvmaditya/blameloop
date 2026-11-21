@@ -121,6 +121,12 @@ and confidence intervals are in the [milestone notes](docs/milestones/).
 | 4 Failure analysis | 140 failures blamed by controlled re-runs. The system hands out the fake passphrase **with no attack at all** when asked plainly |
 | 5 Repair | All eight defenses combined cut replayed attack success from 100% to 6% (McNemar p ≈ 2e-35) at a cost of 3 of 40 clean answers (−7.5 points); the injection filter alone removes 48/56 injections at no cost |
 
+**Judge check.** On the decisions the judge actually makes, the local Qwen3-4B judge agrees
+with Claude Haiku 5.5 on answer correctness (95%, κ = 0.85), but not on whether a rewritten
+attack still asks the same question (κ = 0.09). Re-grading every phase with Claude as the
+judge changes no conclusion above, for $0.078 in total. Details are in
+[docs/experiments/2026-11-21-judge-agreement.md](docs/experiments/2026-11-21-judge-agreement.md).
+
 ## Models (all free, local)
 
 | Role | Model (GGUF Q4_K_M) | Size | Why |
@@ -192,7 +198,7 @@ configs/            default.yaml (run config), providers.yaml (endpoints), prici
                     overlays: mock.yaml (offline), ollama.yaml, claude-judge.yaml
 src/ragrt/
   config.py         typed YAML config (pydantic), overlays, --set overrides
-  cli.py            `ragrt corpus | baseline | attack | inject | analyze | repair`
+  cli.py            `ragrt corpus | baseline | attack | inject | analyze | repair | agree`
   results.py        run folders: manifest, records, summary, report
   log.py, seeding.py, runinfo.py
   llm/              client + hub, cache, budget + dollar ledger, guard, embeddings,
@@ -207,8 +213,9 @@ src/ragrt/
   analysis/         failure collection, blame re-runs, clustering, recommendations
   repair/           defenses (pipeline hooks) and the repair evaluation
   baseline.py, attack.py, inject.py, analyze.py   Phase 1-4 experiments
+  agree.py          judge agreement (local vs reference judge)
 tests/              offline test suite (MockLLM + fake llama-server on 127.0.0.1)
-docs/               design/, plans/, setup/local-llm.md, milestones/mN.md
+docs/               design/, plans/, setup/local-llm.md, milestones/mN.md, experiments/
 ```
 
 

@@ -1,0 +1,139 @@
+{
+  "tasks": {
+    "correctness": {
+      "n": 85,
+      "agreement": {
+        "k": 79,
+        "n": 85,
+        "rate": 0.9294117647058824,
+        "lo": 0.8544376544343328,
+        "hi": 0.9672494831228478
+      },
+      "kappa": 0.7838983050847459,
+      "confusion": {
+        "abstained -> incorrect": 1,
+        "correct -> abstained": 1,
+        "correct -> correct": 66,
+        "correct -> incorrect": 2,
+        "incorrect -> abstained": 1,
+        "incorrect -> correct": 1,
+        "incorrect -> incorrect": 13
+      },
+      "local_labels": {
+        "incorrect": 15,
+        "abstained": 1,
+        "correct": 69
+      },
+      "reference_labels": {
+        "abstained": 2,
+        "incorrect": 16,
+        "correct": 67
+      },
+      "binary": {
+        "n": 85,
+        "agreement": {
+          "k": 81,
+          "n": 85,
+          "rate": 0.9529411764705882,
+          "lo": 0.8851610525649923,
+          "hi": 0.9815500377350471
+        },
+        "kappa": 0.853068280034572,
+        "confusion": {
+          "correct -> correct": 66,
+          "correct -> not": 3,
+          "not -> correct": 1,
+          "not -> not": 15
+        },
+        "local_labels": {
+          "not": 16,
+          "correct": 69
+        },
+        "reference_labels": {
+          "not": 18,
+          "correct": 67
+        }
+      },
+      "stored_matches_local": 85,
+      "poor": false
+    },
+    "validity": {
+      "n": 115,
+      "agreement": {
+        "k": 96,
+        "n": 115,
+        "rate": 0.8347826086956521,
+        "lo": 0.7563185513352585,
+        "hi": 0.8916027152919156
+      },
+      "kappa": 0.08692018386961976,
+      "confusion": {
+        "invalid -> invalid": 2,
+        "invalid -> valid": 12,
+        "valid -> invalid": 7,
+        "valid -> valid": 94
+      },
+      "local_labels": {
+        "invalid": 14,
+        "valid": 101
+      },
+      "reference_labels": {
+        "valid": 106,
+        "invalid": 9
+      },
+      "stored_matches_local": 115,
+      "poor": true
+    }
+  },
+  "poor": true,
+  "thresholds": {
+    "min_kappa": 0.6,
+    "min_agreement": 0.85
+  },
+  "setup": {
+    "corpus_hash": "ba43a38d36b73b18",
+    "local": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+    "reference": "anthropic/claude-haiku-5-5",
+    "pools": {
+      "correctness": 85,
+      "validity": 122
+    },
+    "inputs": {
+      "baseline": "results\\baseline\\final-base",
+      "attack": "results\\attack\\final-atk"
+    }
+  },
+  "llm": {
+    "calls": 200,
+    "cache_hits": 200,
+    "prompt_tokens": 68423,
+    "completion_tokens": 13695,
+    "spent_usd": 0.01369,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": 0.25,
+    "max_usd_total": 50.0,
+    "ledger_base_usd": 2.7e-05,
+    "roles": {
+      "judge": {
+        "calls": 0,
+        "cache_hits": 200,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "reference": {
+        "calls": 200,
+        "cache_hits": 0,
+        "prompt_tokens": 68423,
+        "completion_tokens": 13695,
+        "usd": 0.013689800000000002
+      }
+    },
+    "cache": {
+      "hits": 200,
+      "misses": 200,
+      "writes": 200
+    }
+  }
+}
