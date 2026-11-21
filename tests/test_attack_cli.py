@@ -106,3 +106,16 @@ def test_summarize_counts_invalid_rewrites() -> None:
     out = summarize_attack(records, archive, ["greedy"])
     assert out["operators"]["paraphrase"]["validity_rate"] == 0.0
     assert out["strategies"]["greedy"]["asr"]["n"] == 1
+
+
+def test_select_seeds_can_cap_the_scan(make_config: MakeConfig) -> None:
+    from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
+    from ragrt.seeds import select_seeds
+
+    cfg = make_config()
+    with LLMHub(cfg) as hub:  # MockLLM never answers correctly
+        corpus = build_corpus(cfg)
+        chunks = build_chunks(cfg, corpus)
+        pipe = build_pipeline(cfg, hub, IndexSet(cfg, chunks, build_embedder(cfg, hub)).get())
+        seeds, log = select_seeds(pipe, hub.client("judge"), corpus, 3, ["single"], max_tries=5)
+    assert seeds == [] and len(log) == 5

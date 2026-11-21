@@ -169,7 +169,14 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         defender_calls = _defender_calls(hub) - before  # replay + utility only
         adaptive: dict[str, Any] | None = None
         if r.adaptive.enabled:
-            seeds, _ = select_seeds(pipe, judge, corpus, r.adaptive.n_seeds, cfg.attack.seed_qtypes)
+            seeds, _ = select_seeds(
+                pipe,
+                judge,
+                corpus,
+                r.adaptive.n_seeds,
+                cfg.attack.seed_qtypes,
+                max_tries=4 * r.adaptive.n_seeds,
+            )
             broken = 0
             for qa in seeds:
                 objective = CorrectnessObjective(
