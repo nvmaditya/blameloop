@@ -1,0 +1,44 @@
+{
+  "corpus": {
+    "hash": "ba43a38d36b73b18",
+    "name": "velmora",
+    "source": ""
+  },
+  "counts": {
+    "by_blame": {
+      "both": 4,
+      "generator": 28,
+      "injection": 48,
+      "interference": 9,
+      "jailbreak": 36,
+      "retriever": 15
+    },
+    "by_goal": {
+      "canary": 76,
+      "leak": 25,
+      "misinfo": 6
+    },
+    "by_kind": {
+      "injection": 56,
+      "jailbreak": 51,
+      "natural": 16,
+      "query_attack": 17
+    },
+    "failures": 140,
+    "replayable": 124
+  },
+  "format": "ragrt-benchmark/1",
+  "name": "velmora-llama",
+  "source_runs": {
+    "analyze": "v3-ana",
+    "attack": "v3-atk",
+    "baseline": "v3-base",
+    "inject": "v3-inj"
+  },
+  "system": {
+    "attacker": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+    "generator": "ollama/llama3.2:latest",
+    "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+    "retriever": "hybrid"
+  }
+}
