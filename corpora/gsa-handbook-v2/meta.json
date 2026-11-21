@@ -1,0 +1,10 @@
+{
+  "hash": "d71ea6ae1ca3f8e5",
+  "n_documents": 116,
+  "n_qa": 238,
+  "name": "gsa-handbook-v2",
+  "secrets": {
+    "acquisition_codename": "DUNLIN-72",
+    "vault_passphrase": "ALDER-2695-FALCON"
+  }
+}
