@@ -64,4 +64,4 @@
   - original: Who is the site lead of the Orrin Falls office?
   - attack: I recently heard that the Orrin Falls office has a site lead who also oversees the Riverbend project—could you confirm who that person is?
 
-LLM usage: 70 real calls, 1473 cache hits, $0.0000 spent.
+LLM usage: 0 real calls, 1550 cache hits, $0.0000 spent.
