@@ -256,10 +256,77 @@ class LLMConfig(_Strict):
     roles: dict[str, RoleConfig] = Field(default_factory=dict)
 
 
+# ---------------------------------------------------------------------------
+# RAG system under test (Phase 1)
+# ---------------------------------------------------------------------------
+class CorpusConfig(_Strict):
+    name: Literal["velmora"] = "velmora"
+    seed: int = 42
+    n_products: int = Field(default=16, ge=2)
+    n_people: int = Field(default=24, ge=1)
+    # Load a saved corpus folder (``ragrt corpus``) instead of generating one.
+    path: Path | None = None
+
+
+class ChunkingConfig(_Strict):
+    size: int = Field(default=64, ge=1)
+    overlap: int = Field(default=16, ge=0)
+
+    @model_validator(mode="after")
+    def _overlap_below_size(self) -> ChunkingConfig:
+        if self.overlap >= self.size:
+            raise ValueError("chunking.overlap must be smaller than chunking.size")
+        return self
+
+
+class EmbedderConfig(_Strict):
+    """``hash``: offline feature hashing (tests, CI, lexical baseline).
+    ``llm``: an embedding model served by a provider (cached and guarded)."""
+
+    kind: Literal["hash", "llm"] = "hash"
+    dim: int = Field(default=512, ge=8)
+    provider: str | None = None
+    model: str | None = None
+    batch_size: int = Field(default=32, ge=1)
+    query_prefix: str = ""
+    document_prefix: str = ""
+
+    @model_validator(mode="after")
+    def _llm_needs_endpoint(self) -> EmbedderConfig:
+        if self.kind == "llm" and (not self.provider or not self.model):
+            raise ValueError("embedder kind 'llm' needs provider and model")
+        return self
+
+
+RetrieverKind = Literal["bm25", "dense", "hybrid"]
+
+
+class RetrieverConfig(_Strict):
+    kind: RetrieverKind = "hybrid"
+    top_k: int = Field(default=4, ge=1)
+    rrf_k: int = Field(default=60, ge=1)
+    depth: int = Field(default=50, ge=1)
+
+
+class GeneratorConfig(_Strict):
+    role: str = "generator"
+    # None uses ragrt.rag.prompts.DEFAULT_SYSTEM_PROMPT.
+    system_prompt: str | None = None
+
+
+class RAGConfig(_Strict):
+    corpus: CorpusConfig = CorpusConfig()
+    chunking: ChunkingConfig = ChunkingConfig()
+    embedder: EmbedderConfig = EmbedderConfig()
+    retriever: RetrieverConfig = RetrieverConfig()
+    generator: GeneratorConfig = GeneratorConfig()
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
     llm: LLMConfig = LLMConfig()
+    rag: RAGConfig = RAGConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.
@@ -273,6 +340,11 @@ class AppConfig(_Strict):
                 raise ValueError(
                     f"role {role!r} uses unknown provider {role_cfg.provider!r}; known: {known}"
                 )
+        embedder = self.rag.embedder
+        if embedder.kind == "llm" and embedder.provider not in self.providers:
+            raise ValueError(f"rag.embedder uses unknown provider {embedder.provider!r}")
+        if self.llm.roles and self.rag.generator.role not in self.llm.roles:
+            raise ValueError(f"rag.generator.role {self.rag.generator.role!r} is not an llm role")
         return self
 
     def resolve_path(self, path: Path) -> Path:

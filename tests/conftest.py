@@ -53,6 +53,7 @@ def make_config(tmp_path: Path) -> Callable[..., AppConfig]:
             f"llm.cache.path={(tmp_path / 'cache.sqlite').as_posix()}",
             f"llm.cache.embeddings_path={(tmp_path / 'embeddings.sqlite').as_posix()}",
             f"project.results_dir={(tmp_path / 'results').as_posix()}",
+            "rag.embedder.kind=hash",
         ]
         if mock_roles:
             base += [

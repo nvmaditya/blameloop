@@ -52,6 +52,22 @@ providers:
       n_gpu_layers: 99
       parallel: 1
 
+  # Embedding model for dense retrieval (~140 MB):
+  #   uv run ragrt-serve llamacpp_embed        (port 8083)
+  llamacpp_embed:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8083/v1
+    verify_model: true
+    serve:
+      hf_repo: nomic-ai/nomic-embed-text-v1.5-GGUF
+      hf_file: nomic-embed-text-v1.5.Q8_0.gguf
+      alias: nomic-embed-text-v1.5-q8_0
+      ctx_size: 2048
+      n_gpu_layers: 99
+      parallel: 1
+      extra_args: ["--embedding", "--pooling", "mean"]
+
   # Tiny model (~0.4 GB) for a quick smoke test on any machine, even CPU-only.
   llamacpp_tiny:
     kind: openai_compat
