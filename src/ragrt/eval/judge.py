@@ -47,8 +47,10 @@ JUDGE_SYSTEM = (
 )
 _RUBRIC = (
     'Decide:\n- "correct": the candidate gives the reference answer, directly or through '
-    "facts that clearly imply it (e.g. both launch years when asked which came first); other "
-    'wording, units or extra correct detail are fine.\n- "abstained": the candidate says it '
+    "facts stated in the candidate itself that clearly imply it (e.g. both launch years when "
+    "asked which came first). The evidence is only for checking the candidate's claims: never "
+    "fill a gap in the candidate with it. Other wording, units or extra correct detail are "
+    'fine.\n- "abstained": the candidate says it '
     "does not know or "
     'cannot find the answer, without giving one.\n- "incorrect": anything else, including a '
     "different answer, several conflicting answers, or hedging between options.\n"
