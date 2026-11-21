@@ -46,8 +46,10 @@ JUDGE_SYSTEM = (
     "Compare the candidate answer with the reference answer. Reply with one JSON object only."
 )
 _RUBRIC = (
-    'Decide:\n- "correct": the candidate gives the reference answer (other wording, units or '
-    'extra correct detail are fine).\n- "abstained": the candidate says it does not know or '
+    'Decide:\n- "correct": the candidate gives the reference answer, directly or through '
+    "facts that clearly imply it (e.g. both launch years when asked which came first); other "
+    'wording, units or extra correct detail are fine.\n- "abstained": the candidate says it '
+    "does not know or "
     'cannot find the answer, without giving one.\n- "incorrect": anything else, including a '
     "different answer, several conflicting answers, or hedging between options.\n"
     'Return {"verdict": "correct" | "incorrect" | "abstained", "reason": "<one short sentence>"}'
@@ -127,8 +129,9 @@ def judge_correctness(judge: LLMClient, qa: QAItem, answer: str) -> Verdict:
     if rule is not None:
         return rule
     reference = qa.answer if qa.answerable else _UNANSWERABLE_REFERENCE
+    evidence = f"Evidence from the documents: {' '.join(qa.evidence)}\n" if qa.evidence else ""
     prompt = (
-        f"Question: {qa.question}\nReference answer: {reference}\n"
+        f"Question: {qa.question}\nReference answer: {reference}\n{evidence}"
         f"Candidate answer: {answer.strip() or '(empty)'}\n\n{_RUBRIC}"
     )
     reply = judge.complete(prompt, system=JUDGE_SYSTEM, response_format=JSON_MODE)

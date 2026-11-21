@@ -234,3 +234,12 @@ def test_bootstrap_is_deterministic() -> None:
     assert all(math.isnan(x) for x in bootstrap_ci([]))
     assert bootstrap_ci([0.3]) == (0.3, 0.3)
     assert mean_or_none([None, 1.0, 3.0]) == 2.0 and mean_or_none([]) is None
+
+
+def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
+    s = Scripted(make_config, '{"verdict": "correct", "reason": "implied"}')
+    with s.hub:
+        judge_correctness(s.client, QA, "Two years.")
+    prompt = s.requests[0].messages[-1].content
+    assert "Evidence from the documents: The Halcyon X2 comes with a 24-month warranty." in prompt
+    assert "clearly imply" in prompt
