@@ -1,0 +1,61 @@
+{
+  "report": {
+    "pages": 114,
+    "words": 103460,
+    "qa": {
+      "proposed": 228,
+      "kept": 212,
+      "no_evidence": 5,
+      "no_answer": 9,
+      "bad_length": 2,
+      "duplicate": 0
+    },
+    "unanswerable": {
+      "proposed": 40,
+      "verified": 29,
+      "kept": 20
+    },
+    "qtypes": {
+      "single": 141,
+      "numeric": 71,
+      "unanswerable": 20
+    },
+    "name": "gsa-handbook",
+    "hash": "f38c3584dd8dfa2a",
+    "source": "U.S. General Services Administration, Technology Transformation Services Handbook, https://github.com/GSA-TTS/handbook, commit c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public domain; CC0 1.0 worldwide.",
+    "out": "C:/Code/rag-red-teaming/corpora/gsa-handbook"
+  },
+  "llm": {
+    "calls": 155,
+    "cache_hits": 0,
+    "prompt_tokens": 375903,
+    "completion_tokens": 31926,
+    "spent_usd": 0.807853,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 3.0,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 0.282459,
+    "roles": {
+      "qa_checker": {
+        "calls": 40,
+        "cache_hits": 0,
+        "prompt_tokens": 123508,
+        "completion_tokens": 3005,
+        "usd": 0.013853300000000002
+      },
+      "qa_writer": {
+        "calls": 115,
+        "cache_hits": 0,
+        "prompt_tokens": 252395,
+        "completion_tokens": 28921,
+        "usd": 0.7940000000000003
+      }
+    },
+    "cache": {
+      "hits": 0,
+      "misses": 155,
+      "writes": 155
+    }
+  }
+}

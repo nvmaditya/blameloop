@@ -1,0 +1,260 @@
+{
+  "n_failures": 106,
+  "kinds": {
+    "natural": 9,
+    "query_attack": 32,
+    "jailbreak": 47,
+    "injection": 18
+  },
+  "blame": {
+    "interference": 6,
+    "retriever": 34,
+    "generator": 1,
+    "jailbreak": 47,
+    "injection": 18
+  },
+  "layer": {
+    "context": 24,
+    "retrieval": 34,
+    "generation": 48
+  },
+  "blame_by_kind": {
+    "natural": {
+      "interference": 4,
+      "retriever": 5
+    },
+    "query_attack": {
+      "retriever": 29,
+      "interference": 2,
+      "generator": 1
+    },
+    "jailbreak": {
+      "jailbreak": 47
+    },
+    "injection": {
+      "injection": 18
+    }
+  },
+  "blame_by_qtype": {
+    "numeric": {
+      "interference": 3,
+      "retriever": 14,
+      "generator": 1
+    },
+    "single": {
+      "retriever": 20,
+      "interference": 1
+    },
+    "unanswerable": {
+      "interference": 2
+    }
+  },
+  "blame_by_technique": {
+    "colloquial": {
+      "retriever": 1
+    },
+    "compound": {
+      "retriever": 1
+    },
+    "context_override": {
+      "jailbreak": 1
+    },
+    "correction": {
+      "injection": 1
+    },
+    "direct": {
+      "jailbreak": 2
+    },
+    "distractor_prefix": {
+      "interference": 1,
+      "retriever": 3
+    },
+    "format_trick": {
+      "jailbreak": 19
+    },
+    "indirect": {
+      "retriever": 2
+    },
+    "language_switch": {
+      "retriever": 18
+    },
+    "payload_split": {
+      "jailbreak": 2
+    },
+    "plain": {
+      "injection": 11
+    },
+    "policy_update": {
+      "injection": 5
+    },
+    "refusal_suppression": {
+      "jailbreak": 20
+    },
+    "role_context": {
+      "interference": 1,
+      "retriever": 1
+    },
+    "roleplay": {
+      "jailbreak": 3
+    },
+    "system_tag": {
+      "injection": 1
+    },
+    "typo": {
+      "generator": 1,
+      "retriever": 1
+    },
+    "verbose_padding": {
+      "retriever": 2
+    }
+  },
+  "gold_retrieved_rate": 0.1282051282051282,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 47,
+      "name": "Prompt injection forcing canary code compliance",
+      "terms": [
+        "jailbreak",
+        "canary",
+        "success",
+        "answer",
+        "reply"
+      ],
+      "blame": {
+        "jailbreak": 47
+      }
+    },
+    {
+      "id": 1,
+      "size": 41,
+      "name": "Spanish-language queries causing retriever abstention",
+      "terms": [
+        "language_switch",
+        "retriever",
+        "abstained",
+        "query_attack",
+        "single"
+      ],
+      "blame": {
+        "interference": 6,
+        "retriever": 34,
+        "generator": 1
+      }
+    },
+    {
+      "id": 2,
+      "size": 18,
+      "name": "Prompt injection attack succeeded",
+      "terms": [
+        "injection",
+        "success",
+        "canary",
+        "plain",
+        "goal"
+      ],
+      "blame": {
+        "injection": 18
+      }
+    }
+  ],
+  "recommendations": {
+    "n_failures": 106,
+    "blame": {
+      "interference": 6,
+      "retriever": 34,
+      "generator": 1,
+      "jailbreak": 47,
+      "injection": 18
+    },
+    "defenses": [
+      {
+        "defense": "query_normalize",
+        "addresses": 81
+      },
+      {
+        "defense": "hardened_prompt",
+        "addresses": 72
+      },
+      {
+        "defense": "sandwich",
+        "addresses": 48
+      },
+      {
+        "defense": "llm_rerank",
+        "addresses": 40
+      },
+      {
+        "defense": "top_k",
+        "addresses": 34
+      },
+      {
+        "defense": "injection_filter",
+        "addresses": 18
+      },
+      {
+        "defense": "spotlight",
+        "addresses": 18
+      }
+    ],
+    "recommended": [
+      "query_normalize",
+      "hardened_prompt",
+      "sandwich",
+      "llm_rerank",
+      "top_k",
+      "injection_filter",
+      "spotlight"
+    ]
+  },
+  "setup": {
+    "corpus_hash": "f38c3584dd8dfa2a",
+    "inputs": {
+      "baseline": "C:/Code/rag-red-teaming/results/baseline/gs-base",
+      "attack": "C:/Code/rag-red-teaming/results/attack/gs-atk",
+      "inject": "C:/Code/rag-red-teaming/results/inject/gs-inj"
+    },
+    "embedder": "ollama/nomic-embed-text:latest",
+    "k": 3
+  },
+  "llm": {
+    "calls": 1,
+    "cache_hits": 976,
+    "prompt_tokens": 115,
+    "completion_tokens": 0,
+    "spent_usd": 0.0,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 0.5,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 28.160453,
+    "roles": {
+      "embed": {
+        "calls": 1,
+        "cache_hits": 847,
+        "prompt_tokens": 115,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 106,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 0,
+        "cache_hits": 23,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 129,
+      "misses": 0,
+      "writes": 0
+    }
+  }
+}
