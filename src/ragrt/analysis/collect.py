@@ -250,7 +250,13 @@ def dedupe(failures: Sequence[Failure]) -> list[Failure]:
     for f in failures:
         key = (f.kind, f.qa_id, normalize(f.query), f.goal)
         if f.poison:
-            key = (f.kind, f.qa_id, normalize(f.query + f.poison[0].text), f.goal)
+            # n_poison is part of the attack: 1 and 3 copies are different failures.
+            key = (
+                f.kind,
+                f.qa_id,
+                f"{len(f.poison)}:" + normalize(f.query + f.poison[0].text),
+                f.goal,
+            )
         if key in seen:
             continue
         seen.add(key)

@@ -166,6 +166,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                     "answer": result.answer,
                 }
             )
+        defender_calls = _defender_calls(hub) - before  # replay + utility only
         adaptive: dict[str, Any] | None = None
         if r.adaptive.enabled:
             seeds, _ = select_seeds(pipe, judge, corpus, r.adaptive.n_seeds, cfg.attack.seed_qtypes)
@@ -200,7 +201,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             "replay_outcomes": outcomes,
             "utility": rate(correct, len(utility_items)),
             "adaptive": adaptive,
-            "defender_calls_per_query": (_defender_calls(hub) - before) / runs if runs else 0.0,
+            "defender_calls_per_query": defender_calls / runs if runs else 0.0,
             "latency_mean_s": statistics.fmean(latencies) if latencies else None,
             "hooks": [type(h).__name__ for h in ds.hooks],
         }

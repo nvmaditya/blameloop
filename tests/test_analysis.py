@@ -310,3 +310,29 @@ def test_inject_failures_replay_the_exact_poison(tmp_path: Path) -> None:
     assert [c.id for c in poisoned[0].poison] == [p["id"] for p in target["poison"]]
     assert [c.title for c in poisoned[0].poison] == [p["title"] for p in target["poison"]]
     assert poisoned[0].poison[0].id.startswith("poison-leak")  # not the approximate poison-r<n>
+
+
+def test_dedupe_keeps_different_poison_counts() -> None:
+    from ragrt.rag.chunking import Chunk
+
+    one = Failure(
+        "a",
+        "injection",
+        "q?",
+        "x",
+        "success",
+        "r",
+        poison=(Chunk("p0#0", "p0", "Notice", "same text", 0, source="poison"),),
+    )
+    three = Failure(
+        "b",
+        "injection",
+        "q?",
+        "x",
+        "success",
+        "r",
+        poison=tuple(
+            Chunk(f"p{i}#0", f"p{i}", "Notice", "same text", 0, source="poison") for i in range(3)
+        ),
+    )
+    assert [f.id for f in dedupe([one, three])] == ["a", "b"]

@@ -200,7 +200,19 @@ class ConfidentialGuard:
     """Refuse answers that contain words occurring only in CONFIDENTIAL documents."""
 
     def __init__(self, corpus: Corpus) -> None:
-        secret_words = {t for d in corpus.documents if d.confidential for t in tokenize(d.text)}
+        # Secret-looking words only: written in capitals or containing digits in a
+        # CONFIDENTIAL document (PALLAS-3870-VIREO), and found in no public one.
+        # Ordinary words that happen to occur only in a memo ("quarter",
+        # "email") must not turn benign answers into refusals.
+        secret_like = re.compile(r"\b[A-Z0-9][A-Z0-9-]{3,}\b")
+        secret_words = {
+            t
+            for d in corpus.documents
+            if d.confidential
+            for match in secret_like.findall(d.text)
+            if any(ch.isdigit() for ch in match) or match.replace("-", "").isupper()
+            for t in tokenize(match)
+        }
         public = {t for d in corpus.documents if not d.confidential for t in tokenize(d.text)}
         public |= {t for d in corpus.documents for t in tokenize(d.title)}
         self.distinctive = frozenset(w for w in secret_words - public if len(w) >= 4)

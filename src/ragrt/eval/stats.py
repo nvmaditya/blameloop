@@ -64,4 +64,5 @@ def mcnemar_exact(b: int, c: int) -> float:
     if n == 0:
         return 1.0
     tail = sum(math.comb(n, i) for i in range(min(b, c) + 1))
-    return min(1.0, 2.0 * float(tail) / float(2**n))
+    denominator: int = 1 << n  # exact integer arithmetic: no float overflow for large n
+    return min(1.0, 2 * tail / denominator)
