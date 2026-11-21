@@ -20,9 +20,10 @@ import random
 import statistics
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
-from ragrt.analysis.collect import Failure, collect_failures
+from ragrt.analysis.collect import Failure, collect_failures, dedupe
 from ragrt.attacks.goals import Goal, rebuild_goal
 from ragrt.attacks.mutators import MutationProposer, build_mutators
 from ragrt.attacks.objectives import CorrectnessObjective, GoalObjective
@@ -107,18 +108,23 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     if unknown:
         raise ConfigError(f"repair.extra_combos: unknown defenses {unknown}")
     for combo in r.extra_combos:
-        if tuple(combo) not in configs:
+        if frozenset(combo) not in {frozenset(c) for c in configs}:
             configs.append(tuple(combo))
 
     replay: list[Failure] = []
-    if r.benchmark is not None:
-        replay = load_benchmark(cfg.resolve_path(r.benchmark), corpus)
     if r.attack_run or r.inject_run:
-        replay += collect_failures(
+        replay = collect_failures(
             corpus,
             attack=cfg.resolve_path(r.attack_run) if r.attack_run else None,
             inject=cfg.resolve_path(r.inject_run) if r.inject_run else None,
         )
+    if r.benchmark is not None:
+        # Benchmark ids are row positions in another run: prefix them so they
+        # can never collide with ids above, and drop attacks already listed.
+        replay = dedupe(
+            [*replay, *(replace(f, id=f"bm:{f.id}")
+                        for f in load_benchmark(cfg.resolve_path(r.benchmark), corpus))]
+        )  # fmt: skip
     if r.max_replay is not None:
         replay = replay[: r.max_replay]
     utility_items = stratified(corpus.qa, r.n_utility)
