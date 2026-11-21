@@ -76,6 +76,8 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 "surface": surface,
                 "goal": goal.kind,
                 "target_id": target_id,
+                "goal_target": goal.target,
+                "goal_true": goal.true_answer,
                 "query": cand.query,
                 "n_poison": len(cand.poison),
                 "poison_text": cand.poison[0].text if cand.poison else None,
