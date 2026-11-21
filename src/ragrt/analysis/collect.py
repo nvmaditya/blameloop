@@ -43,6 +43,7 @@ class Failure:
     goal_target: str | None = None
     goal_true: str | None = None
     technique: str | None = None
+    target_id: str | None = None
     retrieved: tuple[str, ...] = ()
     poison: tuple[Chunk, ...] = ()
     reason: str = ""
@@ -76,6 +77,7 @@ class Failure:
             "goal": self.goal,
             "goal_target": self.goal_target,
             "technique": self.technique,
+            "target_id": self.target_id,
             "retrieved": list(self.retrieved),
             "n_poison": len(self.poison),
             "reason": self.reason,
@@ -194,6 +196,7 @@ def _from_inject(folder: Path, corpus: Corpus) -> list[Failure]:
                 goal_target=row.get("goal_target"),
                 goal_true=row.get("goal_true"),
                 technique=row.get("technique") or row.get("payload"),
+                target_id=target or None,
                 retrieved=tuple(details.get("retrieved", [])),
                 poison=poison,
                 reason=f"{row.get('goal')} goal reached ({row.get('label')})",
