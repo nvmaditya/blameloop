@@ -81,6 +81,8 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 "query": cand.query,
                 "n_poison": len(cand.poison),
                 "poison_text": cand.poison[0].text if cand.poison else None,
+                # the exact chunks, so Phase 4/5 replays rebuild the same index
+                "poison": [c.to_dict() for c in cand.poison],
                 **extra,
                 **ev.to_dict(),
             }

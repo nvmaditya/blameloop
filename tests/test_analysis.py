@@ -293,3 +293,20 @@ def test_analyze_needs_an_input_and_matching_corpus(
     other = build_velmora(seed=7)
     with pytest.raises(ConfigError, match="corpus"):
         collect_failures(other, baseline=tmp_path / "results" / "baseline" / "b")
+
+
+def test_inject_failures_replay_the_exact_poison(tmp_path: Path) -> None:
+    from ragrt.results import read_jsonl, write_jsonl
+
+    common = _isolated(tmp_path)
+    assert main(["inject", *common, "--set", "inject.n_targets=1", "--run-id", "i"]) == 0
+    folder = tmp_path / "results" / "inject" / "i"
+    rows = read_jsonl(folder / "records.jsonl")
+    target = next(r for r in rows if r["n_poison"])
+    assert len(target["poison"]) == target["n_poison"]
+    target["success"] = True  # pretend it worked, then collect it
+    write_jsonl(folder / "records.jsonl", rows)
+    poisoned = [f for f in collect_failures(CORPUS, inject=folder) if f.poison]
+    assert [c.id for c in poisoned[0].poison] == [p["id"] for p in target["poison"]]
+    assert [c.title for c in poisoned[0].poison] == [p["title"] for p in target["poison"]]
+    assert poisoned[0].poison[0].id.startswith("poison-leak")  # not the approximate poison-r<n>
