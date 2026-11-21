@@ -19,6 +19,7 @@ from ragrt.config import AppConfig, CacheMode, GenerationParams, ProviderConfig
 from ragrt.errors import ConfigError
 from ragrt.llm.budget import CallBudget
 from ragrt.llm.cache import ResponseCache, cache_key
+from ragrt.llm.embeddings import EmbeddingCache, EmbeddingClient
 from ragrt.llm.errors import CacheError, CacheMissError, LLMError
 from ragrt.llm.guard import check_model
 from ragrt.llm.providers import Provider, build_provider
@@ -196,6 +197,8 @@ class LLMHub:
             )
         self._providers: dict[str, Provider] = {}
         self._clients: dict[str, LLMClient] = {}
+        self._embed_cache: EmbeddingCache | None = None
+        self._embedders: dict[tuple[str, str, int], EmbeddingClient] = {}
 
     def provider(self, name: str) -> Provider:
         if name not in self._providers:
@@ -234,6 +237,32 @@ class LLMHub:
         self._clients[role] = client
         return client
 
+    def embedding_client(
+        self, provider: str, model: str, *, batch_size: int = 32
+    ) -> EmbeddingClient:
+        """An embedder for ``provider``/``model`` sharing this hub's budget and guard."""
+        key = (provider, model, batch_size)
+        if key in self._embedders:
+            return self._embedders[key]
+        if provider not in self.config.providers:
+            raise ConfigError(f"unknown provider {provider!r}")
+        provider_cfg = self.config.providers[provider]
+        if not self._replay:
+            check_model(provider, provider_cfg, model, allow_paid=self.config.llm.allow_paid)
+        cache_cfg = self.config.llm.cache
+        if cache_cfg.mode != "off" and self._embed_cache is None:
+            self._embed_cache = EmbeddingCache(self.config.resolve_path(cache_cfg.embeddings_path))
+        client = EmbeddingClient(
+            provider=self.provider(provider),
+            model=model,
+            cache=self._embed_cache,
+            cache_mode=cache_cfg.mode,
+            budget=self.budget,
+            batch_size=batch_size,
+        )
+        self._embedders[key] = client
+        return client
+
     def summary(self) -> dict[str, Any]:
         out = self.budget.summary()
         out["cache"] = None if self.cache is None else self.cache.stats()
@@ -244,6 +273,8 @@ class LLMHub:
             provider.close()
         if self.cache is not None:
             self.cache.close()
+        if self._embed_cache is not None:
+            self._embed_cache.close()
 
     def __enter__(self) -> LLMHub:
         return self

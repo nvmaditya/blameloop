@@ -13,10 +13,11 @@ license-files = ["LICENSE"]
 # results reproducible across the Windows and macOS machines.
 requires-python = ">=3.11,<3.12"
 # Direct dependencies are pinned exactly; uv.lock pins everything transitive.
-# Phase 0 deliberately has no ML dependencies: the LLM layer only speaks HTTP
-# (OpenAI-compatible) so it stays light and installs in seconds in CI.
+# No torch: embeddings and reranking go through HTTP servers (llama.cpp,
+# Ollama) or the LLM, so CI stays light. numpy stays on 2.4.x (2.5 needs 3.12).
 dependencies = [
     "httpx==0.28.1",
+    "numpy==2.4.6",
     "pydantic==2.14.3",
     "python-dotenv==1.2.4",
     "pyyaml==6.0.3",

@@ -131,9 +131,10 @@ class LoggingConfig(_Strict):
 
 class CacheConfig(_Strict):
     path: Path = Path(".cache/llm/responses.sqlite")
+    embeddings_path: Path = Path(".cache/llm/embeddings.sqlite")
     mode: CacheMode = "readwrite"
 
-    _check_path = field_validator("path")(_file_path)
+    _check_path = field_validator("path", "embeddings_path")(_file_path)
 
 
 class BudgetConfig(_Strict):
