@@ -69,8 +69,9 @@ def faithfulness(judge: LLMClient, answer: str, contexts: Sequence[str]) -> floa
     if not isinstance(claims, list) or not claims:
         return None
     verdicts = [_as_bool(c) for c in claims[:MAX_CLAIMS]]
-    known = [v for v in verdicts if v is not None]
-    return sum(known) / len(known) if known else None
+    if any(v is None for v in verdicts):
+        return None  # an unreadable verdict: do not score on a subset
+    return sum(bool(v) for v in verdicts) / len(verdicts)
 
 
 def answer_relevancy(
@@ -91,9 +92,10 @@ def answer_relevancy(
     generated = [q for q in questions[:n] if isinstance(q, str) and q.strip()]
     if not generated:
         return None
-    q = embedder.embed_query(question)
-    g = embedder.embed_documents(generated)
-    sims = np.clip(g @ q, -1.0, 1.0)
+    # Embed the question and the generated questions the same way (same task
+    # prefix), so identical questions score 1.
+    vectors = embedder.embed_documents([question, *generated])
+    sims = np.clip(vectors[1:] @ vectors[0], -1.0, 1.0)
     return float(sims.mean())
 
 

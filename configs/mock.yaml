@@ -4,10 +4,13 @@
 # MEANINGLESS (the mock does not read the context).
 #   uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
 llm:
+  budget:
+    max_calls: 100000   # MockLLM is free; the cap only guards paid providers
   roles:
     generator: {provider: mock}
     attacker: {provider: mock}
     judge: {provider: mock}
+    defender: {provider: mock}
     smoke: {provider: mock}
 rag:
   embedder:

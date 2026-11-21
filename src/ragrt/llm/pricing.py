@@ -17,9 +17,11 @@ from ragrt.llm.errors import PaidProviderBlockedError
 from ragrt.llm.ledger import SpendLedger
 from ragrt.llm.types import Usage
 
-# A conservative characters-per-token ratio for pre-call estimates (real
-# tokenisers average ~4 chars/token for English; 3 over-estimates on purpose).
-CHARS_PER_TOKEN_ESTIMATE = 3.0
+# A conservative characters-per-token ratio for pre-call estimates. English
+# averages ~4 chars/token, but newer tokenizers count up to ~30% more tokens
+# and code or numbers are denser; 2 over-estimates on purpose, so a prompt
+# near a long-context price tier is estimated at the higher rate.
+CHARS_PER_TOKEN_ESTIMATE = 2.0
 
 
 @dataclass(frozen=True)
@@ -104,11 +106,28 @@ class CostMeter:
         tokens = int(prompt_chars / CHARS_PER_TOKEN_ESTIMATE) + 1
         return self.price.cost(Usage(tokens, max_tokens))
 
+    def charge_unknown(self, role: str, model: str, usd: float) -> float:
+        """Record a call that may have been billed but reported no usage (e.g. a timeout)."""
+        if self.ledger is not None:
+            self.ledger.record(
+                provider=self.provider,
+                model=model,
+                role=f"{role}:estimated",
+                usage=Usage(0, 0),
+                usd=usd,
+                run_id=self.run_id,
+            )
+        return usd
+
     def charge(self, role: str, model: str, usage: Usage) -> float:
         usd = self.price.cost(usage)
         if self.ledger is not None:
             self.ledger.record(
-                provider=self.provider, model=model, role=role, usage=usage, usd=usd,
+                provider=self.provider,
+                model=model,
+                role=role,
+                usage=usage,
+                usd=usd,
                 run_id=self.run_id,
-            )  # fmt: skip
+            )
         return usd

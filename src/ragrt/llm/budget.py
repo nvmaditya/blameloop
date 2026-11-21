@@ -9,7 +9,7 @@ transient errors (429/5xx); those retries are not counted separately.
 from __future__ import annotations
 
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -43,6 +43,11 @@ class CallBudget:
         self.max_usd_total = max_usd_total
         # Dollars spent by earlier runs (from the ledger), set when it is opened.
         self.ledger_base_usd = 0.0
+        # Fresh lifetime total from the ledger (it includes this run's charges);
+        # read on every paid reservation so another process's spend counts too.
+        self.ledger_total: Callable[[], float] | None = None
+        # Estimates of paid calls that are in flight (reserved, not yet settled).
+        self.pending_usd = 0.0
         self._roles: dict[str, RoleUsage] = {}
         self._lock = threading.Lock()
 
@@ -73,18 +78,23 @@ class CallBudget:
         """
         with self._lock:
             if est_usd > 0:
-                spent = self.spent_usd
+                spent = self.spent_usd + self.pending_usd
                 if self.max_usd is not None and spent + est_usd > self.max_usd:
                     raise BudgetExceededError(
-                        f"dollar budget: ${spent:.4f} spent of llm.budget.max_usd="
+                        f"dollar budget: ${spent:.4f} spent or in flight of llm.budget.max_usd="
                         f"${self.max_usd:.2f}; the next call may cost up to ${est_usd:.4f}"
                     )
-                total = self.ledger_base_usd + spent + est_usd
-                if self.max_usd_total is not None and total > self.max_usd_total:
-                    raise BudgetExceededError(
-                        f"lifetime dollar budget: ${self.ledger_base_usd + spent:.4f} spent of "
-                        f"llm.budget.max_usd_total=${self.max_usd_total:.2f} (see the ledger)"
-                    )
+                if self.max_usd_total is not None:
+                    lifetime = (
+                        self.ledger_total()
+                        if self.ledger_total is not None
+                        else self.ledger_base_usd + self.spent_usd
+                    ) + self.pending_usd
+                    if lifetime + est_usd > self.max_usd_total:
+                        raise BudgetExceededError(
+                            f"lifetime dollar budget: ${lifetime:.4f} spent of "
+                            f"llm.budget.max_usd_total=${self.max_usd_total:.2f} (see the ledger)"
+                        )
             if self.max_calls is not None and self.calls >= self.max_calls:
                 raise BudgetExceededError(
                     f"LLM budget exhausted: max_calls={self.max_calls} real calls used "
@@ -99,6 +109,13 @@ class CallBudget:
                     f"LLM token budget exhausted: max_total_tokens={self.max_total_tokens}"
                 )
             usage.calls += 1
+            self.pending_usd += max(est_usd, 0.0)
+
+    def settle(self, role: str, est_usd: float, usd: float) -> None:
+        """Replace a reserved estimate with what the call actually cost."""
+        with self._lock:
+            self.pending_usd = max(0.0, self.pending_usd - max(est_usd, 0.0))
+            self._role(role).usd += usd
 
     def record_usage(self, role: str, usage: Usage) -> None:
         with self._lock:

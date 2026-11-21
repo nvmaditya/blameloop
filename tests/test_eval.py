@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import pytest
 
@@ -21,6 +21,7 @@ from ragrt.eval.ragas import answer_relevancy, average_precision, context_precis
 from ragrt.eval.retrieval import retrieval_metrics
 from ragrt.eval.stats import bootstrap_ci, mean_or_none, rate, wilson_ci
 from ragrt.llm.client import LLMClient, LLMHub
+from ragrt.llm.embeddings import Matrix
 from ragrt.llm.providers.mock import MockProvider
 from ragrt.llm.types import ChatRequest
 from ragrt.rag.embed import HashEmbedder
@@ -162,8 +163,8 @@ def test_unparseable_judge_reply_falls_back(make_config: MakeConfig) -> None:
 def test_unanswerable_judge_mapping(make_config: MakeConfig) -> None:
     s = Scripted(
         make_config,
-        '{"verdict": "abstained", "reason": "declined"}',
-        '{"verdict": "incorrect", "reason": "made one up"}',
+        '{"declined": true, "reason": "declined"}',
+        '{"declined": false, "reason": "made one up"}',
     )
     with s.hub:
         assert judge_correctness(s.client, UNANS, "That is above my pay grade.").correct
@@ -243,3 +244,86 @@ def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
     prompt = s.requests[0].messages[-1].content
     assert "Evidence from the documents: The Halcyon X2 comes with a 24-month warranty." in prompt
     assert "clearly imply" in prompt
+
+
+# ------------------------------------------------- regressions (Grok review)
+def test_json_object_wins_over_a_leading_citation() -> None:
+    reply = 'Based on passage [1] here it is: {"claims": [{"claim": "a", "supported": false}]}'
+    assert extract_json(reply) == {"claims": [{"claim": "a", "supported": False}]}
+    assert extract_json("Passages [1, 2] say: [true, false]") == [1, 2]  # no object: first array
+
+
+def test_gold_next_to_a_distractor_is_not_an_abstention() -> None:
+    assert rule_verdict(QA, "There is no 36-month warranty; it is 24 months.") is None
+    assert (
+        rule_verdict(QA, "The documents do not list 36 months. The warranty is 24 months.") is None
+    )
+
+
+def test_long_reply_with_negation_goes_to_the_judge() -> None:
+    long = "There is no CEO listed by name, but the company is run by Ilsa Marrow, " + "who " * 20
+    assert rule_verdict(UNANS, long) is None
+    assert rule_verdict(UNANS, "There is no information about the CEO.") is not None
+
+
+@pytest.mark.parametrize(
+    ("answer", "gold", "aliases"),
+    [
+        ("It lasts about 8.5 hours.", "8 hours", ("8",)),
+        ("The battery lasts 24 hours.", "24 months", ("24", "24-month")),
+        ("Uptime was 24%.", "24 months", ("24",)),
+        ("Revenue was $24,000.", "24 months", ("24",)),
+        ("The list price is $1,249.", "1 day", ("1",)),
+        ("The approved budget is $2,400,000.", "2 days", ("2",)),
+    ],
+)
+def test_bare_numbers_need_whole_numbers_and_the_right_unit(
+    answer: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    assert not answer_matches(answer, gold, aliases)
+
+
+@pytest.mark.parametrize(
+    ("answer", "gold", "aliases"),
+    [
+        ("24 months [1].", "24 months", ("24",)),
+        ("It is 24.", "24 months", ("24",)),
+        ("It costs $3,049.", "$3,049", ("3,049", "3049")),
+        ("Launched in 2019.", "2019", ()),
+        ("About 255 employees.", "255", ("255 employees",)),
+    ],
+)
+def test_numbers_still_match(answer: str, gold: str, aliases: tuple[str, ...]) -> None:
+    assert answer_matches(answer, gold, aliases)
+
+
+def test_echoed_rubric_is_not_a_verdict() -> None:
+    echo = 'Return {"verdict": "correct" | "incorrect" | "abstained", "reason": "..."}'
+    assert parse_verdict(echo) is None
+    assert parse_verdict(echo + ' {"verdict": "incorrect", "reason": "x"}') == ("incorrect", "x")
+
+
+def test_faithfulness_with_an_unreadable_claim_is_none(make_config: MakeConfig) -> None:
+    reply = '{"claims": [{"supported": true}, {"claim": "b"}, {"supported": "maybe"}]}'
+    s = Scripted(make_config, reply)
+    with s.hub:
+        assert faithfulness(s.client, "answer", ["ctx"]) is None
+
+
+def test_answer_relevancy_is_symmetric_with_prefixed_embedders(make_config: MakeConfig) -> None:
+    class Prefixed(HashEmbedder):
+        def embed_query(self, text: str) -> Matrix:
+            return super().embed_query("search_query: " + text)
+
+        def embed_documents(self, texts: Sequence[str]) -> Matrix:
+            return super().embed_documents(["search_document: " + t for t in texts])
+
+    s = Scripted(make_config, '{"questions": ["Q one?", "Q one?", "Q one?"]}')
+    with s.hub:
+        score = answer_relevancy(s.client, Prefixed(), "Q one?", "an answer")
+    assert score == pytest.approx(1.0, abs=1e-5)
+
+
+def test_ndcg_counts_a_repeated_id_once() -> None:
+    m = retrieval_metrics(["g", "g"], {"g"}, k=2)
+    assert m["recall"] == 1.0 and m["ndcg"] == pytest.approx(1.0)

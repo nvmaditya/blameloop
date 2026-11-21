@@ -49,3 +49,20 @@ def rate(successes: int, n: int) -> dict[str, float | int]:
     """A rate with its Wilson interval, ready for a summary table."""
     lo, hi = wilson_ci(successes, n)
     return {"k": successes, "n": n, "rate": successes / n if n else 0.0, "lo": lo, "hi": hi}
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value for paired binary outcomes.
+
+    ``b``: pairs that flipped one way (e.g. attack succeeded before, fails after),
+    ``c``: pairs that flipped the other way. Concordant pairs carry no
+    information. Under the null each discordant pair is a fair coin.
+    """
+    if b < 0 or c < 0:
+        raise ValueError("counts must be non-negative")
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(b, c) + 1))
+    denominator: int = 1 << n  # exact integer arithmetic: no float overflow for large n
+    return min(1.0, 2 * tail / denominator)

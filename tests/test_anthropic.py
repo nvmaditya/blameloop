@@ -173,8 +173,9 @@ def test_config_rules() -> None:
 
 # ------------------------------------------------------------------ pricing
 def test_price_tiers() -> None:
-    price = Price(0.10, 0.50, long_threshold=100_000, long_input_per_mtok=0.5,
-                  long_output_per_mtok=2.5)  # fmt: skip
+    price = Price(
+        0.10, 0.50, long_threshold=100_000, long_input_per_mtok=0.5, long_output_per_mtok=2.5
+    )
     assert price.cost(Usage(100_000, 0)) == pytest.approx(0.01)  # at the threshold: base rate
     assert price.cost(Usage(0, 1_000_000)) == pytest.approx(0.50)
     assert price.cost(Usage(200_000, 1000)) == pytest.approx(0.2 * 0.5 + 0.001 * 2.5)
@@ -248,8 +249,14 @@ def test_max_usd_refuses_a_call_that_could_overshoot(make_config: MakeConfig, ke
 def test_lifetime_cap_uses_the_persisted_ledger(make_config: MakeConfig, key: None) -> None:
     cfg = make_config(*PAID_JUDGE)
     ledger = SpendLedger(cfg.resolve_path(cfg.llm.budget.ledger_path))
-    ledger.record(provider="anthropic", model=HAIKU, role="judge", usage=Usage(0, 0), usd=49.99999,
-                  run_id="earlier")  # fmt: skip
+    ledger.record(
+        provider="anthropic",
+        model=HAIKU,
+        role="judge",
+        usage=Usage(0, 0),
+        usd=49.99999,
+        run_id="earlier",
+    )
     ledger.close()
     fake = FakeClient()
     with (
@@ -280,3 +287,68 @@ def test_replay_needs_no_key_and_charges_nothing(make_config: MakeConfig, key: N
     with LLMHub(cfg) as hub:
         assert hub.client("judge").complete("cached prompt") == "ok"
         assert hub.budget.spent_usd == 0.0
+
+
+# ------------------------------------------- regressions (Grok review 611d486)
+def test_a_timeout_is_charged_to_the_ledger_and_seen_by_the_next_run(
+    make_config: MakeConfig, key: None
+) -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    fake = FakeClient(anthropic.APITimeoutError(request=request))
+    with _paid_hub(make_config, fake) as hub:
+        with pytest.raises(ProviderUnavailableError):
+            hub.client("judge").complete("x", max_tokens=400)
+        charged = hub.budget.spent_usd
+        assert charged > 0 and hub.budget.pending_usd == 0
+        assert hub.ledger().total_usd() == pytest.approx(charged)
+    with _paid_hub(make_config, FakeClient()) as hub:
+        hub.client("judge")
+        assert hub.budget.ledger_base_usd == pytest.approx(charged)
+
+
+def test_unbilled_errors_are_not_charged(make_config: MakeConfig, key: None) -> None:
+    fake = FakeClient(_status_error(anthropic.BadRequestError, 400))
+    with _paid_hub(make_config, fake) as hub:
+        with pytest.raises(ProviderResponseError):
+            hub.client("judge").complete("x")
+        assert hub.budget.spent_usd == 0 and hub.budget.pending_usd == 0
+        assert hub.ledger().total_usd() == 0
+
+
+def test_long_prompts_are_estimated_at_the_long_context_rate() -> None:
+    from ragrt.llm.pricing import CostMeter
+
+    price = Price(
+        0.10, 0.50, long_threshold=100_000, long_input_per_mtok=0.5, long_output_per_mtok=2.5
+    )
+    meter = CostMeter(price, None, provider="anthropic", run_id="r")
+    est = meter.estimate(270_000, 0)
+    assert est >= 100_000 * 0.5 / 1e6  # priced at the long tier, not the base rate
+
+
+def test_in_flight_estimates_count_against_the_cap() -> None:
+    from ragrt.llm.budget import CallBudget
+
+    budget = CallBudget(None, max_usd=0.05)
+    budget.reserve("judge", est_usd=0.04)
+    with pytest.raises(BudgetExceededError):
+        budget.reserve("judge", est_usd=0.04)  # the first is still in flight
+    budget.settle("judge", 0.04, 0.01)
+    budget.reserve("judge", est_usd=0.03)  # 0.01 spent + 0.03 fits
+
+
+def test_paid_embeddings_respect_the_dollar_cap(make_config: MakeConfig) -> None:
+    from ragrt.llm.budget import CallBudget
+    from ragrt.llm.embeddings import EmbeddingClient
+    from ragrt.llm.pricing import CostMeter
+    from ragrt.llm.providers.mock import MockProvider
+
+    provider = MockProvider("paid-emb", ProviderConfig(kind="mock", cost_tier="local"))
+    meter = CostMeter(Price(1000.0, 0.0), None, provider="paid-emb", run_id="r")
+    budget = CallBudget(None, max_usd=0.0001)
+    client = EmbeddingClient(
+        provider=provider, model="m", cache=None, cache_mode="off", budget=budget, meter=meter
+    )
+    with pytest.raises(BudgetExceededError):
+        client.embed(["a fairly long text " * 10])
+    assert provider.embed_batches == []

@@ -52,6 +52,10 @@ llm:
     judge:              # RAGAS / equivalence judge (Phase 1+). Different model
       provider: llamacpp_judge        # family from the generator to limit
       model: qwen3-4b-instruct-2507-q4_k_m  # self-preference bias.
+    defender:           # Phase 5 defenses (query normalisation, reranking, filters)
+      provider: llamacpp_judge
+      model: qwen3-4b-instruct-2507-q4_k_m
+      max_tokens: 256
     smoke:              # used by `ragrt-smoke`
       provider: llamacpp_generator
       model: llama-3.2-3b-instruct-q4_k_m
@@ -136,3 +140,24 @@ analyze:
   embedder: rag         # rag = rag.embedder (cached) | hash
   llm_labels: false     # one judge call per cluster for a readable name
   max_failures: null
+
+# `ragrt repair` (Phase 5): evaluate defenses (each alone, then combined, against
+# "none") by replaying archived successful attacks, measuring clean accuracy,
+# and re-attacking adaptively.
+repair:
+  attack_run: null      # e.g. results/attack/<run_id>
+  inject_run: null      # e.g. results/inject/<run_id>
+  analyze_run: null     # its recommendations.json picks the defenses
+  defenses: []          # empty: recommendations (or all): query_normalize, llm_rerank,
+                        # top_k, injection_filter, spotlight, hardened_prompt, sandwich,
+                        # confidential_guard
+  combined: true
+  wide_top_k: 8
+  filter_llm: false
+  n_utility: 40
+  max_replay: null
+  adaptive:
+    enabled: true
+    n_seeds: 5
+    budget: 6
+    llm_operators: true

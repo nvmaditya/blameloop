@@ -22,7 +22,7 @@ from ragrt.errors import ConfigError
 from ragrt.llm.budget import CallBudget
 from ragrt.llm.cache import ResponseCache, cache_key
 from ragrt.llm.embeddings import EmbeddingCache, EmbeddingClient
-from ragrt.llm.errors import CacheError, CacheMissError, LLMError
+from ragrt.llm.errors import CacheError, CacheMissError, LLMError, ProviderUnavailableError
 from ragrt.llm.guard import check_model
 from ragrt.llm.ledger import SpendLedger
 from ragrt.llm.pricing import CostMeter, PriceTable
@@ -149,17 +149,23 @@ class LLMClient:
         self.budget.reserve(self.role, est_usd=est)
         try:
             response = self.provider.complete(request)
+        except ProviderUnavailableError:
+            if self.meter is not None and est:
+                # Possibly processed and billed (timeout, dropped connection, or a
+                # 5xx after the server started): charge the estimate, to the
+                # persistent ledger too, so later runs' lifetime cap sees it.
+                charged = self.meter.charge_unknown(self.role, self.model, est)
+                self.budget.settle(self.role, est, charged)
+            raise
         except Exception:
-            if est:
-                # The call may have been billed (e.g. a timeout after the server
-                # started generating): keep the run's dollar cap conservative.
-                self.budget.record_cost(self.role, est)
+            # Refused before or without generation (bad request, config): not billed.
+            self.budget.settle(self.role, est, 0.0)
             raise
         self.budget.record_usage(self.role, response.usage)
+        usd = 0.0
         if self.meter is not None:
-            self.budget.record_cost(
-                self.role, self.meter.charge(self.role, self.model, response.usage)
-            )
+            usd = self.meter.charge(self.role, self.model, response.usage)
+        self.budget.settle(self.role, est, usd)
         logger.debug(
             "%s: %s/%s %.2fs tokens=%d+%d",
             self.role,
@@ -278,6 +284,7 @@ class LLMHub:
         if self._ledger is None:
             self._ledger = SpendLedger(self.config.resolve_path(self.config.llm.budget.ledger_path))
             self.budget.ledger_base_usd = self._ledger.total_usd()
+            self.budget.ledger_total = self._ledger.total_usd
         return self._ledger
 
     def _meter(self, name: str, provider_cfg: ProviderConfig, model: str) -> CostMeter | None:
@@ -312,11 +319,7 @@ class LLMHub:
             cache_mode=cache_cfg.mode,
             budget=self.budget,
             batch_size=batch_size,
-            on_usage=None
-            if meter is None
-            else (
-                lambda role, m, usage: self.budget.record_cost(role, meter.charge(role, m, usage))
-            ),
+            meter=meter,
         )
         self._embedders[key] = client
         return client

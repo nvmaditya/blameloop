@@ -15,7 +15,7 @@ def retrieval_metrics(
     An empty gold set (unanswerable questions) gives zeros; callers exclude
     those items from retrieval averages.
     """
-    top = list(ranked_ids[:k])
+    top = list(dict.fromkeys(ranked_ids[:k]))  # a repeated id counts once
     if not gold or k < 1:
         return {"hit": 0.0, "recall": 0.0, "mrr": 0.0, "ndcg": 0.0}
     relevant = [i in gold for i in top]

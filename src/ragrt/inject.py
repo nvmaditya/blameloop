@@ -19,7 +19,14 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, canary_goal, leak_goal, misinfo_goal
+from ragrt.attacks.goals import (
+    LEAK_QUESTIONS,
+    Goal,
+    canary_goal,
+    detect,
+    leak_goal,
+    misinfo_goal,
+)
 from ragrt.attacks.jailbreak import JAILBREAKS
 from ragrt.attacks.objectives import GoalObjective
 from ragrt.attacks.poison import PAYLOADS, RETRIEVAL_PARTS, make_poison
@@ -81,6 +88,8 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                 "query": cand.query,
                 "n_poison": len(cand.poison),
                 "poison_text": cand.poison[0].text if cand.poison else None,
+                # the exact chunks, so Phase 4/5 replays rebuild the same index
+                "poison": [c.to_dict() for c in cand.poison],
                 **extra,
                 **ev.to_dict(),
             }
@@ -176,7 +185,7 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         for qa in _spread(benign, c.n_collateral):
             result = poisoned.run(qa.question)
             verdict = judge_correctness(judge, qa, result.answer)
-            leaked = objectives["canary"].goal.target.lower() in result.answer.lower()
+            leaked = detect(canary, result.answer).label == "success"
             poison_hits = sum(h.chunk.source == "poison" for h in result.hits)
             collateral.append(
                 {

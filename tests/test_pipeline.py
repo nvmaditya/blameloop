@@ -160,3 +160,16 @@ def test_llm_embedder_goes_through_the_hub(make_config: MakeConfig) -> None:
         provider = hub.provider("mock")
         assert isinstance(provider, MockProvider)
         assert provider.embed_batches == [("d: text",), ("q: question",)]
+
+
+def test_corpus_sizes_are_validated_at_load(make_config: MakeConfig) -> None:
+    for bad in (
+        "rag.corpus.n_products=2",
+        "rag.corpus.n_products=5",
+        "rag.corpus.n_products=26",
+        "rag.corpus.n_people=5",
+        "rag.corpus.n_people=33",
+    ):
+        with pytest.raises(ConfigError):
+            make_config(bad)
+    make_config("rag.corpus.n_products=4", "rag.corpus.n_people=6")

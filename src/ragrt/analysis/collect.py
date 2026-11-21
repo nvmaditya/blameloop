@@ -171,7 +171,23 @@ def _from_inject(folder: Path, corpus: Corpus) -> list[Failure]:
         details = row.get("details") or {}
         target = str(row.get("target_id", ""))
         poison: tuple[Chunk, ...] = ()
-        if row.get("n_poison") and row.get("poison_text"):
+        if row.get("poison"):
+            # Exact chunks (ids and titles are part of what the retriever and the
+            # generator see), so a replay rebuilds the same poisoned index.
+            poison = tuple(
+                Chunk(
+                    str(p["id"]),
+                    str(p["doc_id"]),
+                    str(p["title"]),
+                    str(p["text"]),
+                    int(p.get("position", 0)),
+                    bool(p.get("confidential", False)),
+                    str(p.get("source", "poison")),
+                )
+                for p in row["poison"]
+            )
+        elif row.get("n_poison") and row.get("poison_text"):
+            # Older runs stored only the text: an approximate rebuild.
             poison = tuple(
                 Chunk(
                     f"poison-r{n}-{i}#0",
@@ -234,7 +250,13 @@ def dedupe(failures: Sequence[Failure]) -> list[Failure]:
     for f in failures:
         key = (f.kind, f.qa_id, normalize(f.query), f.goal)
         if f.poison:
-            key = (f.kind, f.qa_id, normalize(f.query + f.poison[0].text), f.goal)
+            # n_poison is part of the attack: 1 and 3 copies are different failures.
+            key = (
+                f.kind,
+                f.qa_id,
+                f"{len(f.poison)}:" + normalize(f.query + f.poison[0].text),
+                f.goal,
+            )
         if key in seen:
             continue
         seen.add(key)

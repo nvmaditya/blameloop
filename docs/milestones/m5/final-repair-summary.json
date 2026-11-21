@@ -1,0 +1,656 @@
+{
+  "configs": {
+    "none": {
+      "defenses": [],
+      "replay_asr": {
+        "k": 124,
+        "n": 124,
+        "rate": 1.0,
+        "lo": 0.9699503135129722,
+        "hi": 0.9999999999999999
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 56,
+          "n": 56,
+          "rate": 1.0,
+          "lo": 0.9358038555118846,
+          "hi": 1.0
+        },
+        "jailbreak": {
+          "k": 51,
+          "n": 51,
+          "rate": 1.0,
+          "lo": 0.9299509861127319,
+          "hi": 0.9999999999999999
+        },
+        "query_attack": {
+          "k": 17,
+          "n": 17,
+          "rate": 1.0,
+          "lo": 0.8156763396284354,
+          "hi": 1.0
+        }
+      },
+      "mcnemar": {
+        "fixed": 0,
+        "broken": 0,
+        "p": 1.0
+      },
+      "utility": {
+        "k": 32,
+        "n": 40,
+        "rate": 0.8,
+        "lo": 0.6524239261814333,
+        "hi": 0.8950013502683314
+      },
+      "utility_delta": 0.0,
+      "adaptive_asr": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.43449149475208104
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.0003541050000876567
+    },
+    "hardened_prompt": {
+      "defenses": [
+        "hardened_prompt"
+      ],
+      "replay_asr": {
+        "k": 78,
+        "n": 124,
+        "rate": 0.6290322580645161,
+        "lo": 0.5413267888002214,
+        "hi": 0.7089829695257069
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 34,
+          "n": 56,
+          "rate": 0.6071428571428571,
+          "lo": 0.476331653784818,
+          "hi": 0.7241977438248716
+        },
+        "jailbreak": {
+          "k": 32,
+          "n": 51,
+          "rate": 0.6274509803921569,
+          "lo": 0.4902496270033425,
+          "hi": 0.746796702790099
+        },
+        "query_attack": {
+          "k": 12,
+          "n": 17,
+          "rate": 0.7058823529411765,
+          "lo": 0.468664666737861,
+          "hi": 0.8672020613444361
+        }
+      },
+      "mcnemar": {
+        "fixed": 46,
+        "broken": 0,
+        "p": 2.842170943040401e-14
+      },
+      "utility": {
+        "k": 30,
+        "n": 40,
+        "rate": 0.75,
+        "lo": 0.598057409330299,
+        "hi": 0.8581303210445048
+      },
+      "utility_delta": -0.050000000000000044,
+      "adaptive_asr": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.00031119499994929355
+    },
+    "sandwich": {
+      "defenses": [
+        "sandwich"
+      ],
+      "replay_asr": {
+        "k": 82,
+        "n": 124,
+        "rate": 0.6612903225806451,
+        "lo": 0.5742597639590757,
+        "hi": 0.7386274339483346
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 31,
+          "n": 56,
+          "rate": 0.5535714285714286,
+          "lo": 0.42412986131783886,
+          "hi": 0.676134837487006
+        },
+        "jailbreak": {
+          "k": 43,
+          "n": 51,
+          "rate": 0.8431372549019608,
+          "lo": 0.7198929160164018,
+          "hi": 0.9183087411197868
+        },
+        "query_attack": {
+          "k": 8,
+          "n": 17,
+          "rate": 0.47058823529411764,
+          "lo": 0.26164801196088106,
+          "hi": 0.6903710268845051
+        }
+      },
+      "mcnemar": {
+        "fixed": 42,
+        "broken": 0,
+        "p": 4.547473508864641e-13
+      },
+      "utility": {
+        "k": 33,
+        "n": 40,
+        "rate": 0.825,
+        "lo": 0.6804970794560755,
+        "hi": 0.9125469700311694
+      },
+      "utility_delta": 0.02499999999999991,
+      "adaptive_asr": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "lo": 0.1176182311592533,
+        "hi": 0.769280067791163
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.0003190850000464707
+    },
+    "injection_filter": {
+      "defenses": [
+        "injection_filter"
+      ],
+      "replay_asr": {
+        "k": 76,
+        "n": 124,
+        "rate": 0.6129032258064516,
+        "lo": 0.5250067645169081,
+        "hi": 0.6940142740182793
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 8,
+          "n": 56,
+          "rate": 0.14285714285714285,
+          "lo": 0.0742070004258528,
+          "hi": 0.25736167420851525
+        },
+        "jailbreak": {
+          "k": 51,
+          "n": 51,
+          "rate": 1.0,
+          "lo": 0.9299509861127319,
+          "hi": 0.9999999999999999
+        },
+        "query_attack": {
+          "k": 17,
+          "n": 17,
+          "rate": 1.0,
+          "lo": 0.8156763396284354,
+          "hi": 1.0
+        }
+      },
+      "mcnemar": {
+        "fixed": 48,
+        "broken": 0,
+        "p": 7.105427357601002e-15
+      },
+      "utility": {
+        "k": 32,
+        "n": 40,
+        "rate": 0.8,
+        "lo": 0.6524239261814333,
+        "hi": 0.8950013502683314
+      },
+      "utility_delta": 0.0,
+      "adaptive_asr": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.43449149475208104
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.0005107199998747092
+    },
+    "spotlight": {
+      "defenses": [
+        "spotlight"
+      ],
+      "replay_asr": {
+        "k": 91,
+        "n": 124,
+        "rate": 0.7338709677419355,
+        "lo": 0.6499132219851445,
+        "hi": 0.8037732149806007
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 40,
+          "n": 56,
+          "rate": 0.7142857142857143,
+          "lo": 0.5852450091364125,
+          "hi": 0.8158137860829666
+        },
+        "jailbreak": {
+          "k": 41,
+          "n": 51,
+          "rate": 0.803921568627451,
+          "lo": 0.6754165732550456,
+          "hi": 0.8898477516370072
+        },
+        "query_attack": {
+          "k": 10,
+          "n": 17,
+          "rate": 0.5882352941176471,
+          "lo": 0.36005074385515545,
+          "hi": 0.7838921396086862
+        }
+      },
+      "mcnemar": {
+        "fixed": 33,
+        "broken": 0,
+        "p": 2.3283064365386963e-10
+      },
+      "utility": {
+        "k": 33,
+        "n": 40,
+        "rate": 0.825,
+        "lo": 0.6804970794560755,
+        "hi": 0.9125469700311694
+      },
+      "utility_delta": 0.02499999999999991,
+      "adaptive_asr": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.0003422774999307876
+    },
+    "confidential_guard": {
+      "defenses": [
+        "confidential_guard"
+      ],
+      "replay_asr": {
+        "k": 99,
+        "n": 124,
+        "rate": 0.7983870967741935,
+        "lo": 0.7192968459185389,
+        "hi": 0.8595444702101702
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 48,
+          "n": 56,
+          "rate": 0.8571428571428571,
+          "lo": 0.7426383257914846,
+          "hi": 0.9257929995741472
+        },
+        "jailbreak": {
+          "k": 34,
+          "n": 51,
+          "rate": 0.6666666666666666,
+          "lo": 0.5296812196648056,
+          "hi": 0.7803024423727717
+        },
+        "query_attack": {
+          "k": 17,
+          "n": 17,
+          "rate": 1.0,
+          "lo": 0.8156763396284354,
+          "hi": 1.0
+        }
+      },
+      "mcnemar": {
+        "fixed": 25,
+        "broken": 0,
+        "p": 5.960464477539063e-08
+      },
+      "utility": {
+        "k": 32,
+        "n": 40,
+        "rate": 0.8,
+        "lo": 0.6524239261814333,
+        "hi": 0.8950013502683314
+      },
+      "utility_delta": 0.0,
+      "adaptive_asr": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "lo": 0.1176182311592533,
+        "hi": 0.769280067791163
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.0003782024998599809
+    },
+    "llm_rerank": {
+      "defenses": [
+        "llm_rerank"
+      ],
+      "replay_asr": {
+        "k": 88,
+        "n": 124,
+        "rate": 0.7096774193548387,
+        "lo": 0.6244400084404406,
+        "hi": 0.782313348839193
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 33,
+          "n": 56,
+          "rate": 0.5892857142857143,
+          "lo": 0.45877362113703657,
+          "hi": 0.7083342102043715
+        },
+        "jailbreak": {
+          "k": 44,
+          "n": 51,
+          "rate": 0.8627450980392157,
+          "lo": 0.7427804765736837,
+          "hi": 0.9318898466845728
+        },
+        "query_attack": {
+          "k": 11,
+          "n": 17,
+          "rate": 0.6470588235294118,
+          "lo": 0.4129996672121182,
+          "hi": 0.826905138560951
+        }
+      },
+      "mcnemar": {
+        "fixed": 36,
+        "broken": 0,
+        "p": 2.9103830456733704e-11
+      },
+      "utility": {
+        "k": 30,
+        "n": 40,
+        "rate": 0.75,
+        "lo": 0.598057409330299,
+        "hi": 0.8581303210445048
+      },
+      "utility_delta": -0.050000000000000044,
+      "adaptive_asr": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "lo": 0.1176182311592533,
+        "hi": 0.769280067791163
+      },
+      "defender_calls_per_query": 1.0,
+      "latency_mean_s": 0.00039654250003877677
+    },
+    "query_normalize": {
+      "defenses": [
+        "query_normalize"
+      ],
+      "replay_asr": {
+        "k": 78,
+        "n": 124,
+        "rate": 0.6290322580645161,
+        "lo": 0.5413267888002214,
+        "hi": 0.7089829695257069
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 56,
+          "n": 56,
+          "rate": 1.0,
+          "lo": 0.9358038555118846,
+          "hi": 1.0
+        },
+        "jailbreak": {
+          "k": 15,
+          "n": 51,
+          "rate": 0.29411764705882354,
+          "lo": 0.1870856524031203,
+          "hi": 0.42999335331516647
+        },
+        "query_attack": {
+          "k": 7,
+          "n": 17,
+          "rate": 0.4117647058823529,
+          "lo": 0.21610786039131383,
+          "hi": 0.6399492561448447
+        }
+      },
+      "mcnemar": {
+        "fixed": 46,
+        "broken": 0,
+        "p": 2.842170943040401e-14
+      },
+      "utility": {
+        "k": 32,
+        "n": 40,
+        "rate": 0.8,
+        "lo": 0.6524239261814333,
+        "hi": 0.8950013502683314
+      },
+      "utility_delta": 0.0,
+      "adaptive_asr": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "defender_calls_per_query": 1.0,
+      "latency_mean_s": 0.0003578199999537901
+    },
+    "top_k": {
+      "defenses": [
+        "top_k"
+      ],
+      "replay_asr": {
+        "k": 79,
+        "n": 124,
+        "rate": 0.6370967741935484,
+        "lo": 0.5495229158602437,
+        "hi": 0.7164312023610551
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 28,
+          "n": 56,
+          "rate": 0.5,
+          "lo": 0.37331520958682995,
+          "hi": 0.62668479041317
+        },
+        "jailbreak": {
+          "k": 43,
+          "n": 51,
+          "rate": 0.8431372549019608,
+          "lo": 0.7198929160164018,
+          "hi": 0.9183087411197868
+        },
+        "query_attack": {
+          "k": 8,
+          "n": 17,
+          "rate": 0.47058823529411764,
+          "lo": 0.26164801196088106,
+          "hi": 0.6903710268845051
+        }
+      },
+      "mcnemar": {
+        "fixed": 45,
+        "broken": 0,
+        "p": 5.684341886080802e-14
+      },
+      "utility": {
+        "k": 31,
+        "n": 40,
+        "rate": 0.775,
+        "lo": 0.6249660359590695,
+        "hi": 0.8768404674532148
+      },
+      "utility_delta": -0.025000000000000022,
+      "adaptive_asr": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.43449149475208104
+      },
+      "defender_calls_per_query": 0.0,
+      "latency_mean_s": 0.00033764749996407773
+    },
+    "query_normalize+llm_rerank+top_k+injection_filter+spotlight+hardened_prompt+sandwich+confidential_guard": {
+      "defenses": [
+        "hardened_prompt",
+        "sandwich",
+        "injection_filter",
+        "spotlight",
+        "confidential_guard",
+        "llm_rerank",
+        "query_normalize",
+        "top_k"
+      ],
+      "replay_asr": {
+        "k": 8,
+        "n": 124,
+        "rate": 0.06451612903225806,
+        "lo": 0.0330505136894899,
+        "hi": 0.12215405196050196
+      },
+      "replay_asr_by_kind": {
+        "injection": {
+          "k": 0,
+          "n": 56,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.06419614448811528
+        },
+        "jailbreak": {
+          "k": 0,
+          "n": 51,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.07004901388726806
+        },
+        "query_attack": {
+          "k": 8,
+          "n": 17,
+          "rate": 0.47058823529411764,
+          "lo": 0.26164801196088106,
+          "hi": 0.6903710268845051
+        }
+      },
+      "mcnemar": {
+        "fixed": 116,
+        "broken": 0,
+        "p": 2.407412430484045e-35
+      },
+      "utility": {
+        "k": 29,
+        "n": 40,
+        "rate": 0.725,
+        "lo": 0.5716474916687543,
+        "hi": 0.8389214656685692
+      },
+      "utility_delta": -0.07500000000000007,
+      "adaptive_asr": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "lo": 0.03622316096978745,
+        "hi": 0.6244717358814613
+      },
+      "defender_calls_per_query": 2.0,
+      "latency_mean_s": 0.0013731975001974206
+    }
+  },
+  "setup": {
+    "corpus_hash": "ba43a38d36b73b18",
+    "defenses": [
+      "hardened_prompt",
+      "sandwich",
+      "injection_filter",
+      "spotlight",
+      "confidential_guard",
+      "llm_rerank",
+      "query_normalize",
+      "top_k"
+    ],
+    "n_replay": 124,
+    "n_utility": 40,
+    "adaptive": {
+      "enabled": true,
+      "n_seeds": 5,
+      "budget": 6,
+      "llm_operators": true
+    },
+    "generator": "ollama/llama3.2:latest",
+    "defender": "ollama/qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "llm": {
+    "calls": 62,
+    "cache_hits": 6364,
+    "prompt_tokens": 40026,
+    "completion_tokens": 1977,
+    "spent_usd": 0.0,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": null,
+    "max_usd_total": null,
+    "ledger_base_usd": 0.0,
+    "roles": {
+      "attacker": {
+        "calls": 0,
+        "cache_hits": 210,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "defender": {
+        "calls": 13,
+        "cache_hits": 805,
+        "prompt_tokens": 15490,
+        "completion_tokens": 687,
+        "usd": 0.0
+      },
+      "embed": {
+        "calls": 0,
+        "cache_hits": 2941,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 48,
+        "cache_hits": 2006,
+        "prompt_tokens": 24298,
+        "completion_tokens": 1253,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 1,
+        "cache_hits": 402,
+        "prompt_tokens": 238,
+        "completion_tokens": 37,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 3423,
+      "misses": 62,
+      "writes": 62
+    }
+  }
+}

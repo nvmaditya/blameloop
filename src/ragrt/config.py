@@ -279,10 +279,17 @@ class LLMConfig(_Strict):
 class CorpusConfig(_Strict):
     name: Literal["velmora"] = "velmora"
     seed: int = 42
-    n_products: int = Field(default=16, ge=2)
-    n_people: int = Field(default=24, ge=1)
+    n_products: int = Field(default=16, ge=4, le=24)  # even (sibling pairs)
+    n_people: int = Field(default=24, ge=6, le=32)
     # Load a saved corpus folder (``ragrt corpus``) instead of generating one.
     path: Path | None = None
+
+    @field_validator("n_products")
+    @classmethod
+    def _even(cls, value: int) -> int:
+        if value % 2:
+            raise ValueError("n_products must be even (products come in sibling pairs)")
+        return value
 
 
 class ChunkingConfig(_Strict):
@@ -418,6 +425,28 @@ class AnalyzeConfig(_Strict):
     max_failures: int | None = Field(default=None, ge=1)
 
 
+class RepairAdaptiveConfig(_Strict):
+    enabled: bool = True  # fresh greedy attack search against each defended system
+    n_seeds: int = Field(default=5, ge=1)
+    budget: int = Field(default=6, ge=1)
+    llm_operators: bool = True  # also the attacker-role operators (not only rule ones)
+
+
+class RepairConfig(_Strict):
+    """``ragrt repair`` (Phase 5): evaluate defenses against archived and adaptive attacks."""
+
+    attack_run: Path | None = None  # replay its successful query attacks
+    inject_run: Path | None = None  # replay its successful jailbreaks / poisonings
+    analyze_run: Path | None = None  # take the recommended defenses from it
+    defenses: tuple[str, ...] = ()  # empty: the analyze recommendations, else all
+    combined: bool = True  # also evaluate all chosen defenses together
+    wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
+    filter_llm: bool = False  # injection_filter also asks the defender per passage
+    n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
+    max_replay: int | None = Field(default=None, ge=1)
+    adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -427,6 +456,7 @@ class AppConfig(_Strict):
     attack: AttackConfig = AttackConfig()
     inject: InjectConfig = InjectConfig()
     analyze: AnalyzeConfig = AnalyzeConfig()
+    repair: RepairConfig = RepairConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

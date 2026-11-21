@@ -16,7 +16,7 @@ import json
 import logging
 import sqlite3
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -27,7 +27,13 @@ import numpy.typing as npt
 from ragrt.config import CacheMode
 from ragrt.llm.budget import CallBudget
 from ragrt.llm.cache import BUSY_TIMEOUT_S
-from ragrt.llm.errors import CacheError, CacheMissError, ProviderResponseError
+from ragrt.llm.errors import (
+    CacheError,
+    CacheMissError,
+    ProviderResponseError,
+    ProviderUnavailableError,
+)
+from ragrt.llm.pricing import CostMeter
 from ragrt.llm.providers.base import Provider
 from ragrt.llm.types import Usage
 
@@ -36,7 +42,6 @@ logger = logging.getLogger(__name__)
 EMBED_CACHE_SCHEMA_VERSION = 1
 EMBED_ROLE = "embed"
 Matrix = npt.NDArray[np.float32]
-CostHook = Callable[[str, str, Usage], None]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS embeddings (
@@ -148,7 +153,7 @@ class EmbeddingClient:
         cache_mode: CacheMode,
         budget: CallBudget,
         batch_size: int = 32,
-        on_usage: CostHook | None = None,
+        meter: CostMeter | None = None,
     ) -> None:
         if batch_size < 1:
             raise ValueError("batch_size must be at least 1")
@@ -158,7 +163,7 @@ class EmbeddingClient:
         self.cache_mode = cache_mode
         self.budget = budget
         self.batch_size = batch_size
-        self._on_usage = on_usage
+        self.meter = meter  # paid embedding models only
         # The model's vector length: from the cache if it has seen this model,
         # else from the first batch. A different length afterwards is refused
         # before anything is written, so the cache never mixes lengths.
@@ -211,12 +216,24 @@ class EmbeddingClient:
         return np.stack([found[k] for k in keys]).astype(np.float32)
 
     def _embed_batch(self, batch: list[tuple[str, str]]) -> dict[str, npt.NDArray[np.float32]]:
-        self.budget.reserve(EMBED_ROLE)
-        result = self.provider.embed(self.model, [text for _, text in batch])
+        texts = [text for _, text in batch]
+        est = self.meter.estimate(sum(len(t) for t in texts), 0) if self.meter else 0.0
+        self.budget.reserve(EMBED_ROLE, est_usd=est)
+        try:
+            result = self.provider.embed(self.model, texts)
+        except ProviderUnavailableError:
+            if self.meter is not None and est:
+                self.budget.settle(
+                    EMBED_ROLE, est, self.meter.charge_unknown(EMBED_ROLE, self.model, est)
+                )
+            raise
+        except Exception:
+            self.budget.settle(EMBED_ROLE, est, 0.0)
+            raise
         usage = Usage(result.prompt_tokens, 0)
         self.budget.record_usage(EMBED_ROLE, usage)
-        if self._on_usage is not None:
-            self._on_usage(EMBED_ROLE, self.model, usage)
+        usd = self.meter.charge(EMBED_ROLE, self.model, usage) if self.meter else 0.0
+        self.budget.settle(EMBED_ROLE, est, usd)
         if len(result.vectors) != len(batch):
             raise ProviderResponseError(
                 f"{self.name}: asked for {len(batch)} vectors, got {len(result.vectors)}"

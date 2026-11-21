@@ -20,6 +20,10 @@ llm:
     judge:
       provider: ollama
       model: "qwen3:4b-instruct-2507-q4_K_M"
+    defender:
+      provider: ollama
+      model: "qwen3:4b-instruct-2507-q4_K_M"
+      max_tokens: 256
     smoke:
       provider: ollama
       model: "llama3.2:latest"
