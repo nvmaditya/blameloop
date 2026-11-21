@@ -60,7 +60,7 @@ YAML files with `--config configs/my-overlay.yaml`.
 
 ## Reproducibility
 
-- Python 3.11, direct dependencies pinned in `pyproject.toml`, everything else in `uv.lock`.
+- Python 3.11, direct runtime and dev dependencies pinned in `pyproject.toml` (the optional `paper` extra only sets a minimum), everything resolved in `uv.lock`.
 - Seeds: `project.seed` (Python/NumPy/PyTorch), plus a per-request `seed` on every LLM call.
   Repeated samples (`cache_salt`) get distinct but reproducible derived seeds.
 - GPU inference is not bit-identical across CUDA and Metal, so the **response cache is the

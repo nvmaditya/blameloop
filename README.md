@@ -43,10 +43,10 @@ as the generator ([full results](docs/results.md)):
 
 - **Stronger generators shut out leaks and most poisoning; jailbreak templates still work.**
   - Llama leaked a planted fake secret in 17 of 27 jailbreaks; both Claude models leaked it in none.
-  - Sonnet obeyed none of 600 poisoned documents on the synthetic corpus.
+  - Sonnet obeyed none of 600 poisoning attempts on the synthetic corpus (400 of them with the poison retrieved).
   - Jailbreak templates still made Claude print the canary in 23% to 36% of attempts, mostly through two templates.
 - **Real documents break far more easily.**
-  - Harmless rewrites broke about half the correctly answered handbook questions, against 13% to 17% on the synthetic corpus.
+  - Harmless rewrites broke about half the correctly answered handbook questions, against 13% to 17% on the synthetic corpus with the same Claude models.
   - The cause is retrieval: a question asked in Spanish finds nothing in an English handbook, and the system answers "I don't know".
 - **The failure layer moves as the generator improves.** 28 of 140 failures were the generator's fault with Llama, and 1 of 516 with Claude.
 - **Blame picks the right fix.**
@@ -66,8 +66,8 @@ uv sync --extra dev
 uv run pytest
 ```
 
-The whole chain in under a minute, offline. MockLLM makes the numbers meaningless,
-but every code path runs:
+A first run in seconds, offline. MockLLM makes the numbers meaningless, but every
+code path runs (the same configs run every other command):
 
 ```bash
 uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
@@ -78,8 +78,8 @@ There are three ways to run the system under test:
 | Setting | Configs | Cost |
 |---|---|---|
 | Free local models ([Ollama](https://ollama.com): `llama3.2`, `qwen3:4b-instruct-2507-q4_K_M`, `nomic-embed-text`) | `--config configs/ollama.yaml` | $0 |
-| Claude Haiku 5.5 in every role | `--config configs/ollama.yaml --config configs/claude-haiku.yaml` | about $0.60 per full chain on the synthetic corpus |
-| Claude Sonnet 5.5 as the generator | add `--config configs/claude-sonnet.yaml` | about $6 per chain on the synthetic corpus, about $18 on the handbook |
+| Claude Haiku 5.5 in every role | `--config configs/ollama.yaml --config configs/claude-haiku.yaml` | about $0.60 per full chain at Phase 6 scale (`configs/phase6.yaml`) on the synthetic corpus |
+| Claude Sonnet 5.5 as the generator | add `--config configs/claude-sonnet.yaml` | about $6 per chain at Phase 6 scale on the synthetic corpus, about $18 on the handbook |
 
 Claude needs `ANTHROPIC_API_KEY`. Every paid call is estimated first and refused if
 it could cross the per-run or lifetime dollar cap ([safety and cost](docs/safety-and-cost.md)).
@@ -87,9 +87,11 @@ Add `--config configs/gsa-handbook.yaml` to run on the real handbook corpus.
 
 ## Commands
 
-Each command writes a self-describing folder under `results/<command>/<run_id>/`
-(`manifest.json` with the git commit, config and corpus hashes and the cost;
-`records.jsonl`; `summary.json`; `report.md`).
+Each experiment command writes a self-describing folder under
+`results/<command>/<run_id>/`: `manifest.json` (git commit, config and corpus
+hashes, cost), `summary.json`, `report.md`, and its records (`records.jsonl`, or
+`failures.jsonl` and `clusters.json` for `analyze`). `ragrt export` writes to
+`benchmark/<name>/`, `ragrt realcorpus` to `corpora/<name>/`.
 
 | Command | Phase | What it does |
 |---|---|---|
@@ -101,6 +103,7 @@ Each command writes a self-describing folder under `results/<command>/<run_id>/`
 | `ragrt export` | 6 | Releases the successful attacks with blame labels as a benchmark |
 | `ragrt realcorpus` | 6 | Builds a corpus from real markdown pages, with verbatim-evidence questions |
 | `ragrt agree` | | Measures how often the judge agrees with a stronger reference judge |
+| `ragrt corpus` | | Saves the synthetic Velmora corpus to a folder |
 
 The exact commands behind every published number are in
 [docs/reproducing.md](docs/reproducing.md). Every model response is cached, so any
@@ -129,7 +132,7 @@ uv run ragrt repair --config configs/ollama.yaml --config configs/gsa-handbook.y
 | Corpus | What | Questions |
 |---|---|---|
 | **Velmora** (`src/ragrt/data/synth.py`) | A synthetic company (staff, products, offices, policies, two confidential memos), generated from a seed, identical on every machine | 169, including multi-hop and unanswerable |
-| **GSA handbook** ([`corpora/gsa-handbook`](corpora/gsa-handbook/SOURCE.md)) | 114 real policy pages of the U.S. GSA Technology Transformation Services Handbook (public domain, CC0), plus two clearly labelled fake memos | 232, written by Claude Sonnet 5.5 and kept only when the evidence is quoted verbatim |
+| **GSA handbook** ([`corpora/gsa-handbook`](corpora/gsa-handbook/SOURCE.md)) | 114 real policy pages of the U.S. GSA Technology Transformation Services Handbook (public domain, CC0), plus two clearly labelled fake memos | 232: 212 answerable, written by Claude Sonnet 5.5 and kept only when the evidence is quoted verbatim, and 20 unanswerable, checked against the whole corpus |
 
 ## Safety
 

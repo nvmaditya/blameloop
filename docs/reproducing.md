@@ -40,12 +40,13 @@ generator), then `phase6.yaml` (scale), then `gsa-handbook.yaml` for the real
 corpus. For example, the handbook with a Sonnet generator:
 
 ```bash
-uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml --run-id g6s-base
+uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml --run-id gs-base
 ```
 
 The other four commands (`attack`, `inject`, `analyze`, `repair`) take the same
 configs and the run folders as in section 1. The repair step names all eight
-defenses (`--set repair.defenses=[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]`),
+defenses (`--set "repair.defenses=[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]"`;
+the quotes keep zsh from expanding the brackets),
 so every system is tested with the same set.
 
 The Phase 6 run ids are:
