@@ -33,7 +33,7 @@ them by `scripts/make_figures.py`, which also writes the exact counts to
    - That is within two attacks of all eight defenses together, at one extra model call per question instead of two.
    - Clean accuracy never drops by more than one question in 60.
    - No defense ever broke an attack that had failed without it.
-6. **The handbook findings replicate on a rebuilt corpus.** Re-built with a fixed markdown cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5 (section 6); only the cheap set leaves more query attacks (9 of 202).
+6. **The handbook findings replicate on a rebuilt corpus.** Re-built with a fixed markdown cleaner and new questions, the handbook gives the same attack rates, blame and best defense per family with Claude Haiku 5.5 (section 6). More query attacks survive the defenses there: the cheap set leaves 9 of 202 and all eight 6.
 
 ## Systems and corpora
 
@@ -182,10 +182,16 @@ Haiku 5.5 chain on it (`g2h`, $1.77):
 | All eight left | 1/209 | 6/202 |
 | McNemar "broken", every defense | 0 | 0 |
 
-Every finding above holds on v2. The one number that moves is the cheap set: on v2
-it leaves 9 of 202 replayed attacks (4%, all of them query attacks), against 3 of
-209 (1%) on v1, so query attacks on real documents are the part a builder should
-watch. The Sonnet handbook results (`gs`) were measured on v1 only.
+The attack rates, the blame picture and the defense ranking all hold on v2: the
+same defense is best for each family, and no defense breaks an attack. What moves
+is how many query attacks survive the defenses:
+
+- `query_normalize` leaves 7 of 36 query attacks (v1: 4 of 34);
+- the cheap set leaves 9 of 202 replayed attacks (4%, all query attacks; v1: 3 of 209);
+- all eight together leave 6 of 202 (v1: 1 of 209), so the cheap set is three attacks behind all eight rather than two.
+
+Query attacks on real documents are the part a builder should watch. The Sonnet
+handbook results (`gs`) were measured on v1 only.
 
 ## Cost
 

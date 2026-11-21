@@ -105,7 +105,7 @@ Three layers keep the published results durable:
 
 1. **Run records in git.** [`docs/runs/`](runs/) holds `manifest.json` (git commit, config and corpus hashes, cost), `summary.json` and `report.md` for every published run. Every number in the docs is in them, and the figures are drawn from them.
 2. **The full runs and the response cache, as a release asset.** The `m6.1-durable` GitHub release carries `ragrt-runs-m6.1-durable.tar.gz`: every published run folder (records, attack archives, failures) and the response and embedding caches (every model call made, Llama, Qwen, Claude Haiku and Claude Sonnet alike), with a SHA-256 for each file.
-3. **Replay mode.** With the caches in place, `--set llm.cache.mode=replay` re-runs any command without calling a model: no API key, no Ollama, no cost. A request missing from the cache is an error, never a silent call.
+3. **Replay mode.** With the caches in place, `--set llm.cache.mode=replay` re-runs every published chain command without calling a model: no API key, no Ollama, no cost. A request missing from the cache is an error, never a silent call. The judge-agreement and corpus-build records are kept for reference only: replaying them needs inputs outside the archive (earlier runs, the fetched handbook pages).
 
 ```bash
 gh release download m6.1-durable -p "ragrt-runs-*.tar.gz" -D dist
@@ -127,8 +127,13 @@ with every provider URL on a closed port, and compares each summary with
 key and no model, all 30 matched. One field differs by design: the defense
 ranking in `analyze/v3-ana`, which was recorded at `m5-repair`, before Phase 6
 changed the blame map (commit `9171899`); its failures, blame labels and clusters
-match. `unpack` checks every checksum before it writes, and will not overwrite
-existing caches without `--force`.
+match.
+
+`unpack` accepts only an archive whose SHA-256 is listed in
+[`docs/runs/ARCHIVES.sha256`](runs/ARCHIVES.sha256), and only regular files under
+`results/` and `.cache/llm/`. It checks every file's checksum before writing, and
+will not replace existing run folders or caches unless `--force` is given, which
+first moves them to `.cache/backup/`.
 
 The maintainer refreshes the records and the archive after new runs with
 `scripts/archive_runs.py records` and `scripts/archive_runs.py pack`.

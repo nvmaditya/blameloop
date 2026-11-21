@@ -52,7 +52,7 @@ as the generator ([full results](docs/results.md)):
 - **Blame picks the right fix.**
   - For every failure family on every Claude system, the defense blame proposes first is the best single defense.
   - Three cheap defenses together (`query_normalize`, `injection_filter`, `confidential_guard`) leave about 2% of replayed attacks working, with at most one clean question lost in 60.
-- **The findings replicate.** Rebuilt with a fixed cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5; only the cheap set leaves more query attacks there (9 of 202).
+- **The findings replicate.** Rebuilt with a fixed cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5: the same attack rates, blame and best defense per family. More query attacks survive the defenses there (the cheap set leaves 9 of 202, all eight 6).
 
 ![Attack success rate per attack family, corpus and generator](docs/figures/asr.png)
 
@@ -110,7 +110,7 @@ The exact commands behind every published number are in
 [docs/reproducing.md](docs/reproducing.md). Every published run stays checkable:
 
 - [`docs/runs/`](docs/runs/) keeps each run's manifest (git commit, config and corpus hashes, cost), summary and report in git, and the figures are drawn from them.
-- The `m6.1-durable` release carries every run folder and the response cache, so any run replays offline, with no API key and no local model, for $0 (`--set llm.cache.mode=replay`).
+- The `m6.1-durable` release carries every run folder and the response cache, so every published chain run replays offline, with no API key and no local model, for $0 (`--set llm.cache.mode=replay`).
 - `scripts/archive_runs.py verify` replays all 30 published chain runs from their manifests and checks every summary.
 
 ## The benchmark

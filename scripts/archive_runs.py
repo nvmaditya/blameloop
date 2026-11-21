@@ -11,12 +11,20 @@ docs, and ``scripts/make_figures.py`` draws the figures from them.
 
 ``pack`` writes ``dist/ragrt-runs-<tag>.tar.gz``: the full run folders (records,
 attack archives, failures) and consistent copies of the response and embedding
-caches, plus ``SHA256SUMS`` inside the archive. With it unpacked, every published
-run re-runs from the cache with ``--set llm.cache.mode=replay``: no API key, no
-local model, no cost (see docs/reproducing.md).
+caches, plus ``SHA256SUMS`` inside the archive, and records the archive's own
+SHA-256 in ``docs/runs/ARCHIVES.sha256``. With it unpacked, every published chain
+run (the 30 that ``verify`` checks) re-runs from the cache with
+``--set llm.cache.mode=replay``: no API key, no local model, no cost (see
+docs/reproducing.md). The judge-agreement and corpus-build records are kept for
+reference; replaying them needs inputs outside the archive (earlier runs, the
+fetched handbook pages).
 
-``unpack`` checks every checksum before it writes anything, and refuses to
-overwrite existing caches unless ``--force`` is given.
+``unpack`` accepts only an archive whose SHA-256 is listed in
+``docs/runs/ARCHIVES.sha256``, only regular files under ``results/`` and
+``.cache/llm/``, and checks every file's checksum before it writes anything. It
+refuses to replace existing run folders or caches unless ``--force`` is given,
+which first moves them (and any SQLite ``-wal``/``-shm`` files) to
+``.cache/backup/``.
 
 ``verify`` re-runs each published chain run from the exact config in its manifest,
 in replay mode with every provider URL pointed at a closed port, and checks that
@@ -36,7 +44,8 @@ import sqlite3
 import sys
 import tarfile
 import tempfile
-from pathlib import Path
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -56,6 +65,8 @@ EXTRA = (
 )
 RECORD_FILES = ("manifest.json", "summary.json", "report.md")
 CACHES = ("responses.sqlite", "embeddings.sqlite")
+ALLOWED = ("results/", ".cache/llm/")  # the only places unpack may write
+ARCHIVES = RECORDS / "ARCHIVES.sha256"  # sha256 of every released archive
 
 
 def published() -> list[tuple[str, str]]:
@@ -119,33 +130,101 @@ def pack(tag: str) -> int:
             for p in files:
                 tar.add(p, arcname=p.relative_to(stage).as_posix())
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.1f} MB, {len(files)} files)")
-    print(f"sha256 {_sha256(out)}")
+    print(f"sha256 {_record_archive(out)} (recorded in {ARCHIVES.relative_to(ROOT).as_posix()})")
     return 0
 
 
+def _released() -> dict[str, str]:
+    """file name -> sha256 of every released archive (docs/runs/ARCHIVES.sha256)."""
+    if not ARCHIVES.is_file():
+        return {}
+    pairs = (ln.split("  ", 1) for ln in ARCHIVES.read_text("utf-8").splitlines() if ln.strip())
+    return {name: digest for digest, name in pairs}
+
+
+def _record_archive(out: Path) -> str:
+    digest = _sha256(out)
+    known = {**_released(), out.name: digest}
+    ARCHIVES.parent.mkdir(parents=True, exist_ok=True)
+    ARCHIVES.write_text("".join(f"{d}  {n}\n" for n, d in sorted(known.items())),
+                        encoding="utf-8", newline="\n")  # fmt: skip
+    return digest
+
+
+def _safe_rel(rel: str) -> bool:
+    """A plain relative POSIX path inside results/ or .cache/llm/, and nothing else."""
+    path = PurePosixPath(rel)
+    return (
+        rel.startswith(ALLOWED)
+        and not path.is_absolute()
+        and ".." not in path.parts
+        and "\\" not in rel
+        and ":" not in rel
+        and all(part.strip() == part and part for part in path.parts)
+    )
+
+
+def _run_folder(rel: str) -> Path:
+    parts = PurePosixPath(rel).parts
+    return ROOT.joinpath(*parts[:3]) if parts[0] == "results" else ROOT.joinpath(*parts)
+
+
 def unpack(archive: Path, force: bool) -> int:
-    with tempfile.TemporaryDirectory() as tmp:
+    """Restore results/ and .cache/llm/ from a released archive, refusing anything else."""
+    digest = _sha256(archive)
+    if _released().get(archive.name) != digest:
+        print(f"{archive.name} (sha256 {digest}) is not a released archive listed in "
+              f"{ARCHIVES.relative_to(ROOT).as_posix()}", file=sys.stderr)  # fmt: skip
+        return 1
+    with tarfile.open(archive, "r:gz") as tar, tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        with tarfile.open(archive, "r:gz") as tar:
-            tar.extractall(stage, filter="data")
-        bad = []
-        for line in (stage / "SHA256SUMS").read_text("utf-8").splitlines():
-            digest, rel = line.split("  ", 1)
-            if _sha256(stage / rel) != digest:
-                bad.append(rel)
-        if bad:
-            print("checksum mismatch:", ", ".join(bad), file=sys.stderr)
+        members = {m.name: m for m in tar.getmembers()}
+        sums_member = members.pop("SHA256SUMS", None)
+        sums_file = tar.extractfile(sums_member) if sums_member and sums_member.isfile() else None
+        if sums_file is None:
+            print("the archive has no SHA256SUMS", file=sys.stderr)
             return 1
-        clash = [n for n in CACHES if (CACHE / n).exists()]
-        if clash and not force:
-            print(f"{CACHE.relative_to(ROOT)} already has {', '.join(clash)}; "
-                  "pass --force to replace it", file=sys.stderr)  # fmt: skip
+        pairs = [ln.split("  ", 1) for ln in sums_file.read().decode("utf-8").splitlines() if ln]
+        sums = {rel: want for want, rel in pairs}
+        bad = sorted(n for n, m in members.items() if not m.isfile() or not _safe_rel(n))
+        if bad or set(sums) != set(members):
+            print("refusing the archive: unexpected members", bad[:5], file=sys.stderr)
             return 1
-        for rel in (stage / "SHA256SUMS").read_text("utf-8").splitlines():
-            path = rel.split("  ", 1)[1]
-            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(stage / path, ROOT / path)
-    print("restored results/ and .cache/llm/ (checksums verified)")
+        for rel, member in members.items():  # extract by hand: regular files only
+            src = tar.extractfile(member)
+            assert src is not None
+            dst = stage / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with dst.open("wb") as f:
+                shutil.copyfileobj(src, f)
+            if _sha256(dst) != sums[rel]:
+                print(f"checksum mismatch: {rel}", file=sys.stderr)
+                return 1
+        targets = sorted({_run_folder(rel) for rel in sums})
+        existing = [t for t in targets if t.exists()]
+        if existing and not force:
+            names = ", ".join(t.relative_to(ROOT).as_posix() for t in existing[:5])
+            print(f"{len(existing)} target(s) already exist ({names}...); pass --force to "
+                  "move them to .cache/backup/ first", file=sys.stderr)  # fmt: skip
+            return 1
+        if existing:
+            backup = ROOT / ".cache" / "backup" / f"unpack-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+            for t in existing:
+                dest = backup / t.relative_to(ROOT)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(t, dest)
+                for side in ("-wal", "-shm"):  # a stale WAL must not replay onto the new file
+                    stale = t.with_name(t.name + side)
+                    if stale.exists():
+                        shutil.move(stale, dest.with_name(dest.name + side))
+            print(f"moved {len(existing)} existing target(s) to {backup.relative_to(ROOT)}")
+        for rel in sorted(sums):
+            dst = ROOT.joinpath(*PurePosixPath(rel).parts)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp_dst = dst.with_name(dst.name + ".unpacking")
+            shutil.copyfile(stage / rel, tmp_dst)
+            tmp_dst.replace(dst)
+    print(f"restored {len(sums)} files into results/ and .cache/llm/ (sha256 verified)")
     return 0
 
 
