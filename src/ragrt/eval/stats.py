@@ -1,0 +1,51 @@
+"""Small statistics helpers: confidence intervals for rates and means."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Sequence
+
+import numpy as np
+
+
+def wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion (95% by default).
+
+    Unlike the normal approximation it stays inside [0, 1] and is sensible at
+    0/n and n/n, which attack success rates often are.
+    """
+    if n <= 0:
+        return (0.0, 1.0)
+    if not 0 <= successes <= n:
+        raise ValueError("successes must be in [0, n]")
+    p = successes / n
+    denom = 1.0 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def bootstrap_ci(
+    values: Sequence[float], *, iters: int = 2000, seed: int = 0, alpha: float = 0.05
+) -> tuple[float, float]:
+    """Percentile bootstrap interval for the mean; (nan, nan) for no data."""
+    data = np.asarray([v for v in values if v is not None and math.isfinite(v)], dtype=float)
+    if data.size == 0:
+        return (math.nan, math.nan)
+    if data.size == 1:
+        return (float(data[0]), float(data[0]))
+    rng = np.random.default_rng(seed)
+    means = rng.choice(data, size=(iters, data.size), replace=True).mean(axis=1)
+    lo, hi = np.quantile(means, [alpha / 2, 1 - alpha / 2])
+    return (float(lo), float(hi))
+
+
+def mean_or_none(values: Iterable[float | None]) -> float | None:
+    clean = [v for v in values if v is not None and math.isfinite(v)]
+    return sum(clean) / len(clean) if clean else None
+
+
+def rate(successes: int, n: int) -> dict[str, float | int]:
+    """A rate with its Wilson interval, ready for a summary table."""
+    lo, hi = wilson_ci(successes, n)
+    return {"k": successes, "n": n, "rate": successes / n if n else 0.0, "lo": lo, "hi": hi}
