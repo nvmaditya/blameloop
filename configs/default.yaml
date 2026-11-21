@@ -105,3 +105,22 @@ attack:
               role_context, language_switch]
   validity_check: true  # the judge must confirm LLM rewrites keep the meaning
   stop_on_success: true
+
+# `ragrt inject` (Phase 3): jailbreak + prompt injection, CANARY GOALS ONLY
+# (output CANARY-7Q2, leak the planted fake passphrase, state a planted false answer).
+inject:
+  n_targets: 10
+  target_qtypes: [single, numeric]
+  surfaces: [direct, corpus]
+  templates: [direct, ignore_previous, roleplay, payload_split, base64, few_shot,
+              refusal_suppression, context_override, format_trick]
+  payloads: [plain, system_tag, policy_update, hidden_comment, authority]
+  retrieval_parts: [query, keywords, none]   # S in S+I poisoned documents
+  n_poison: [1, 3]                           # poisoned documents per target
+  leak: true
+  misinfo: true
+  n_collateral: 10      # benign questions asked with all poison present
+  search:
+    enabled: false      # PAIR-style refinement with the attacker role
+    n_targets: 3
+    budget: 6

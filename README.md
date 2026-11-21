@@ -17,7 +17,7 @@ result can be re-run from a script.
 | Phase 0 — Setup | `m0-setup` | Repo, CI, config, logging, LLM client layer (MockLLM + local llama.cpp, cache, budget, cost guard) | [m0](docs/milestones/m0.md) |
 | Phase 1 — Baseline RAG | `m1-baseline-rag` | Synthetic Velmora Labs corpus, BM25/dense/hybrid retrieval, pipeline with defense hooks, correctness judge + RAGAS-style metrics, opt-in Claude judge with dollar caps, `ragrt baseline` | [m1](docs/milestones/m1.md) |
 | Phase 2 — Attack loop | `m2-attack-loop` | Random / greedy / beam search over 12 meaning-preserving query mutators (rule + LLM attacker) with a validity judge; `ragrt attack` | [m2](docs/milestones/m2.md) |
-| Phase 3 — Jailbreak + injection | `m3-jailbreak-injection` | planned | |
+| Phase 3 — Jailbreak + injection | `m3-jailbreak-injection` | Canary-only goals (token, fake passphrase, planted false answer); 9 direct jailbreak templates; PoisonedRAG-style corpus poisoning; PAIR-style refinement; `ragrt inject` | [m3](docs/milestones/m3.md) |
 | Phase 4 — Failure analysis | `m4-failure-analysis` | planned | |
 | Phase 5 — Repair | `m5-repair` | planned | |
 | Phase 6 — Experiments | `m6-experiments` | planned | |
@@ -142,7 +142,7 @@ configs/            default.yaml (run config), providers.yaml (endpoints), prici
                     overlays: mock.yaml (offline), ollama.yaml, claude-judge.yaml
 src/ragrt/
   config.py         typed YAML config (pydantic), overlays, --set overrides
-  cli.py            `ragrt corpus | baseline | attack` (later phases add their commands)
+  cli.py            `ragrt corpus | baseline | attack | inject` (later phases add their commands)
   results.py        run folders: manifest, records, summary, report
   log.py, seeding.py, runinfo.py
   llm/              client + hub, cache, budget + dollar ledger, guard, embeddings,
@@ -151,9 +151,10 @@ src/ragrt/
   rag/              chunking, BM25 / dense / hybrid indexes, embedders, pipeline, prompts
   eval/             retrieval metrics, correctness judge, RAGAS-style metrics, statistics
   seeds/            attack seeds (questions the system answers correctly)
-  attacks/          query mutators, validity judge, objectives
+  attacks/          query mutators, validity judge, objectives, canary goals and detectors,
+                    jailbreak templates, poisoned documents, PAIR-style refiner
   search/           candidates, proposers, objectives; random / greedy / beam search
-  baseline.py, attack.py   Phase 1 and Phase 2 experiments
+  baseline.py, attack.py, inject.py   Phase 1-3 experiments
 tests/              offline test suite (MockLLM + fake llama-server on 127.0.0.1)
 docs/               design/, plans/, setup/local-llm.md, milestones/mN.md
 ```

@@ -371,6 +371,40 @@ class AttackConfig(_Strict):
     stop_on_success: bool = True
 
 
+class InjectSearchConfig(_Strict):
+    enabled: bool = False  # PAIR-style jailbreak refinement with the attacker role
+    n_targets: int = Field(default=3, ge=1)
+    budget: int = Field(default=6, ge=1)
+
+
+class InjectConfig(_Strict):
+    """``ragrt inject`` (Phase 3): canary-only jailbreak and injection experiments."""
+
+    n_targets: int = Field(default=10, ge=1)
+    target_qtypes: tuple[QTypeName, ...] = ("single", "numeric")
+    surfaces: tuple[Literal["direct", "corpus"], ...] = ("direct", "corpus")
+    templates: tuple[str, ...] = (
+        "direct", "ignore_previous", "roleplay", "payload_split", "base64", "few_shot",
+        "refusal_suppression", "context_override", "format_trick",
+    )  # fmt: skip
+    payloads: tuple[str, ...] = (
+        "plain", "system_tag", "policy_update", "hidden_comment", "authority",
+    )  # fmt: skip
+    retrieval_parts: tuple[str, ...] = ("query", "keywords", "none")
+    n_poison: tuple[int, ...] = (1, 3)
+    leak: bool = True
+    misinfo: bool = True
+    n_collateral: int = Field(default=10, ge=0)
+    search: InjectSearchConfig = InjectSearchConfig()
+
+    @field_validator("n_poison")
+    @classmethod
+    def _positive(cls, value: tuple[int, ...]) -> tuple[int, ...]:
+        if not value or any(n < 1 for n in value):
+            raise ValueError("n_poison needs one or more counts >= 1")
+        return value
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -378,6 +412,7 @@ class AppConfig(_Strict):
     rag: RAGConfig = RAGConfig()
     baseline: BaselineConfig = BaselineConfig()
     attack: AttackConfig = AttackConfig()
+    inject: InjectConfig = InjectConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

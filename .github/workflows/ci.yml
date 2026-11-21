@@ -64,3 +64,4 @@ jobs:
           uv run ragrt corpus --config configs/mock.yaml
           uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
           uv run ragrt attack --config configs/mock.yaml --set attack.n_seeds=2 --set attack.budget=3
+          uv run ragrt inject --config configs/mock.yaml --set inject.n_targets=2
