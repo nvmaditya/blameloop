@@ -6,6 +6,7 @@
     uv run ragrt attack --config configs/ollama.yaml                 # Phase 2
     uv run ragrt inject --config configs/ollama.yaml                 # Phase 3
     uv run ragrt analyze --config configs/ollama.yaml --set analyze.attack_run=results/attack/X
+    uv run ragrt repair --config configs/ollama.yaml --set repair.attack_run=results/attack/X
 
 Every command takes ``--config FILE`` (repeatable), ``--set key=value``
 (repeatable) and ``--run-id``, and writes its outputs to
@@ -67,6 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
     _common(inject)
     analyze = sub.add_parser("analyze", help="Phase 4: blame and cluster earlier failures")
     _common(analyze)
+    repair = sub.add_parser("repair", help="Phase 5: evaluate defenses against the attacks")
+    _common(repair)
     return parser
 
 
@@ -187,6 +190,20 @@ def _analyze(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.repair.command import run_repair
+
+    summary = run_repair(cfg, hub, run)
+    summary["headline"] = {
+        label: {
+            "replay_asr": round(m["replay_asr"]["rate"], 4),
+            "accuracy": round(m["utility"]["rate"], 4),
+        }
+        for label, m in summary["configs"].items()
+    }
+    return summary
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
@@ -197,6 +214,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "attack": _attack,
         "inject": _inject,
         "analyze": _analyze,
+        "repair": _repair,
     }
     return run_command(args, args.command, commands[args.command])
 

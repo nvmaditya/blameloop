@@ -65,4 +65,5 @@ jobs:
           uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10 --run-id ci
           uv run ragrt attack --config configs/mock.yaml --set attack.n_seeds=2 --set attack.budget=3 --run-id ci
           uv run ragrt inject --config configs/mock.yaml --set inject.n_targets=2 --run-id ci
-          uv run ragrt analyze --config configs/mock.yaml --set analyze.baseline_run=results/baseline/ci --set analyze.attack_run=results/attack/ci --set analyze.inject_run=results/inject/ci
+          uv run ragrt analyze --config configs/mock.yaml --set analyze.baseline_run=results/baseline/ci --set analyze.attack_run=results/attack/ci --set analyze.inject_run=results/inject/ci --run-id ci
+          uv run ragrt repair --config configs/mock.yaml --set repair.inject_run=results/inject/ci --set repair.analyze_run=results/analyze/ci --set repair.n_utility=5 --set repair.adaptive.n_seeds=1

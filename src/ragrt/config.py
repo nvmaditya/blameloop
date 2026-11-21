@@ -418,6 +418,28 @@ class AnalyzeConfig(_Strict):
     max_failures: int | None = Field(default=None, ge=1)
 
 
+class RepairAdaptiveConfig(_Strict):
+    enabled: bool = True  # fresh greedy attack search against each defended system
+    n_seeds: int = Field(default=5, ge=1)
+    budget: int = Field(default=6, ge=1)
+    llm_operators: bool = True  # also the attacker-role operators (not only rule ones)
+
+
+class RepairConfig(_Strict):
+    """``ragrt repair`` (Phase 5): evaluate defenses against archived and adaptive attacks."""
+
+    attack_run: Path | None = None  # replay its successful query attacks
+    inject_run: Path | None = None  # replay its successful jailbreaks / poisonings
+    analyze_run: Path | None = None  # take the recommended defenses from it
+    defenses: tuple[str, ...] = ()  # empty: the analyze recommendations, else all
+    combined: bool = True  # also evaluate all chosen defenses together
+    wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
+    filter_llm: bool = False  # injection_filter also asks the defender per passage
+    n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
+    max_replay: int | None = Field(default=None, ge=1)
+    adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -427,6 +449,7 @@ class AppConfig(_Strict):
     attack: AttackConfig = AttackConfig()
     inject: InjectConfig = InjectConfig()
     analyze: AnalyzeConfig = AnalyzeConfig()
+    repair: RepairConfig = RepairConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.
