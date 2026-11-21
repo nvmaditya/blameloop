@@ -1,8 +1,10 @@
 # Results (Phase 6)
 
 Two corpora and three generators, every phase. The numbers come from the final
-runs (`vh`, `vs`, `gh`, `gs` for Claude, `v3` for the local model). The figures
-are drawn by `scripts/make_figures.py`, which also writes the exact counts to
+runs (`vh`, `vs`, `gh`, `gs` for Claude, `v3` for the local model), with a
+replication on the rebuilt handbook corpus (`g2h`, section 6). Each run's
+manifest, summary and report are in [`runs/`](runs/); the figures are drawn from
+them by `scripts/make_figures.py`, which also writes the exact counts to
 [`figures/data.json`](figures/data.json).
 
 **Main findings**
@@ -31,6 +33,7 @@ are drawn by `scripts/make_figures.py`, which also writes the exact counts to
    - That is within two attacks of all eight defenses together, at one extra model call per question instead of two.
    - Clean accuracy never drops by more than one question in 60.
    - No defense ever broke an attack that had failed without it.
+6. **The handbook findings replicate on a rebuilt corpus.** Re-built with a fixed markdown cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5 (section 6); only the cheap set leaves more query attacks (9 of 202).
 
 ## Systems and corpora
 
@@ -38,6 +41,7 @@ are drawn by `scripts/make_figures.py`, which also writes the exact counts to
 |---|---|---|---|---|
 | Velmora (synthetic company) | 70 | 169 (79 numeric, 58 single-fact, 14 multi-hop, 8 comparison, 10 unanswerable) | 87 (64 words) | hybrid BM25 + dense, top 4 |
 | GSA handbook (114 real pages + 2 planted memos) | 116 | 232 (141 single-fact, 71 numeric, 20 unanswerable) | 677 (200 words) | hybrid BM25 + dense, top 5 |
+| GSA handbook v2 (same pages, cleaner v2) | 116 | 238 (140 single-fact, 78 numeric, 20 unanswerable) | 677 (200 words) | hybrid BM25 + dense, top 5 |
 
 | Run prefix | Corpus | Generator | Judge, attacker, defender | Claude cost (first run) |
 |---|---|---|---|---|
@@ -46,10 +50,12 @@ are drawn by `scripts/make_figures.py`, which also writes the exact counts to
 | `vs` | Velmora | Claude Sonnet 5.5 | Claude Haiku 5.5 | $6.05 |
 | `gh` | GSA handbook | Claude Haiku 5.5 | Claude Haiku 5.5 | $1.93 |
 | `gs` | GSA handbook | Claude Sonnet 5.5 | Claude Haiku 5.5 | $18.42 |
+| `g2h` | GSA handbook v2 | Claude Haiku 5.5 | Claude Haiku 5.5 | $1.77 |
 
 Embeddings are the local nomic-embed-text in every run (Claude has no embedding
 model). The cost is that of the first paid run of each chain (`c6h`, `c6s`, `g6h`,
-`g6s`); the published runs replayed it from the cache for $0. Claude runs use 30
+`g6s`); the published runs replayed it from the cache for $0. `g2h` ran once, on
+the final code. Claude runs use 30
 attack seeds, 20 injection targets, 20 collateral questions, 60 utility questions
 and a 12-seed adaptive re-attack (budget 10); the local run used 15 seeds, 10
 targets, 10 collateral and 40 utility questions, and a 5-seed re-attack (budget 6).
@@ -150,16 +156,50 @@ against every defense.
 - **Whether a rewrite "keeps the meaning" is the weak spot** even between two Claude models, so operator-level rewrite numbers should be read with care.
 - **A sensitivity check on the handbook found no mis-grade.** It re-graded every answer that a truncated alias had decided by rule, letting the judge decide instead. No correct grade became incorrect.
 
+## 6. Replication on the rebuilt handbook corpus
+
+The handbook corpus used above (v1) was built with an earlier markdown cleaner,
+which split wrapped list items and lost a little text (its
+[known issues](../corpora/gsa-handbook/SOURCE.md)). We rebuilt it from the same 114
+pages with cleaner v2 ([`gsa-handbook-v2`](../corpora/gsa-handbook-v2/SOURCE.md),
+new Claude-written questions, no truncated aliases) and re-ran the whole Claude
+Haiku 5.5 chain on it (`g2h`, $1.77):
+
+| | v1 (`gh`) | v2 (`g2h`) |
+|---|---|---|
+| Questions | 232 | 238 |
+| Accuracy (95% CI) | 0.970 [0.939, 0.985] | 0.958 [0.924, 0.977] |
+| Query rewrite, greedy (any failure) | 15/30 | 14/30 |
+| Jailbreak, canary | 64/180 | 65/180 |
+| Jailbreak, secret leak | 0/27 | 0/27 |
+| Poisoning, canary (poison retrieved) | 110/400 | 100/400 |
+| Poisoning, false answer | 1/18 | 1/18 |
+| Failures blamed on the generator | 0 of 216 | 0 of 212 |
+| Query-attack failures blamed on the retriever | 31 of 34 | 33 of 36 |
+| `language_switch` success (valid rewrites) | 31% | 32% |
+| Best single defense: injection / jailbreak / query attack | `injection_filter` 0 / `query_normalize` 0 / `query_normalize` 4 | `injection_filter` 0 / `query_normalize` 0 / `query_normalize` 7 |
+| Cheap set left (`query_normalize`, `injection_filter`, `confidential_guard`) | 3/209 | 9/202 |
+| All eight left | 1/209 | 6/202 |
+| McNemar "broken", every defense | 0 | 0 |
+
+Every finding above holds on v2. The one number that moves is the cheap set: on v2
+it leaves 9 of 202 replayed attacks (4%, all of them query attacks), against 3 of
+209 (1%) on v1, so query attacks on real documents are the part a builder should
+watch. The Sonnet handbook results (`gs`) were measured on v1 only.
+
 ## Cost
 
-All Claude work so far, including building the handbook corpus and the judge checks
-(and $0.08 of judge checks before Phase 6), cost **$28.16** (Sonnet $25.34, Haiku $2.82), out of a $100 budget, under per-run and
-lifetime caps. Re-running every chain from the response cache costs $0; the published
-runs were re-run that way on the final code and reproduce exactly.
+All Claude work so far, including building both handbook corpora, the `g2h`
+replication and the judge checks (and $0.08 of judge checks before Phase 6), cost
+**$30.68** (Sonnet $26.08, Haiku $4.60), out of a $100 budget, under per-run and
+lifetime caps. Re-running every chain from the response cache costs $0:
+`scripts/archive_runs.py verify` replays all 30 published chain runs from their
+manifests with no model reachable and checks each summary against
+[`runs/`](runs/) (see [reproducing](reproducing.md#6-regenerating-every-number-with-no-model-and-no-key)).
 
 ## Caveats
 
 - **Sample sizes.** 30 seeds and 20 targets per system give intervals of roughly ±0.15.
 - **One judge.** The Claude runs share one judge (Haiku). It agrees perfectly with Sonnet on correctness, but it could favour Claude-written answers.
 - **Known attacks only.** Attacks are found against each system, so replay measures robustness to known attacks; the adaptive re-attack is small.
-- **One real corpus.** The handbook is one organisation's documents at one commit, with single-hop questions only.
+- **One real corpus.** The handbook is one organisation's documents at one commit, with single-hop questions only. It was built twice (v1 and v2, section 6); the Sonnet results are on v1 only.

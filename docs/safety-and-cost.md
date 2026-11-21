@@ -55,4 +55,6 @@ costs nothing. The Phase 5 chain re-ran from the cache in under a minute for $0.
 | Phase 6, GSA handbook | Haiku 5.5 (every role) | $1.93 |
 | Phase 6, GSA handbook | Sonnet 5.5 generator, Haiku 5.5 elsewhere | $18.42 |
 | Judge checks (Sonnet reference, alias sensitivity) | Sonnet 5.5, Haiku 5.5 | $0.28 |
-| **Total** | | **$28.16** of the $100 budget |
+| Rebuilding the handbook corpus with cleaner v2 (238 questions) | Sonnet 5.5 writes, Haiku 5.5 checks | $0.75 |
+| Replication on the rebuilt corpus (`g2h`) | Haiku 5.5 (every role) | $1.77 |
+| **Total** | | **$30.68** of the $100 budget |
