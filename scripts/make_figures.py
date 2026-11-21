@@ -1,10 +1,13 @@
 """Figures for the docs and the paper, drawn from the run summaries.
 
-    uv run --extra paper python scripts/make_figures.py
+    uv run --extra paper python scripts/make_figures.py [--results DIR]
 
-Reads results/<phase>/<run id>/summary.json for every system below (a missing
+Reads <DIR>/<phase>/<run id>/summary.json for every system below (a missing
 run is skipped) and writes docs/figures/*.png plus docs/figures/data.json
-(the numbers behind every figure, for tables and the paper).
+(the numbers behind every figure, for tables and the paper). DIR defaults to
+docs/runs, the published run records tracked in git
+(scripts/archive_runs.py records); pass --results results to draw from fresh
+runs.
 
 Colour encodes the generator (the system under test) and is the same in every
 figure: Llama 3.2 3B aqua, Claude Haiku 5.5 blue, Claude Sonnet 5.5 orange.
@@ -13,6 +16,7 @@ Corpora are separate panels, so no panel has more than three series.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -24,7 +28,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "docs" / "runs"
 OUT = ROOT / "docs" / "figures"
 
 # Validated categorical slots (dataviz reference palette, light mode).
@@ -334,10 +338,17 @@ def fig_defenses(data: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    global RESULTS
+    ap = argparse.ArgumentParser(description="Draw the docs and paper figures.")
+    ap.add_argument("--results", type=Path, default=RESULTS,
+                    help="folder of <phase>/<run id>/summary.json (default docs/runs)")  # fmt: skip
+    RESULTS = ap.parse_args().results.resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK})
     data = collect()
-    (OUT / "data.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    (OUT / "data.json").write_text(
+        json.dumps(data, indent=2) + "\n", encoding="utf-8", newline=chr(10)
+    )
     fig_asr(data)
     fig_blame(data)
     fig_defenses(data)

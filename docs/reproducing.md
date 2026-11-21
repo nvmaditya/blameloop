@@ -57,7 +57,9 @@ The Phase 6 run ids are:
 | Velmora (synthetic) | Claude Sonnet 5.5 | `vs` |
 | GSA handbook (real) | Claude Haiku 5.5 | `gh` |
 | GSA handbook (real) | Claude Sonnet 5.5 | `gs` |
+| GSA handbook v2 (real, rebuilt with cleaner v2) | Claude Haiku 5.5 | `g2h` |
 
+For `g2h`, add `--config configs/gsa-handbook-v2.yaml` after `gsa-handbook.yaml`.
 Each system's five runs are `<prefix>-base`, `-atk`, `-inj`, `-ana` and `-rep`.
 
 ## 3. The real-document corpus
@@ -70,10 +72,15 @@ uv run ragrt realcorpus --config configs/claude-haiku.yaml --config configs/real
 ```
 
 The second command costs about $0.80 the first time and nothing after that (it is
-cached). The committed corpus was built with the markdown cleaner at commit
-`dc439eb`; check that commit out to rebuild it byte for byte. Later commits use
-cleaner v2, which fixes the [known issues](../corpora/gsa-handbook/SOURCE.md) and so
-builds a corpus with a different hash.
+cached). Two builds are committed:
+
+| Corpus | Built with | Hash | Used by |
+|---|---|---|---|
+| `corpora/gsa-handbook` (v1) | the cleaner at commit `dc439eb`; check it out to rebuild byte for byte | `f38c3584dd8dfa2a` | `gh`, `gs` |
+| `corpora/gsa-handbook-v2` | cleaner v2 (add `--config configs/gsa-handbook-v2.yaml`) | `d71ea6ae1ca3f8e5` | `g2h` |
+
+v2 fixes v1's [known issues](../corpora/gsa-handbook/SOURCE.md); see
+[its notes](../corpora/gsa-handbook-v2/SOURCE.md).
 
 ## 4. The benchmark
 
@@ -85,16 +92,30 @@ uv run ragrt export --config configs/ollama.yaml --set export.attack_run=results
 
 ```bash
 uv run --extra paper python scripts/make_figures.py
+uv run --extra paper python scripts/build_paper.py
 ```
 
-This writes `docs/figures/*.png` from the run summaries. The paper draft is
-[`docs/paper/paper.md`](paper/paper.md).
+The first writes `docs/figures/*.png` and `data.json` from the run records in
+[`docs/runs/`](runs/) (pass `--results results` to draw from your own runs); the
+second builds [`docs/paper/paper.pdf`](paper/paper.pdf) from `paper.md`.
 
-## Replaying without any model
+## 6. Regenerating every number with no model and no key
 
-Every response is cached in `.cache/llm/`. With that folder, any command
-re-runs with no model server and no key:
+Three layers keep the published results durable:
+
+1. **Run records in git.** [`docs/runs/`](runs/) holds `manifest.json` (git commit, config and corpus hashes, cost), `summary.json` and `report.md` for every published run. Every number in the docs is in them, and the figures are drawn from them.
+2. **The full runs and the response cache, as a release asset.** The `m6.1-durable` GitHub release carries `ragrt-runs-m6.1-durable.tar.gz`: every published run folder (records, attack archives, failures) and the response and embedding caches (every model call made, Llama, Qwen, Claude Haiku and Claude Sonnet alike), with a SHA-256 for each file.
+3. **Replay mode.** With the caches in place, `--set llm.cache.mode=replay` re-runs any command without calling a model: no API key, no Ollama, no cost. A request missing from the cache is an error, never a silent call.
 
 ```bash
-uv run ragrt baseline --config configs/ollama.yaml --set llm.cache.mode=replay
+gh release download m6.1-durable -p "ragrt-runs-*.tar.gz" -D dist
+uv run python scripts/archive_runs.py unpack dist/ragrt-runs-m6.1-durable.tar.gz
+uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml --set llm.cache.mode=replay --set llm.allow_paid=false --run-id gs-base-replay
 ```
+
+The replayed `summary.json` equals the one in `docs/runs/baseline/gs-base/`. The
+same holds for every command in sections 1 and 2; `unpack` checks every checksum
+before it writes, and will not overwrite existing caches without `--force`.
+
+The maintainer refreshes the records and the archive after new runs with
+`scripts/archive_runs.py records` and `scripts/archive_runs.py pack`.
