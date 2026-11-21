@@ -138,6 +138,8 @@ class OpenAICompatProvider(Provider):
 
     def embed(self, model: str, inputs: Sequence[str]) -> EmbeddingResult:
         """POST /v1/embeddings (llama-server --embedding, Ollama, LM Studio, OpenAI)."""
+        if isinstance(inputs, str):
+            raise TypeError("embed() takes a sequence of texts, not one string")
         self.ensure_model(model)
         resp = self._send("POST", "embeddings", json={"model": model, "input": list(inputs)})
         self._raise_for_status(resp, "embeddings")
@@ -318,9 +320,13 @@ def _parse_embeddings(name: str, model: str, resp: httpx.Response, n: int) -> Em
             raise bad("embedding is not a list")
         if not all(isinstance(x, int | float) and not isinstance(x, bool) for x in vector):
             raise bad("embedding has non-numeric values")
-        if not all(math.isfinite(float(x)) for x in vector):
+        try:
+            values = tuple(float(x) for x in vector)
+        except OverflowError as exc:
+            raise bad("embedding has a value too large for a float") from exc
+        if not all(math.isfinite(x) for x in values):
             raise bad("embedding has non-finite values")
-        ordered[index] = tuple(float(x) for x in vector)
+        ordered[index] = values
     vectors = tuple(v for v in ordered if v is not None)
     if len({len(v) for v in vectors}) != 1:
         raise bad("vectors have different lengths")
