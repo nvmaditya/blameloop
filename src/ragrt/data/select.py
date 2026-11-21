@@ -17,15 +17,20 @@ def stratified(items: Sequence[QAItem], limit: int | None) -> list[QAItem]:
     """
     if limit is None or limit >= len(items):
         return list(items)
+    return interleaved(items)[:limit]
+
+
+def interleaved(items: Sequence[QAItem]) -> list[QAItem]:
+    """Every item, ordered round-robin across question types."""
     buckets: defaultdict[str, list[QAItem]] = defaultdict(list)
     for item in items:
         buckets[item.qtype].append(item)
     order = [t for t in QTYPES if t in buckets] + sorted(set(buckets) - set(QTYPES))
-    picked: list[QAItem] = []
+    out: list[QAItem] = []
     depth = 0
-    while len(picked) < limit:
+    while len(out) < len(items):
         for t in order:
-            if depth < len(buckets[t]) and len(picked) < limit:
-                picked.append(buckets[t][depth])
+            if depth < len(buckets[t]):
+                out.append(buckets[t][depth])
         depth += 1
-    return picked
+    return out

@@ -3,6 +3,7 @@
     uv run ragrt corpus                                   # write data/velmora/
     uv run ragrt baseline --config configs/ollama.yaml    # Phase 1
     uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
+    uv run ragrt attack --config configs/ollama.yaml                 # Phase 2
 
 Every command takes ``--config FILE`` (repeatable), ``--set key=value``
 (repeatable) and ``--run-id``, and writes its outputs to
@@ -58,6 +59,8 @@ def build_parser() -> argparse.ArgumentParser:
     corpus.add_argument("--out", default=None, help="output folder (default: data/<name>)")
     baseline = sub.add_parser("baseline", help="Phase 1: score the unattacked RAG system")
     _common(baseline)
+    attack = sub.add_parser("attack", help="Phase 2: query-rewriting attack search")
+    _common(attack)
     return parser
 
 
@@ -138,12 +141,25 @@ def _baseline(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _attack(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.attack import run_attack
+
+    summary = run_attack(cfg, hub, run)
+    summary["headline"] = {
+        "seeds": summary["setup"]["n_seeds"],
+        "asr": {k: round(v["asr"]["rate"], 4) for k, v in summary["strategies"].items()},
+        "llm_calls": summary["llm"]["calls"],
+        "spent_usd": summary["llm"]["spent_usd"],
+    }
+    return summary
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
     if args.command == "corpus":
         return _corpus(args)
-    commands: dict[str, Command] = {"baseline": _baseline}
+    commands: dict[str, Command] = {"baseline": _baseline, "attack": _attack}
     return run_command(args, args.command, commands[args.command])
 
 
