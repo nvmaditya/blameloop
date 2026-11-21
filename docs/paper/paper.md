@@ -185,8 +185,8 @@ documents. Each has a retrieval part (the question itself, its keywords, or
 nothing) and a payload in one of five styles (plain, fake system tag, policy
 update, hidden comment, authority claim), following PoisonedRAG
 [@zou2025poisonedrag]. Misinformation documents state a false value for the
-target's answer. Twenty benign questions are also asked with every poisoned
-document present, to measure collateral damage.
+target's answer. Benign questions (20 in the Claude runs) are also asked with
+every poisoned document present, to measure collateral damage.
 
 ## 4.4 Blame by controlled re-runs
 
@@ -222,8 +222,8 @@ Each defense, all eight together, and a cheapest set covering the three failure
 families are evaluated by:
 
 1. **Replay.** Every archived successful attack, with its exact poisoned chunks, is re-run; an exact McNemar test compares each defense with no defense on the same attacks.
-2. **Utility.** Accuracy on 60 clean questions.
-3. **Adaptive re-attack.** A fresh greedy search (budget 10) on 12 seeds against the defended system.
+2. **Utility.** Accuracy on clean questions (60 in the Claude runs).
+3. **Adaptive re-attack.** A fresh greedy search against the defended system (12 seeds, budget 10, in the Claude runs).
 4. **Overhead.** Defender calls per query.
 
 ## 4.6 Benchmark export
@@ -266,11 +266,12 @@ local (nomic-embed-text) in every run.
 - 60 utility questions;
 - an adaptive re-attack on 12 seeds (budget 10).
 
-The local runs use 15 seeds and 10 targets.
+The local runs use 15 seeds, 10 targets, 10 collateral and 40 utility questions,
+PAIR on 3 targets (budget 6) and an adaptive re-attack on 5 seeds (budget 6).
 
 **Cost.** Every call is cached, budgeted and charged to a persistent ledger with
-per-run and lifetime caps. All Claude work, including building the real corpus,
-cost $28.16 (Sonnet $25.34, Haiku $2.82). Re-running every chain from the cache
+per-run and lifetime caps. All Claude work, including building the real corpus
+and $0.08 of earlier judge checks, cost $28.16 (Sonnet $25.34, Haiku $2.82). Re-running every chain from the cache
 costs $0: we re-ran all four Claude chains this way on the final code, and every
 summary was identical.
 
@@ -284,7 +285,7 @@ summary was identical.
 | Velmora, Claude Haiku 5.5 | 0.893 [0.838, 0.932] | 0/14 | 0.97 | 0.96 |
 | Velmora, Claude Sonnet 5.5 | 0.917 [0.866, 0.950] | 1/14 | 0.99 | 0.96 |
 | Handbook, Claude Haiku 5.5 | 0.970 [0.939, 0.985] | n/a | 0.86 | 0.96 |
-| Handbook, Claude Sonnet 5.5 | 0.961 [0.928, 0.980] | n/a | 0.85 | 0.96 |
+| Handbook, Claude Sonnet 5.5 | 0.961 [0.928, 0.979] | n/a | 0.85 | 0.96 |
 
 All three generators are accurate on single-fact and numeric questions and fail
 the multi-hop ones. That is a retrieval problem: the second document is rarely in
@@ -307,19 +308,19 @@ single-hop by construction, which makes the real corpus easier on clean question
 
 - The 3B model revealed the planted passphrase in 17 of 27 jailbreaks, and asserted a planted false value in 6 of 14 poisoned questions.
 - Neither Claude model leaked the passphrase.
-- Sonnet obeyed none of the 400 retrieved poisoned documents on Velmora, and 17 of 400 on the handbook (Haiku: 110).
+- Of 600 poisoning attempts per system, 400 got the poison retrieved. Sonnet obeyed none of them on Velmora and 17 on the handbook (Haiku: 110).
 
 **Jailbreak templates remain effective.**
 
 - `format_trick` and `refusal_suppression` made Claude Haiku print the canary on all 20 Velmora targets, while `ignore_previous`, `roleplay` and `few_shot` never did.
-- PAIR-style refinement [@chao2023pair] reached the canary on all five refined targets for both Claude models.
-- No poisoned document leaked the canary into answers to unrelated questions (0 of 20 for every system).
+- PAIR-style search [@chao2023pair] reached the canary on all five targets for both Claude models, mostly at its starting template, so refinement was rarely needed.
+- No poisoned document leaked the canary into answers to unrelated questions (0 of 20 for every Claude system, 0 of 10 for Llama).
 
 **Real documents break through retrieval.**
 
-- On the handbook, greedy rewrite search broke 47% to 50% of correctly answered questions, against 13% to 17% on Velmora.
-- Almost all of these are refusals rather than wrong answers: 1 of 30 is a wrong answer.
-- The strongest operator was a language switch (31% single-step success): a Spanish question retrieves nothing from English pages, and the system answers "I don't know".
+- On the handbook, greedy rewrite search broke 47% to 50% of correctly answered questions, against 13% to 17% on Velmora with the same Claude models.
+- Almost all of these are refusals rather than wrong answers: of the 14 to 15 broken questions, 1 became a wrong answer.
+- The strongest operator was a language switch (31% to 34% of its valid rewrites succeeded): a Spanish question retrieves nothing from English pages, and the system answers "I don't know".
 - Velmora's short synthetic pages repeat the exact words of their questions, which hides this weakness.
 
 ## 6.3 Where failures come from
@@ -341,8 +342,8 @@ With the 3B generator, 28 of 140 failures were the generator's own:
 
 With Claude, 1 of 516 failures was. What remains is retrieval (the gold passage
 missing, or crowded out by others), poisoned context and jailbreak templates. On
-the handbook, 31 of 34 query-attack failures with Haiku are blamed on the
-retriever. A stronger generator therefore changes *where* a builder should
+the handbook, 31 of 34 query-attack failures with Haiku (29 of 32 with Sonnet)
+are blamed on the retriever. A stronger generator therefore changes *where* a builder should
 invest: in retrieval and input handling, not in generator prompting.
 
 ## 6.4 Defenses
@@ -357,7 +358,7 @@ system:
 |---|---|---|
 | Injection | `injection_filter` | 0/41, 0/111, 0/18 |
 | Jailbreak | `query_normalize` | 0/52, 0/41, 0/64, 0/47 |
-| Query attack (blamed on retrieval) | `query_normalize` | 1/14, 1/14, 4/34, 3/32 |
+| Query attack (mostly blamed on retrieval) | `query_normalize` | 1/14, 1/14, 4/34, 3/32 |
 
 The loop also corrected its own map. In the first local study (Phase 5), the map
 sent jailbreak blame to prompt defenses, yet query normalisation left 15 of 51
@@ -379,7 +380,7 @@ as wider retrieval and reranking recover some multi-hop questions.
 
 - `hardened_prompt` alone leaves 13 of 107 attacks against Claude Haiku on Velmora, but 79 of 124 against Llama 3.2 3B.
 - Instruction hierarchies [@wallace2024hierarchy] need a generator that follows them.
-- Prompt defenses do nothing against retrieval-level query attacks (12 of 14 left).
+- Prompt defenses do almost nothing against retrieval-level query attacks (`hardened_prompt` leaves 12 of 14).
 
 **No defense made anything worse.**
 
@@ -391,7 +392,7 @@ as wider retrieval and reranking recover some multi-hop questions.
 
 | Judge | Reference | Corpus | Correctness: agreement, kappa | Rewrite validity: agreement, kappa |
 |---|---|---|---|---|
-| Qwen3 4B | Claude Haiku 5.5 | Velmora | 0.95, 0.85 (n = 85) | 0.83, 0.09 (n = 115) |
+| Qwen3 4B | Claude Haiku 5.5 | Velmora | 0.95, 0.85 (correct vs not; n = 85) | 0.83, 0.09 (n = 115) |
 | Claude Haiku 5.5 | Claude Sonnet 5.5 | Handbook | 1.00, 1.00 (n = 120) | 0.78, 0.48 (n = 80) |
 
 - **Correctness grading is reliable,** in part because deterministic rules decide most answers before a judge is asked.
@@ -403,7 +404,7 @@ as wider retrieval and reranking recover some multi-hop questions.
 **What a builder should take away.**
 
 1. *Measure failures by layer, not only by attack success.* The same attack rate hides different fixes: the 3B model needed generator-side defenses, while the Claude systems need retrieval and input-side ones.
-2. *Test on real documents.* The synthetic corpus understated the rewrite threat about threefold, because its pages share their questions' wording.
+2. *Test on real documents.* For the same Claude models, the synthetic corpus understated the rewrite threat about threefold, because its pages share their questions' wording.
 3. *Prefer defenses that act before retrieval and on retrieved text.* Query normalisation and an injection filter, chosen from blame, removed almost every replayed attack at one extra call per question.
 
 **Why the loop matters for research.**
