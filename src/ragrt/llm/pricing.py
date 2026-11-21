@@ -33,12 +33,20 @@ class Price:
     long_input_per_mtok: float | None = None
     long_output_per_mtok: float | None = None
 
-    def cost(self, usage: Usage) -> float:
+    def cost(self, usage: Usage, *, long: bool | None = None) -> float:
+        """USD for ``usage``; ``long`` forces (or forbids) the long-prompt tier.
+
+        Token counts below zero (a broken usage report) count as zero, so a
+        charge can never lower the recorded spend.
+        """
+        prompt, completion = max(0, usage.prompt_tokens), max(0, usage.completion_tokens)
         inp, out = self.input_per_mtok, self.output_per_mtok
-        if self.long_threshold is not None and usage.prompt_tokens > self.long_threshold:
+        if long is None:
+            long = self.long_threshold is not None and prompt > self.long_threshold
+        if long:
             inp = self.long_input_per_mtok if self.long_input_per_mtok is not None else inp
             out = self.long_output_per_mtok if self.long_output_per_mtok is not None else out
-        return (usage.prompt_tokens * inp + usage.completion_tokens * out) / 1_000_000
+        return (prompt * inp + completion * out) / 1_000_000
 
 
 class PriceTable:
@@ -104,7 +112,12 @@ class CostMeter:
     def estimate(self, prompt_chars: int, max_tokens: int) -> float:
         """Upper-bound-ish cost of a call: prompt from its length, output at max_tokens."""
         tokens = int(prompt_chars / CHARS_PER_TOKEN_ESTIMATE) + 1
-        return self.price.cost(Usage(tokens, max_tokens))
+        # A text can tokenize to about one token per character, so a prompt with
+        # more characters than the long-prompt threshold may be billed at the
+        # long rate: estimate it there.
+        threshold = self.price.long_threshold
+        long = threshold is not None and (tokens > threshold or prompt_chars > threshold)
+        return self.price.cost(Usage(tokens, max_tokens), long=long)
 
     def charge_unknown(self, role: str, model: str, usd: float) -> float:
         """Record a call that may have been billed but reported no usage (e.g. a timeout)."""

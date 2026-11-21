@@ -352,3 +352,112 @@ def test_paid_embeddings_respect_the_dollar_cap(make_config: MakeConfig) -> None
     with pytest.raises(BudgetExceededError):
         client.embed(["a fairly long text " * 10])
     assert provider.embed_batches == []
+
+
+# ------------------------------------------- regressions (Grok review 994b133)
+@pytest.mark.parametrize(
+    ("status", "cls", "billed"),
+    [
+        (429, anthropic.RateLimitError, False),
+        (409, anthropic.ConflictError, False),
+        (529, anthropic.InternalServerError, True),
+        (500, anthropic.InternalServerError, True),
+    ],
+)
+def test_exhausted_retries_charge_only_what_may_have_run(
+    make_config: MakeConfig,
+    key: None,
+    status: int,
+    cls: type[anthropic.APIStatusError],
+    billed: bool,
+) -> None:
+    fake = FakeClient(*[_status_error(cls, status) for _ in range(3)])
+    cfg = make_config(*PAID_JUDGE)
+
+    def factory(name: str, c: ProviderConfig) -> Any:
+        if c.kind == "anthropic":
+            return AnthropicProvider(name, c, allow_paid=True, client=fake, sleep=lambda s: None)
+        from ragrt.llm.providers.mock import MockProvider
+
+        return MockProvider(name, c)
+
+    with LLMHub(cfg, provider_factory=factory, run_id="test-run") as hub:
+        with pytest.raises(ProviderUnavailableError) as info:
+            hub.client("judge").complete("x", max_tokens=400)
+        assert info.value.maybe_billed is billed
+        assert hub.budget.pending_usd == 0
+        assert (hub.budget.spent_usd > 0) is billed
+        assert (hub.ledger().total_usd() > 0) is billed
+
+
+# ------------------------------------------- regressions (Grok cost review)
+def _hub_with(make_config: MakeConfig, fake: FakeClient) -> LLMHub:
+    cfg = make_config(*PAID_JUDGE)
+
+    def factory(name: str, c: ProviderConfig) -> Any:
+        if c.kind == "anthropic":
+            return AnthropicProvider(name, c, allow_paid=True, client=fake, sleep=lambda s: None)
+        from ragrt.llm.providers.mock import MockProvider
+
+        return MockProvider(name, c)
+
+    return LLMHub(cfg, provider_factory=factory, run_id="test-run")
+
+
+def _connection_error(cause: BaseException) -> anthropic.APIConnectionError:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    exc = anthropic.APIConnectionError(request=request)
+    exc.__cause__ = cause
+    return exc
+
+
+@pytest.mark.parametrize(
+    ("cause", "billed"),
+    [(httpx2.ConnectError("refused"), False), (httpx2.ReadError("reset"), True)],
+)
+def test_connection_errors_are_charged_only_if_the_request_left(
+    make_config: MakeConfig, key: None, cause: BaseException, billed: bool
+) -> None:
+    with _hub_with(make_config, FakeClient(_connection_error(cause))) as hub:
+        with pytest.raises(ProviderUnavailableError) as info:
+            hub.client("judge").complete("x", max_tokens=400)
+        assert info.value.maybe_billed is billed
+        assert (hub.ledger().total_usd() > 0) is billed and hub.budget.pending_usd == 0
+
+
+def test_a_malformed_success_body_is_still_charged(make_config: MakeConfig, key: None) -> None:
+    bad = SimpleNamespace(
+        content=[SimpleNamespace(type="text", text="ok")],
+        usage=SimpleNamespace(input_tokens="lots", output_tokens=100),
+        stop_reason="end_turn",
+        model=HAIKU,
+    )
+    with _hub_with(make_config, FakeClient(bad)) as hub:
+        with pytest.raises(ProviderResponseError):
+            hub.client("judge").complete("x", max_tokens=400)
+        assert hub.ledger().total_usd() > 0 and hub.budget.pending_usd == 0
+
+
+def test_cache_writes_are_never_under_counted(key: None) -> None:
+    message = _message(inp=1000, out=0)
+    message.usage.cache_creation_input_tokens = 500
+    message.usage.cache_read_input_tokens = 300
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=FakeClient(message))
+    assert provider.complete(_req()).usage.prompt_tokens == 1000 + 2 * 500 + 300
+
+
+def test_long_prompt_tier_is_estimated_from_characters() -> None:
+    price = Price(0.10, 0.50, long_threshold=100_000, long_input_per_mtok=0.50,
+                  long_output_per_mtok=2.50)  # fmt: skip
+    from ragrt.llm.pricing import CostMeter
+
+    meter = CostMeter(price, None, provider="p", run_id="r")
+    near = meter.estimate(199_998, 400)
+    assert near == pytest.approx(price.cost(Usage(100_000, 400), long=True))
+    assert near > 4 * price.cost(Usage(100_000, 400), long=False)  # the long rate
+    assert meter.estimate(1_000, 400) == pytest.approx(price.cost(Usage(501, 400)))
+
+
+def test_negative_usage_never_lowers_spend() -> None:
+    price = Price(0.10, 0.50)
+    assert price.cost(Usage(-10_000_000, -5)) == 0.0

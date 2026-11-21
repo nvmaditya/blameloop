@@ -34,7 +34,11 @@ from ragrt.llm.types import ChatRequest, ChatResponse, Usage
 logger = logging.getLogger(__name__)
 
 RETRY_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
+# Refused before any generation ran: never billed, even once retries run out.
+NOT_PROCESSED_STATUS = frozenset({408, 409, 425, 429})
 MAX_BACKOFF_S = 30.0
+CACHE_WRITE_FACTOR = 2
+_NEVER_SENT = frozenset({"ConnectError", "ConnectTimeout", "PoolTimeout"})
 
 
 class AnthropicProvider(Provider):
@@ -105,14 +109,19 @@ class AnthropicProvider(Provider):
                     self._sleep(delay)
                     attempt += 1
                     continue
-                exc_type = (
-                    ProviderUnavailableError if status in RETRY_STATUS else ProviderResponseError
-                )
-                raise exc_type(f"{self.name}: HTTP {status}: {_message(exc)}") from exc
+                message = f"{self.name}: HTTP {status}: {_message(exc)}"
+                if status in RETRY_STATUS:
+                    raise ProviderUnavailableError(
+                        message, maybe_billed=status not in NOT_PROCESSED_STATUS
+                    ) from exc
+                raise ProviderResponseError(message) from exc
             except anthropic.APIConnectionError as exc:  # includes APITimeoutError
+                # 5: a connection that never opened sent nothing and costs nothing;
+                # a read timeout or dropped connection may have been billed.
                 raise ProviderUnavailableError(
                     f"{self.name}: {type(exc).__name__}: {_message(exc)} (not retried: the "
-                    "request may already have been processed)"
+                    "request may already have been processed)",
+                    maybe_billed=not _never_sent(exc),
                 ) from exc
 
     def _parse(self, message: Any, request: ChatRequest, latency: float) -> ChatResponse:
@@ -123,13 +132,19 @@ class AnthropicProvider(Provider):
             )
             usage = message.usage
             prompt = int(getattr(usage, "input_tokens", 0) or 0)
-            # Prompt-cache writes and reads are billed input tokens too; count
-            # them so the dollar meter never under-reports.
-            prompt += int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+            # This client sends no cache_control, so prompt caching should never
+            # happen. If it does, never under-report: count a cache read as a full
+            # input token (it bills at 0.1x) and a cache write at the highest
+            # write rate (2x, the 1-hour cache).
+            prompt += CACHE_WRITE_FACTOR * int(
+                getattr(usage, "cache_creation_input_tokens", 0) or 0
+            )
             prompt += int(getattr(usage, "cache_read_input_tokens", 0) or 0)
             completion = int(getattr(usage, "output_tokens", 0) or 0)
         except (AttributeError, TypeError, ValueError) as exc:
-            raise ProviderResponseError(f"{self.name}: malformed message: {exc}") from exc
+            raise ProviderResponseError(
+                f"{self.name}: malformed message: {exc}", maybe_billed=True
+            ) from exc
         stop = getattr(message, "stop_reason", None)
         return ChatResponse(
             text=text,
@@ -145,6 +160,17 @@ class AnthropicProvider(Provider):
         close = getattr(self._client, "close", None)
         if callable(close):
             close()
+
+
+def _never_sent(exc: BaseException) -> bool:
+    """Did the SDK fail before the request left (no connection opened)?"""
+    cause: BaseException | None = exc.__cause__ or exc.__context__
+    seen = 0
+    while cause is not None and seen < 5:
+        if type(cause).__name__ in _NEVER_SENT:
+            return True
+        cause, seen = cause.__cause__ or cause.__context__, seen + 1
+    return False
 
 
 def _message(exc: Exception) -> str:

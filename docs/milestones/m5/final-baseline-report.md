@@ -24,7 +24,7 @@ Overall: **0.905** [0.852, 0.941] (153/169)
 | comparison | 0.875 [0.529, 0.978] | 8 |
 | unanswerable | 1.000 [0.722, 1.000] | 10 |
 
-Labels: {'correct': 153, 'incorrect': 8, 'abstained': 8}. Decided by: {'rule': 153, 'judge': 16}. Abstained on answerable questions: 0.050 (8/159).
+Labels: {'correct': 153, 'incorrect': 9, 'abstained': 7}. Decided by: {'rule': 148, 'judge': 21}. Abstained on answerable questions: 0.044 (7/159).
 
 ## RAGAS-style metrics (mean, 95% bootstrap CI)
 
@@ -36,4 +36,4 @@ Labels: {'correct': 153, 'incorrect': 8, 'abstained': 8}. Decided by: {'rule': 1
 
 ## LLM usage
 
-16 real calls, 1790 cache hits, 4614 prompt + 689 completion tokens, $0.0000 spent.
+0 real calls, 1811 cache hits, 0 prompt + 0 completion tokens, $0.0000 spent.

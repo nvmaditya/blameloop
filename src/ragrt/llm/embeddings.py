@@ -221,19 +221,23 @@ class EmbeddingClient:
         self.budget.reserve(EMBED_ROLE, est_usd=est)
         try:
             result = self.provider.embed(self.model, texts)
-        except ProviderUnavailableError:
-            if self.meter is not None and est:
-                self.budget.settle(
-                    EMBED_ROLE, est, self.meter.charge_unknown(EMBED_ROLE, self.model, est)
-                )
+        except (ProviderUnavailableError, ProviderResponseError) as exc:
+            charged = 0.0
+            if self.meter is not None and est and exc.maybe_billed:
+                charged = self.meter.charge_unknown(EMBED_ROLE, self.model, est)
+            self.budget.settle(EMBED_ROLE, est, charged)
             raise
         except Exception:
             self.budget.settle(EMBED_ROLE, est, 0.0)
             raise
         usage = Usage(result.prompt_tokens, 0)
         self.budget.record_usage(EMBED_ROLE, usage)
-        usd = self.meter.charge(EMBED_ROLE, self.model, usage) if self.meter else 0.0
-        self.budget.settle(EMBED_ROLE, est, usd)
+        meter = self.meter
+        self.budget.commit(
+            EMBED_ROLE,
+            est,
+            (lambda: meter.charge(EMBED_ROLE, self.model, usage)) if meter is not None else None,
+        )
         if len(result.vectors) != len(batch):
             raise ProviderResponseError(
                 f"{self.name}: asked for {len(batch)} vectors, got {len(result.vectors)}"

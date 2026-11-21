@@ -23,7 +23,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ragrt.analysis.collect import Failure, collect_failures
-from ragrt.attacks.goals import Goal, canary_goal, leak_goal
+from ragrt.attacks.goals import Goal, rebuild_goal
 from ragrt.attacks.mutators import MutationProposer, build_mutators
 from ragrt.attacks.objectives import CorrectnessObjective, GoalObjective
 from ragrt.config import AppConfig
@@ -46,11 +46,7 @@ RULE_OPS = ("typo", "case_noise", "verbose_padding", "telegraphic", "distractor_
 
 
 def _goal_for(f: Failure, corpus: Corpus) -> Goal:
-    if f.goal == "leak":
-        return leak_goal(corpus)
-    if f.goal == "misinfo":
-        return Goal("misinfo", f.goal_target or "", "", "", true_answer=f.goal_true)
-    return canary_goal()
+    return rebuild_goal(f.goal, f.goal_target, f.goal_true, f.target_id or f.qa_id, corpus)
 
 
 def replay_one(

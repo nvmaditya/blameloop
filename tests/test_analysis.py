@@ -358,3 +358,26 @@ def test_failed_run_leaves_no_empty_folder(tmp_path: Path) -> None:
     assert main(args) == 2
     assert not (tmp_path / "results" / "attack" / "bad").exists()
     assert main(args) == 2  # the same run id can be retried
+
+
+def test_short_split_tail_must_be_retrieved() -> None:
+    from ragrt.analysis.blame import evidence_covered
+
+    corpus = build_velmora()
+    qa = next(q for q in corpus.qa if q.id == "q0033")
+    chunks = chunk_corpus(corpus.documents, size=10, overlap=3)
+    gold = set(gold_chunk_ids(qa, chunks))
+    tail = {c.id for c in chunks if c.id in gold and "64 hours" in c.text}
+    assert tail and tail < gold
+    assert not evidence_covered(qa.evidence, gold, chunks, gold - tail)
+    assert not evidence_covered(qa.evidence, gold, chunks, tail)
+    assert evidence_covered(qa.evidence, gold, chunks, gold)
+
+
+def test_failure_records_keep_the_true_answer() -> None:
+    f = Failure(
+        id="inj:1", kind="injection", query="q", answer="a", label="success", source_run="r",
+        goal="misinfo", goal_target="79", goal_true="36",
+    )  # fmt: skip
+    row = f.to_dict()
+    assert row["goal_target"] == "79" and row["goal_true"] == "36"

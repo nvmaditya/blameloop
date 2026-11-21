@@ -76,6 +76,7 @@ class Failure:
             "operator_path": list(self.operator_path),
             "goal": self.goal,
             "goal_target": self.goal_target,
+            "goal_true": self.goal_true,
             "technique": self.technique,
             "target_id": self.target_id,
             "retrieved": list(self.retrieved),

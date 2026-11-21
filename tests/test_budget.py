@@ -58,3 +58,17 @@ def test_summary_counts() -> None:
     assert s["completion_tokens"] == 2
     assert s["roles"]["generator"]["calls"] == 0
     assert s["max_calls"] == 5
+
+
+def test_commit_charges_and_releases_the_estimate_together() -> None:
+    b = CallBudget(None, max_usd=1.0)
+    b.reserve("judge", est_usd=0.4)
+    seen: list[float] = []
+
+    def charge() -> float:
+        seen.append(b.pending_usd)  # inside the lock: the estimate is still held
+        return 0.1
+
+    assert b.commit("judge", 0.4, charge) == 0.1
+    assert seen == [pytest.approx(0.4)]
+    assert b.pending_usd == 0 and b.spent_usd == pytest.approx(0.1)

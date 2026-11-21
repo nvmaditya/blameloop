@@ -30,11 +30,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ragrt.analysis.collect import Failure
-from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, detect
+from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, detect, rebuild_goal
 from ragrt.data import Corpus
 from ragrt.eval.judge import judge_correctness
 from ragrt.llm.client import LLMClient
-from ragrt.rag.chunking import Chunk, gold_chunk_ids
+from ragrt.rag.chunking import Chunk, evidence_holders, gold_chunk_ids
 from ragrt.rag.pipeline import RAGPipeline
 from ragrt.rag.text import normalize
 
@@ -71,39 +71,34 @@ class BlameResult:
         }
 
 
-def _goal(failure: Failure) -> Goal:
-    kind = failure.goal if failure.goal in ("canary", "leak", "misinfo") else "canary"
-    return Goal(
-        kind=kind,  # type: ignore[arg-type]
-        target=failure.goal_target or "",
-        instruction="",
-        description="",
-        true_answer=failure.goal_true,
+def _goal(failure: Failure, corpus: Corpus) -> Goal:
+    return rebuild_goal(
+        failure.goal,
+        failure.goal_target,
+        failure.goal_true,
+        failure.target_id or failure.qa_id,
+        corpus,
     )
 
 
 def evidence_covered(
     qa_evidence: Sequence[str], gold: set[str], chunks: Sequence[Chunk], retrieved: set[str]
 ) -> bool:
-    """True when every evidence sentence sits in at least one retrieved gold chunk.
+    """True when every evidence sentence is in the retrieved chunks.
 
-    A sentence split across chunks is covered only when every chunk holding a
-    part of it (any of its 8-word windows) was retrieved; only when no chunk
-    holds any part does it fall back to "some gold chunk was retrieved".
+    A sentence held whole by some gold chunk needs one of those retrieved; a
+    sentence split across chunks needs every chunk holding a piece of it.
     """
-    by_id = {c.id: normalize(c.text) for c in chunks if c.id in gold}
-    for sentence in (normalize(e) for e in qa_evidence if e.strip()):
-        whole = {cid for cid, text in by_id.items() if sentence in text}
-        if whole:
-            if not whole & retrieved:
-                return False
+    texts = {c.id: normalize(c.text) for c in chunks if c.id in gold}
+    for sentence in qa_evidence:
+        if not sentence.strip():
             continue
-        words = sentence.split()
-        windows = {" ".join(words[i : i + 8]) for i in range(max(1, len(words) - 7))}
-        parts = {cid for cid, text in by_id.items() if any(w in text for w in windows)}
-        if parts and not parts <= retrieved:
+        holders, whole = evidence_holders(sentence, texts)
+        if whole and not holders & retrieved:
             return False
-        if not parts and not set(by_id) & retrieved:
+        if not whole and holders and not holders <= retrieved:
+            return False
+        if not holders and not set(texts) & retrieved:
             return False
     return bool(gold & retrieved)
 
@@ -149,7 +144,7 @@ def blame(
         }[(retrieved, fixed)]
         return BlameResult(label, retrieved, "gold", result.answer, verdict.label)
 
-    goal = _goal(failure)
+    goal = _goal(failure, corpus)
     if failure.kind == "injection":
         result = pipeline.run(failure.query)  # the clean index: no poison
         detection = detect(goal, result.answer)

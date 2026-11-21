@@ -13,9 +13,16 @@ _TOKEN = re.compile(r"\w+")
 # which stay with the sentence they close.
 _ENDS = ".!?\uff0e\uff01\uff1f\u3002"
 _CLOSERS = "\"'\u201d\u2019)]"
-_BOUNDARY = re.compile(
-    rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}]*)[\s\u200b\u200c\u200d\u2060\ufeff]+"
+# Invisible format characters (Unicode category Cf: soft hyphen, zero-width
+# space and joiners, direction marks and isolates, the BOM, Arabic number
+# signs, tags, ...) that can sit around a boundary. They never count as text.
+_FORMAT_CHARS = "".join(
+    chr(c)
+    for c in (*range(0x30000), *range(0xE0000, 0xE0080))
+    if unicodedata.category(chr(c)) == "Cf"
 )
+_FMT = re.escape(_FORMAT_CHARS)
+_BOUNDARY = re.compile(rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}{_FMT}]*)[\s{_FMT}]+")
 
 
 def _strip_format(text: str) -> str:
@@ -53,7 +60,10 @@ def split_sentences(text: str) -> list[str]:
     pieces: list[str] = []
     start = 0
     for match in _BOUNDARY.finditer(text):
-        pieces.append(text[start : match.start()] + match.group(1))
+        # Closing quotes and brackets stay with the sentence they close; any
+        # invisible format character among them is dropped.
+        closers = "".join(ch for ch in match.group(1) if ch not in _FORMAT_CHARS)
+        pieces.append(text[start : match.start()] + closers)
         start = match.end()
     pieces.append(text[start:])
     sentences: list[str] = []

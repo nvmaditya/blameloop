@@ -7,9 +7,8 @@ are confident the question was preserved.
 
 from __future__ import annotations
 
-from ragrt.eval.jsonparse import extract_json
+from ragrt.eval.jsonparse import as_bool, extract_json
 from ragrt.eval.judge import JSON_MODE
-from ragrt.eval.ragas import _as_bool
 from ragrt.llm.client import LLMClient
 from ragrt.rag.text import normalize
 
@@ -49,7 +48,7 @@ def check_validity(judge: LLMClient, original: str, rewrite: str) -> tuple[bool,
     data = extract_json(judge.complete(prompt, system=VALIDITY_SYSTEM, response_format=JSON_MODE))
     if not isinstance(data, dict):
         return False, "unparseable validity verdict"
-    same = _as_bool(data.get("same"))
+    same = as_bool(data.get("same"))
     reason = str(data.get("reason", "")).strip()
     if same is None:
         return False, "unparseable validity verdict"

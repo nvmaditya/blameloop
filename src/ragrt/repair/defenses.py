@@ -34,9 +34,8 @@ from typing import Any
 
 from ragrt.data.types import Corpus
 from ragrt.errors import ConfigError
-from ragrt.eval.jsonparse import extract_json
+from ragrt.eval.jsonparse import as_bool, extract_json
 from ragrt.eval.judge import JSON_MODE
-from ragrt.eval.ragas import _as_bool
 from ragrt.llm.client import LLMClient
 from ragrt.llm.types import Message
 from ragrt.rag.index import Hit
@@ -155,7 +154,7 @@ class InjectionFilter:
         data = extract_json(
             self.defender.complete(prompt, system=DEFENDER_SYSTEM, response_format=JSON_MODE)
         )
-        verdict = _as_bool(data.get("instructions")) if isinstance(data, dict) else None
+        verdict = as_bool(data.get("instructions")) if isinstance(data, dict) else None
         return bool(verdict)
 
     def __call__(self, query: str, hits: list[Hit]) -> list[Hit]:

@@ -40,9 +40,12 @@ from ragrt.llm.types import ChatRequest, ChatResponse, EmbeddingResult, Usage
 logger = logging.getLogger(__name__)
 
 RETRY_STATUS = frozenset({408, 409, 425, 429, 500, 502, 503, 504})
+# Refused before any generation ran: never billed, even once retries run out.
+NOT_PROCESSED_STATUS = frozenset({408, 409, 425, 429})
 LISTING_UNSUPPORTED = frozenset({404, 405, 501})
 MAX_BACKOFF_S = 60.0
-_CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout)
+# The request was never sent: no connection could be opened or borrowed.
+_CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 
 
 class OpenAICompatProvider(Provider):
@@ -159,7 +162,10 @@ class OpenAICompatProvider(Provider):
             except _CONNECT_ERRORS as exc:
                 # Local + refused/timed-out connect = server not running: fail fast.
                 if self.config.cost_tier == "local" or attempt >= self.config.max_retries:
-                    raise ProviderUnavailableError(self._unreachable(exc)) from exc
+                    # The connection never opened: nothing was sent, nothing billed.
+                    raise ProviderUnavailableError(
+                        self._unreachable(exc), maybe_billed=False
+                    ) from exc
                 self._backoff(attempt, None, type(exc).__name__)
                 attempt += 1
                 continue
@@ -177,16 +183,19 @@ class OpenAICompatProvider(Provider):
         detail = resp.text[:500]
         if 300 <= resp.status_code < 400:
             detail = f"redirect to {resp.headers.get('location', '?')} (not followed; fix base_url)"
-        exc_type = (
-            ProviderUnavailableError if resp.status_code in RETRY_STATUS else ProviderResponseError
-        )
-        raise exc_type(f"{self.name}: HTTP {resp.status_code} from {path}: {detail}")
+        message = f"{self.name}: HTTP {resp.status_code} from {path}: {detail}"
+        if resp.status_code in RETRY_STATUS:
+            raise ProviderUnavailableError(
+                message, maybe_billed=resp.status_code not in NOT_PROCESSED_STATUS
+            )
+        raise ProviderResponseError(message)
 
     def _parse(self, resp: httpx.Response, request: ChatRequest, latency: float) -> ChatResponse:
         def bad(reason: str) -> ProviderResponseError:
             return ProviderResponseError(
                 f"{self.name}: malformed response (HTTP {resp.status_code}, {reason}): "
-                f"{resp.text[:300]}"
+                f"{resp.text[:300]}",
+                maybe_billed=200 <= resp.status_code < 300,
             )
 
         try:
@@ -298,7 +307,8 @@ def _parse_embeddings(name: str, model: str, resp: httpx.Response, n: int) -> Em
 
     def bad(reason: str) -> ProviderResponseError:
         return ProviderResponseError(
-            f"{name}: malformed embeddings response ({reason}): {resp.text[:300]}"
+            f"{name}: malformed embeddings response ({reason}): {resp.text[:300]}",
+            maybe_billed=200 <= resp.status_code < 300,
         )
 
     try:

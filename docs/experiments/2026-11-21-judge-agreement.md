@@ -86,6 +86,12 @@ that did not change were served from the cache.
 Git `df674b9`, clean. Run ids `claude-base`, `claude-atk`, `claude-inj`, `claude-ana` and
 `claude-rep`. Reports are in [judge-agreement/](judge-agreement/).
 
+These runs predate the last review round (`b7ce198`), which made the correctness rules
+stricter. On the local chain that round left every number in the left column below
+unchanged (accuracy, ASR, failure count, replay ASR); it sends a few more answers to the
+judge (5 of 169 in the baseline). Re-running the Claude chain on the final code would cost
+about $0.01 and has not been done.
+
 | Phase | Measure | Local judge (`final-*`) | Claude judge (`claude-*`) |
 |---|---|---|---|
 | 1 | Accuracy | 153/169 = 0.905 [0.852, 0.941] | **153/169 = 0.905**, identical |

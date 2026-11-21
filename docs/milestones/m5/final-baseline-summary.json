@@ -180,19 +180,19 @@
     },
     "labels": {
       "correct": 153,
-      "incorrect": 8,
-      "abstained": 8
+      "incorrect": 9,
+      "abstained": 7
     },
     "methods": {
-      "rule": 153,
-      "judge": 16
+      "rule": 148,
+      "judge": 21
     },
     "abstained_on_answerable": {
-      "k": 8,
+      "k": 7,
       "n": 159,
-      "rate": 0.050314465408805034,
-      "lo": 0.02571236769787808,
-      "hi": 0.09613364707967265
+      "rate": 0.0440251572327044,
+      "lo": 0.021486646808347526,
+      "hi": 0.08807749405000809
     }
   },
   "ragas": {
@@ -228,10 +228,10 @@
     "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M"
   },
   "llm": {
-    "calls": 16,
-    "cache_hits": 1790,
-    "prompt_tokens": 4614,
-    "completion_tokens": 689,
+    "calls": 0,
+    "cache_hits": 1811,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -254,17 +254,17 @@
         "usd": 0.0
       },
       "judge": {
-        "calls": 16,
-        "cache_hits": 455,
-        "prompt_tokens": 4614,
-        "completion_tokens": 689,
+        "calls": 0,
+        "cache_hits": 476,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "usd": 0.0
       }
     },
     "cache": {
-      "hits": 624,
-      "misses": 16,
-      "writes": 16
+      "hits": 645,
+      "misses": 0,
+      "writes": 0
     }
   }
 }

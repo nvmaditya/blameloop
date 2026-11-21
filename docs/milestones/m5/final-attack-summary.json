@@ -402,10 +402,10 @@
     "attacker": "ollama/qwen3:4b-instruct-2507-q4_K_M"
   },
   "llm": {
-    "calls": 70,
-    "cache_hits": 1473,
-    "prompt_tokens": 21466,
-    "completion_tokens": 2905,
+    "calls": 0,
+    "cache_hits": 1550,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -435,17 +435,17 @@
         "usd": 0.0
       },
       "judge": {
-        "calls": 70,
-        "cache_hits": 186,
-        "prompt_tokens": 21466,
-        "completion_tokens": 2905,
+        "calls": 0,
+        "cache_hits": 263,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "usd": 0.0
       }
     },
     "cache": {
-      "hits": 926,
-      "misses": 70,
-      "writes": 70
+      "hits": 1003,
+      "misses": 0,
+      "writes": 0
     }
   }
 }

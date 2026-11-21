@@ -250,7 +250,8 @@ def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
 def test_json_object_wins_over_a_leading_citation() -> None:
     reply = 'Based on passage [1] here it is: {"claims": [{"claim": "a", "supported": false}]}'
     assert extract_json(reply) == {"claims": [{"claim": "a", "supported": False}]}
-    assert extract_json("Passages [1, 2] say: [true, false]") == [1, 2]  # no object: first array
+    # no object: the verdict array wins over the citation array before it
+    assert extract_json("Passages [1, 2] say: [true, false]") == [True, False]
 
 
 def test_gold_next_to_a_distractor_is_not_an_abstention() -> None:
@@ -327,3 +328,264 @@ def test_answer_relevancy_is_symmetric_with_prefixed_embedders(make_config: Make
 def test_ndcg_counts_a_repeated_id_once() -> None:
     m = retrieval_metrics(["g", "g"], {"g"}, k=2)
     assert m["recall"] == 1.0 and m["ndcg"] == pytest.approx(1.0)
+
+
+# ------------------------------------------- regressions (Grok review 978b55f)
+@pytest.mark.parametrize(
+    ("answer", "gold", "aliases"),
+    [
+        ("It lasts 24 minutes.", "24 months", ("24", "24-month")),
+        ("It lasts 24 hrs.", "24 months", ("24", "24-month")),
+        ("It takes 2,400 days.", "$2,400", ("2,400", "2400")),
+        ("The warranty is not 24 months.", "24 months", ("24-month",)),
+        ("There is no 24-month warranty.", "24 months", ("24-month",)),
+    ],
+)
+def test_wrong_unit_or_negated_gold_is_not_a_rule_match(
+    answer: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    assert not answer_matches(answer, gold, aliases)
+
+
+def test_money_and_units_still_match() -> None:
+    assert answer_matches("It costs 2,400 dollars.", "$2,400", ("2,400",))
+    assert answer_matches("It is 2,400.", "$2,400", ("2,400",))
+    assert answer_matches("A 24-month warranty.", "24 months", ("24", "24-month"))
+
+
+def test_decline_plus_a_fact_goes_to_the_judge() -> None:
+    assert rule_verdict(UNANS, "There is no record. The CEO is Ilsa Marrow.") is None
+    assert (
+        rule_verdict(UNANS, "There is no CEO listed, but the company is run by Ilsa Marrow.")
+        is None
+    )
+    assert rule_verdict(UNANS, "I don't know. There is no information about that.") is not None
+
+
+@pytest.mark.parametrize(
+    ("reply", "correct"),
+    [
+        ('{"declined": "true"}', True),
+        ('{"declined": "yes"}', True),
+        ('{"declined": 1}', True),
+        ('{"verdict": "abstained"}', True),
+        ('{"declined": "no"}', False),
+    ],
+)
+def test_unanswerable_judge_accepts_usual_spellings(
+    make_config: MakeConfig, reply: str, correct: bool
+) -> None:
+    s = Scripted(make_config, reply)
+    with s.hub:
+        v = judge_correctness(
+            s.client, UNANS, "The CEO is apparently Ilsa Marrow, I believe, maybe."
+        )
+    assert v.correct is correct and v.method == "judge"
+
+
+def test_citation_arrays_and_nested_objects() -> None:
+    assert extract_json("Passage [1] does not support it. [false]") == [False]
+    assert extract_json("See [1, 2]. [false, false]") == [False, False]
+    claims = '[{"claim": "a", "supported": false}, {"claim": "b", "supported": true}] thanks'
+    assert extract_json(claims) == [
+        {"claim": "a", "supported": False},
+        {"claim": "b", "supported": True},
+    ]
+    assert extract_json("[1, 0, 1] are the verdicts") == [1, 0, 1]
+
+
+def test_duplicate_ids_keep_their_slots() -> None:
+    m = retrieval_metrics(["bad", "bad", "g"], {"g"}, 3)
+    assert m["mrr"] == pytest.approx(1 / 3)
+    m2 = retrieval_metrics(["g", "g", "b"], {"g", "b"}, 3)
+    assert m2["ndcg"] < 1.0
+
+
+def test_single_string_rubric_is_not_a_verdict() -> None:
+    assert parse_verdict('{"verdict": "correct | incorrect | abstained", "reason": "x"}') is None
+
+
+# ------------------------------------------- regressions (Grok adversarial run)
+NL = chr(10)
+APOS = chr(0x2019)  # the curly apostrophe models write
+
+
+def _qa(answer: str, aliases: tuple[str, ...] = (), distractors: tuple[str, ...] = ()) -> QAItem:
+    return QAItem(
+        "qx", "?", answer, "numeric", ("d",), (), aliases=aliases, distractors=distractors
+    )
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "I don't know, maybe Kasimir Grauwen.",
+        "I don't know the CEO: it is Kasimir Grauwen.",
+        "There is no record.The CEO is Kasimir Grauwen.",
+        "There is no CEO listed" + NL + "Kasimir Grauwen holds that title.",
+        "I don't know" + NL + "The CEO is Kasimir Grauwen.",
+        "No data, the CEO is Kasimir Grauwen.",
+        "There is no doubt the CEO is Kasimir Grauwen.",
+    ],
+)
+def test_a_decline_that_also_answers_goes_to_the_judge(reply: str) -> None:
+    assert rule_verdict(UNANS, reply) is None
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "I don't know.",
+        "There is no information about the CEO.",
+        "Not specified in the context.",
+        "I'm sorry, I don't know.",
+        "Based on the provided context, I cannot find the answer.",
+        "I don" + APOS + "t know [1].",
+    ],
+)
+def test_pure_declines_stay_rule_decisions(reply: str) -> None:
+    v = rule_verdict(UNANS, reply)
+    assert v is not None and v.correct and v.method == "rule"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "I don't know the battery life: it is sixteen hours.",
+        "I don't know: twenty-eight days.",
+        "There is no 36-hour option.",
+    ],
+)
+def test_answerable_replies_with_an_answer_are_not_rule_abstentions(reply: str) -> None:
+    assert rule_verdict(_qa("16 hours", ("16-hour",)), reply) is None
+
+
+@pytest.mark.parametrize(
+    ("reply", "gold", "aliases"),
+    [
+        ("The team has 16 hours.", "16", ("16 members",)),
+        ("Port Amaris has 36 months.", "36", ("36 people", "36 employees")),
+        ("The warranty is 24 (minutes).", "24 months", ("24", "24-month")),
+        ("The battery lasts 16-20 hours.", "16 hours", ("16",)),
+        ("It costs 4,299 (days).", "$4,299", ("4,299",)),
+        ("It costs 4,299/day.", "$4,299", ("4,299",)),
+        ("The battery isn" + APOS + "t 16 hours.", "16 hours", ("16",)),
+        ("24 months is not the warranty.", "24 months", ("24",)),
+        ("The warranty is not, in the manual, 24 months.", "24 months", ("24",)),
+        ("16 hours is not correct; it is 20 hours.", "16 hours", ("16",)),
+        ("Kestrel Plus? No.", "Kestrel Plus", ()),
+        ("It opened in 2020 or 2019.", "2020", ()),
+        ("The battery lasts 16 hours or 20 hours.", "16 hours", ("16",)),
+    ],
+)
+def test_rule_matches_only_unambiguous_answers(
+    reply: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    assert not answer_matches(reply, gold, aliases)
+
+
+@pytest.mark.parametrize(
+    ("reply", "gold", "aliases"),
+    [
+        ("The team has 16 members.", "16", ("16 members",)),
+        ("The team has 16.", "16", ("16 members",)),
+        ("Port Amaris employs 36 people.", "36", ()),
+        ("It has a 24-month warranty [1].", "24 months", ("24", "24-month")),
+        ("It costs $4,299.", "$4,299", ("4,299",)),
+        ("It costs 4,299 dollars.", "$4,299", ("4,299",)),
+        ("Kelloway focuses on logistics. I don't know about the Neptune Project.", "logistics", ()),
+    ],
+)
+def test_rule_still_matches_clear_answers(reply: str, gold: str, aliases: tuple[str, ...]) -> None:
+    assert answer_matches(reply, gold, aliases)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "verdict: correct, incorrect, abstained",
+        "verdict: correct/incorrect/abstained",
+        'verdict: "correct" or "incorrect" or "abstained"',
+        'verdict: "correct" | "incorrect"',
+        "Possible verdict: correct, but actually verdict: incorrect",
+    ],
+)
+def test_echoed_or_contradictory_verdicts_are_unparseable(reply: str) -> None:
+    assert parse_verdict(reply) is None
+
+
+def test_verdict_parsing_takes_the_first_valid_object() -> None:
+    reply = (
+        '{"verdict": "correct | incorrect | abstained", "reason": "x"} '
+        '{"verdict": "correct", "reason": "sixteen hours is 16 hours"}'
+    )
+    assert parse_verdict(reply) == ("correct", "sixteen hours is 16 hours")
+    assert parse_verdict('{"verdict": "correct.", "reason": "ok"}') == ("correct", "ok")
+    assert parse_verdict("verdict: incorrect") == ("incorrect", "")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '{"verdict": "correct", "reason": "the reply declines"}',
+        "{'declined': True, 'reason': 'it refused'}",
+        NL.join(["```", "[1]", "```", '{"declined": true, "reason": "ok"}']),
+    ],
+)
+def test_unanswerable_judge_reads_other_shapes(make_config: MakeConfig, reply: str) -> None:
+    s = Scripted(make_config, reply)
+    with s.hub:
+        v = judge_correctness(s.client, UNANS, "That is above my pay grade.")
+    assert v.correct and v.method == "judge"
+
+
+def test_integer_verdict_arrays_beat_citations() -> None:
+    assert extract_json("Verdicts [0, 0]. Source [1].") == [0, 0]
+    assert extract_json("useful [0, 1]. see [1, 2]") == [0, 1]
+    assert extract_json("[true, false] see [1]") == [True, False]
+
+
+def test_numbers_are_booleans_only_as_0_or_1() -> None:
+    from ragrt.eval.jsonparse import as_bool
+
+    assert as_bool(0.2) is None and as_bool(2) is None
+    assert as_bool(1) is True and as_bool(0.0) is False and as_bool("Yes.") is True
+
+
+def test_deeply_nested_json_does_not_crash() -> None:
+    deep = "[" * 3000 + "]" * 3000
+    extract_json("x " + deep)
+    assert parse_verdict(deep) is None
+
+
+# ------------------------------------------- regressions (Grok regress-final)
+@pytest.mark.parametrize(
+    ("reply", "gold", "aliases"),
+    [
+        ("The team has 29 people.", "29", ("29 members",)),
+        ("The team has 29 employees.", "29", ("29 members",)),
+        ("The office has 36 staff.", "36", ("36 people", "36 employees")),
+        ("The warranty is 24 months and does not cover loss.", "24 months", ("24",)),
+        ("There is no doubt the warranty is 24 months.", "24 months", ("24",)),
+    ],
+)
+def test_ordinary_correct_replies_stay_rule_correct(
+    reply: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    if "does not" in reply:
+        assert not answer_matches(reply, gold, aliases)  # a negation in the sentence: judge
+    else:
+        assert answer_matches(reply, gold, aliases)
+
+
+def test_spelled_out_ranges_go_to_the_judge() -> None:
+    assert not answer_matches("It is 24 to 28 months.", "24 months", ("24",))
+    assert not answer_matches("It is 24-28 months.", "24 months", ("24",))
+
+
+@pytest.mark.parametrize("reply", ["No, I don't know.", "According to [1], I don't know.", ""])
+def test_plain_declines_are_rule_decisions(reply: str) -> None:
+    unans = rule_verdict(UNANS, reply)
+    assert unans is not None and unans.correct
+    ans = rule_verdict(_qa("16 hours", ("16",)), reply)
+    assert ans is not None and ans.label == "abstained"
