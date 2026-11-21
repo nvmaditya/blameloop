@@ -139,3 +139,19 @@ providers:
     # judge call fails with HTTP 400 naming one, list it here, e.g.
     #   omit_params: [temperature, top_p]
     # (not verified against the live API: no credits during development).
+
+  # Claude through the official SDK. Paid: needs llm.allow_paid: true and
+  # ANTHROPIC_API_KEY in .env. Only the models listed in allowed_models can be
+  # called (even with allow_paid), prices come from configs/pricing.yaml, and
+  # llm.budget.max_usd / max_usd_total cap the spend. Sampling parameters and
+  # seeds are never sent (Claude Haiku 5.5 rejects them); thinking is off.
+  # See configs/claude-judge.yaml.
+  anthropic:
+    kind: anthropic
+    cost_tier: paid
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    allowed_models: [claude-haiku-5-5]
+    thinking: disabled
+    timeout_s: 60
+    max_retries: 2

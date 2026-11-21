@@ -11,7 +11,9 @@ Each call goes: build request -> cache lookup -> budget reserve -> provider
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any
 
@@ -22,6 +24,8 @@ from ragrt.llm.cache import ResponseCache, cache_key
 from ragrt.llm.embeddings import EmbeddingCache, EmbeddingClient
 from ragrt.llm.errors import CacheError, CacheMissError, LLMError
 from ragrt.llm.guard import check_model
+from ragrt.llm.ledger import SpendLedger
+from ragrt.llm.pricing import CostMeter, PriceTable
 from ragrt.llm.providers import Provider, build_provider
 from ragrt.llm.providers.replay import ReplayOnlyProvider
 from ragrt.llm.types import (
@@ -62,6 +66,7 @@ class LLMClient:
         cache: ResponseCache | None,
         cache_mode: CacheMode,
         budget: CallBudget,
+        meter: CostMeter | None = None,
     ) -> None:
         self.role = role
         self.provider = provider
@@ -70,6 +75,7 @@ class LLMClient:
         self.cache = cache
         self.cache_mode = cache_mode
         self.budget = budget
+        self.meter = meter
 
     def build_request(
         self,
@@ -136,9 +142,24 @@ class LLMClient:
                 "run once with llm.cache.mode=readwrite to populate the cache"
             )
 
-        self.budget.reserve(self.role)
-        response = self.provider.complete(request)
+        est = 0.0
+        if self.meter is not None:
+            chars = sum(len(m.content) for m in request.messages)
+            est = self.meter.estimate(chars, request.max_tokens)
+        self.budget.reserve(self.role, est_usd=est)
+        try:
+            response = self.provider.complete(request)
+        except Exception:
+            if est:
+                # The call may have been billed (e.g. a timeout after the server
+                # started generating): keep the run's dollar cap conservative.
+                self.budget.record_cost(self.role, est)
+            raise
         self.budget.record_usage(self.role, response.usage)
+        if self.meter is not None:
+            self.budget.record_cost(
+                self.role, self.meter.charge(self.role, self.model, response.usage)
+            )
         logger.debug(
             "%s: %s/%s %.2fs tokens=%d+%d",
             self.role,
@@ -175,8 +196,12 @@ class LLMHub:
         config: AppConfig,
         *,
         provider_factory: ProviderFactory | None = None,
+        run_id: str | None = None,
     ) -> None:
         self.config = config
+        self.run_id = run_id or (
+            f"adhoc-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+        )
         llm = config.llm
         self.cache: ResponseCache | None = (
             None if llm.cache.mode == "off" else ResponseCache(config.resolve_path(llm.cache.path))
@@ -185,7 +210,11 @@ class LLMHub:
             max_calls=llm.budget.max_calls,
             max_total_tokens=llm.budget.max_total_tokens,
             role_caps={r: c.max_calls for r, c in llm.roles.items() if c.max_calls is not None},
+            max_usd=llm.budget.max_usd,
+            max_usd_total=llm.budget.max_usd_total,
         )
+        self._pricing: PriceTable | None = None
+        self._ledger: SpendLedger | None = None
         self._replay = llm.cache.mode == "replay"
         if self._replay:
             # Replay never makes a call, so it needs no keys, no allow_paid and
@@ -233,9 +262,32 @@ class LLMHub:
             cache=self.cache,
             cache_mode=self.config.llm.cache.mode,
             budget=self.budget,
+            meter=self._meter(role_cfg.provider, provider_cfg, model),
         )
         self._clients[role] = client
         return client
+
+    @property
+    def pricing(self) -> PriceTable:
+        if self._pricing is None:
+            self._pricing = PriceTable.load(self.config.resolve_path(self.config.llm.pricing_file))
+        return self._pricing
+
+    def ledger(self) -> SpendLedger:
+        """The persistent spend ledger (opened on first paid use)."""
+        if self._ledger is None:
+            self._ledger = SpendLedger(self.config.resolve_path(self.config.llm.budget.ledger_path))
+            self.budget.ledger_base_usd = self._ledger.total_usd()
+        return self._ledger
+
+    def _meter(self, name: str, provider_cfg: ProviderConfig, model: str) -> CostMeter | None:
+        """A dollar meter for paid providers (never in replay: no calls happen)."""
+        if self._replay or provider_cfg.cost_tier != "paid":
+            return None
+        price = self.pricing.price(name, provider_cfg, model)
+        if price is None:  # pragma: no cover - paid always has a price or raises
+            return None
+        return CostMeter(price, self.ledger(), provider=name, run_id=self.run_id)
 
     def embedding_client(
         self, provider: str, model: str, *, batch_size: int = 32
@@ -252,6 +304,7 @@ class LLMHub:
         cache_cfg = self.config.llm.cache
         if cache_cfg.mode != "off" and self._embed_cache is None:
             self._embed_cache = EmbeddingCache(self.config.resolve_path(cache_cfg.embeddings_path))
+        meter = self._meter(provider, provider_cfg, model)
         client = EmbeddingClient(
             provider=self.provider(provider),
             model=model,
@@ -259,6 +312,11 @@ class LLMHub:
             cache_mode=cache_cfg.mode,
             budget=self.budget,
             batch_size=batch_size,
+            on_usage=None
+            if meter is None
+            else (
+                lambda role, m, usage: self.budget.record_cost(role, meter.charge(role, m, usage))
+            ),
         )
         self._embedders[key] = client
         return client
@@ -275,6 +333,8 @@ class LLMHub:
             self.cache.close()
         if self._embed_cache is not None:
             self._embed_cache.close()
+        if self._ledger is not None:
+            self._ledger.close()
 
     def __enter__(self) -> LLMHub:
         return self

@@ -140,6 +140,13 @@ class CacheConfig(_Strict):
 class BudgetConfig(_Strict):
     max_calls: int | None = Field(default=500, ge=0)
     max_total_tokens: int | None = Field(default=None, ge=0)
+    # Dollar caps for paid providers. max_usd: this run. max_usd_total: all runs
+    # on this machine, summed from the persistent ledger at ledger_path.
+    max_usd: float | None = Field(default=None, ge=0)
+    max_usd_total: float | None = Field(default=None, ge=0)
+    ledger_path: Path = Path(".cache/llm/spend.sqlite")
+
+    _check_ledger = field_validator("ledger_path")(_file_path)
 
 
 class GenerationParams(_Strict):
@@ -207,7 +214,7 @@ class MockOptions(_Strict):
 
 
 class ProviderConfig(_Strict):
-    kind: Literal["mock", "openai_compat"]
+    kind: Literal["mock", "openai_compat", "anthropic"]
     cost_tier: CostTier
     base_url: str | None = None
     api_key_env: str | None = None
@@ -223,6 +230,10 @@ class ProviderConfig(_Strict):
     # Request fields this API rejects; they are dropped from the body (but stay
     # in the cache key). E.g. some hosted reasoning models refuse temperature.
     omit_params: tuple[Literal["temperature", "top_p", "seed", "stop", "response_format"], ...] = ()
+    # If set, only these model ids may be called, even with llm.allow_paid.
+    allowed_models: tuple[str, ...] = ()
+    # Anthropic only: "disabled" (default; thinking tokens are billed output).
+    thinking: Literal["disabled", "adaptive"] = "disabled"
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -232,8 +243,13 @@ class ProviderConfig(_Strict):
             if self.cost_tier != "local":
                 raise ValueError("mock providers must have cost_tier 'local'")
             return self
+        if self.kind == "anthropic":
+            if self.cost_tier != "paid":
+                raise ValueError("anthropic providers are paid: set cost_tier 'paid'")
+            if self.serve is not None:
+                raise ValueError("anthropic providers cannot have a serve block")
         if not self.base_url:
-            raise ValueError("openai_compat providers need a base_url")
+            raise ValueError(f"{self.kind} providers need a base_url")
         parts = urlsplit(self.base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ValueError(f"base_url must be an http(s) URL with a host, got {self.base_url!r}")
@@ -250,6 +266,7 @@ class ProviderConfig(_Strict):
 class LLMConfig(_Strict):
     allow_paid: bool = False
     providers_file: Path = DEFAULT_PROVIDERS
+    pricing_file: Path = Path("configs/pricing.yaml")
     cache: CacheConfig = CacheConfig()
     budget: BudgetConfig = BudgetConfig()
     defaults: GenerationParams = GenerationParams()

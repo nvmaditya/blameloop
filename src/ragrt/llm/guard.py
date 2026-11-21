@@ -193,7 +193,15 @@ def required_model_suffixes(config: ProviderConfig) -> list[str]:
 
 
 def check_model(name: str, config: ProviderConfig, model: str, *, allow_paid: bool) -> None:
-    if allow_paid or config.kind == "mock":
+    if config.kind == "mock":
+        return
+    if config.allowed_models and model not in config.allowed_models:
+        # Applies even with allow_paid: it is what stops an accidental Opus run.
+        raise PaidProviderBlockedError(
+            f"provider {name!r} only allows {list(config.allowed_models)} (got {model!r}); "
+            "change allowed_models in providers.yaml to permit another model"
+        )
+    if allow_paid:
         return
     if config.cost_tier == "local" and LOCAL_PAID_MODEL.search(model):
         raise PaidProviderBlockedError(

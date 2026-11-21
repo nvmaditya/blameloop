@@ -1,0 +1,11 @@
+# USD per million tokens for PAID models. A paid model missing here is refused
+# before its first call (the dollar caps could not be enforced otherwise).
+# Check https://platform.claude.com/docs/en/about-claude/pricing before use.
+# long_*: price above long_threshold input tokens.
+models:
+  claude-haiku-5-5:
+    input: 0.10
+    output: 0.50
+    long_threshold: 100000
+    long_input: 0.50
+    long_output: 2.50
