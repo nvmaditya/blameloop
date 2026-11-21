@@ -158,7 +158,7 @@ def config_from_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
     manifests written before ``explicit_role_seeds`` existed had no explicit null
     seeds in any shipped config.
     """
-    cfg = json.loads(json.dumps(manifest["config"]))
+    cfg: dict[str, Any] = json.loads(json.dumps(manifest["config"]))
     explicit = set(manifest.get("explicit_role_seeds") or ())
     for name, role in (cfg.get("llm", {}).get("roles") or {}).items():
         if isinstance(role, dict) and role.get("seed") is None and name not in explicit:
