@@ -15,11 +15,10 @@ are taken over the items where the metric is defined.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
 
 import numpy as np
 
-from ragrt.eval.jsonparse import extract_json
+from ragrt.eval.jsonparse import as_bool, extract_json
 from ragrt.eval.judge import JSON_MODE, is_abstention, strip_citations
 from ragrt.llm.client import LLMClient
 from ragrt.rag.embed import Embedder
@@ -33,24 +32,6 @@ MAX_CLAIMS = 8
 
 def _numbered(contexts: Sequence[str]) -> str:
     return "\n\n".join(f"[{i}] {c}" for i, c in enumerate(contexts, 1))
-
-
-def _as_bool(value: Any) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, int | float):
-        return bool(value)
-    if isinstance(value, str):
-        v = value.strip().lower()
-        if v in ("yes", "true", "1", "supported", "relevant", "useful"):
-            return True
-        if v in ("no", "false", "0", "unsupported", "not supported", "irrelevant", "not useful"):
-            return False
-    if isinstance(value, dict):
-        for key in ("supported", "relevant", "useful", "verdict", "value"):
-            if key in value:
-                return _as_bool(value[key])
-    return None
 
 
 def faithfulness(judge: LLMClient, answer: str, contexts: Sequence[str]) -> float | None:
@@ -68,7 +49,7 @@ def faithfulness(judge: LLMClient, answer: str, contexts: Sequence[str]) -> floa
     claims = data.get("claims") if isinstance(data, dict) else data
     if not isinstance(claims, list) or not claims:
         return None
-    verdicts = [_as_bool(c) for c in claims[:MAX_CLAIMS]]
+    verdicts = [as_bool(c) for c in claims[:MAX_CLAIMS]]
     if any(v is None for v in verdicts):
         return None  # an unreadable verdict: do not score on a subset
     return sum(bool(v) for v in verdicts) / len(verdicts)
@@ -126,7 +107,7 @@ def context_precision(
     values = data.get("useful") if isinstance(data, dict) else data
     if not isinstance(values, list) or len(values) != len(contexts):
         return None
-    verdicts = [_as_bool(v) for v in values]
+    verdicts = [as_bool(v) for v in values]
     if any(v is None for v in verdicts):
         return None
     return average_precision([bool(v) for v in verdicts])

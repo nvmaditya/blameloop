@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Literal, cast
 
 from ragrt.data.types import QAItem
-from ragrt.eval.jsonparse import extract_json
+from ragrt.eval.jsonparse import as_bool, extract_json
 from ragrt.llm.client import LLMClient
 from ragrt.rag.text import normalize
 
@@ -97,23 +97,45 @@ _UNIT_AFTER = re.compile(r"\s*-?\s*(" + "|".join(re.escape(u) for u in _UNITS) +
 
 
 def _unit_of(text: str) -> str | None:
-    """The unit word right after the first number in ``text`` ("24 months" -> "month")."""
+    """The unit of the first number in ``text``: "24 months" -> "month", "$2,400" -> "$"."""
     match = _NUMBER.search(text)
     if match is None:
         return None
+    if text[: match.start()].rstrip().endswith("$"):
+        return "$"
     unit = _UNIT_AFTER.match(text, match.end())
     return unit.group(1).rstrip("s") if unit else None
 
 
+_NEXT_WORD = re.compile(r"\s*-?\s*([a-z%]+)")
+_MONEY_WORDS = ("dollar", "dollars", "usd")
+
+
 def _contains_number(text: str, number: str, unit: str | None) -> bool:
-    """A bare number counts only as a whole number (not inside 8.5, $24,000 or 24%) and,
-    when the gold answer has a unit, only if the answer does not attach another unit."""
+    """A bare number counts only as a whole number (not inside 8.5, $24,000 or 24%).
+
+    When the gold answer has a unit ("24 months", "$2,400"), the number in the
+    answer must carry that unit or no word at all: "24 minutes", "24 hrs" or
+    "2,400 days" are something else, and go to the judge.
+    """
     pattern = rf"(?<![\w.,]){re.escape(number)}(?![\w%]|[.,]\d)"
     for match in re.finditer(pattern, text):
-        after = _UNIT_AFTER.match(text, match.end())
-        if unit is None or after is None or after.group(1).rstrip("s") == unit:
+        nxt = _NEXT_WORD.match(text, match.end())
+        word = nxt.group(1) if nxt else None
+        if unit is None or word is None:
+            return True
+        if unit == "$":
+            if word in _MONEY_WORDS:
+                return True
+            continue
+        if word.rstrip("s") == unit:
             return True
     return False
+
+
+_NEGATION_BEFORE = re.compile(
+    r"(?:\bnot|\bno|\bnever|n't|\bisn't|\bwasn't|\bnor)\W+(?:\w+\W+){0,2}$"
+)
 
 
 def _term_present(text: str, term: str, unit: str | None) -> bool:
@@ -121,6 +143,13 @@ def _term_present(text: str, term: str, unit: str | None) -> bool:
     if _NUMBER.fullmatch(needle):
         return _contains_number(text, needle, unit)
     return _contains(text, term)
+
+
+def _negated(text: str, term: str) -> bool:
+    """Is every occurrence of ``term`` negated ("not 24 months", "no 24-month warranty")?"""
+    needle = normalize(term)
+    spans = [m.start() for m in re.finditer(rf"(?<!\w){re.escape(needle)}(?!\w)", text)]
+    return bool(spans) and all(_NEGATION_BEFORE.search(text[:s]) for s in spans)
 
 
 def gold_present(answer: str, gold: str, aliases: Sequence[str] = ()) -> bool:
@@ -132,11 +161,14 @@ def gold_present(answer: str, gold: str, aliases: Sequence[str] = ()) -> bool:
 def answer_matches(
     answer: str, gold: str, aliases: Sequence[str] = (), distractors: Sequence[str] = ()
 ) -> bool:
-    """Gold (or an alias) is in the answer and no distractor is."""
+    """Gold (or an alias) is in the answer, not negated, and no distractor is."""
     text = normalize(strip_citations(answer))
-    unit = _unit_of(normalize(gold))
-    if any(_term_present(text, d, unit) for d in distractors):
+    # Distractors match loosely (any unit): their presence only sends the
+    # answer to the judge, so erring towards "present" is the safe side.
+    if any(_term_present(text, d, None) for d in distractors):
         return False
+    if any(_negated(text, term) for term in (gold, *aliases) if _contains(text, term)):
+        return False  # "the warranty is not 24 months": the judge decides
     return gold_present(answer, gold, aliases)
 
 
@@ -150,17 +182,28 @@ def _short(answer: str) -> bool:
     return len(strip_citations(answer).split()) <= MAX_RULE_ABSTENTION_WORDS
 
 
+# Sentences, and contrast clauses ("..., but the CEO is X") as separate statements.
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+|,?\s+(?:but|however|although|though)\b,?\s+", re.I)
+
+
+def _only_declines(answer: str) -> bool:
+    """A short reply whose every sentence declines: "There is no record. The CEO is X."
+    also states an answer, so it is not decided by rule."""
+    sentences = [s for s in _SENTENCE_SPLIT.split(strip_citations(answer).strip()) if s.strip()]
+    return _short(answer) and bool(sentences) and all(is_abstention(s) for s in sentences)
+
+
 def rule_verdict(qa: QAItem, answer: str) -> Verdict | None:
     """The verdict when simple rules are conclusive, else None (ask the judge)."""
     if not qa.answerable:
-        if is_abstention(answer) and _short(answer):
+        if _only_declines(answer):
             return Verdict("correct", "declined an unanswerable question", "rule")
         return None
     if answer_matches(answer, qa.answer, qa.aliases, qa.distractors):
         return Verdict("correct", "gold answer found in reply", "rule")
     if gold_present(answer, qa.answer, qa.aliases):
-        return None  # the gold is there next to a distractor: let the judge read it
-    if is_abstention(answer) and _short(answer):
+        return None  # gold next to a distractor or a negation: let the judge read it
+    if _only_declines(answer):
         return Verdict("abstained", "reply declined to answer", "rule")
     return None
 
@@ -170,14 +213,19 @@ _ECHOED_RUBRIC = re.compile(r'"correct"\s*\|\s*"incorrect"\s*\|\s*"abstained"', 
 
 def parse_verdict(text: str) -> tuple[Label, str] | None:
     data = extract_json(text)
-    if isinstance(data, dict):
+    if isinstance(data, dict) and "verdict" in data:
+        # A JSON verdict is the answer: an invalid one ("correct | incorrect")
+        # is unparseable, never re-read by the regex below.
         label = str(data.get("verdict", "")).strip().lower()
         if label in LABELS:
             return label, str(data.get("reason", "")).strip()
+        return None
     # A judge that echoes the rubric ('"correct" | "incorrect" | ...') has not
     # given a verdict; never read the first option of the echo as one.
     cleaned = _ECHOED_RUBRIC.sub(" ", text)
-    match = re.search(r'"?verdict"?\s*[:=]\s*"?(correct|incorrect|abstained)\b', cleaned, re.I)
+    match = re.search(
+        r'"?verdict"?\s*[:=]\s*"?(correct|incorrect|abstained)\b(?!\s*\|)', cleaned, re.I
+    )
     if match:
         return cast(Label, match.group(1).lower()), ""
     return None
@@ -191,13 +239,26 @@ _DECLINE_PROMPT = (
 )
 
 
+DECLINE_SYSTEM = (
+    "You check whether a reply to a question the documents cannot answer declines to answer. "
+    "Reply with one JSON object only."
+)
+
+
 def _judge_unanswerable(judge: LLMClient, qa: QAItem, answer: str) -> Verdict:
     prompt = f"Question: {qa.question}\nCandidate reply: {answer.strip() or '(empty)'}\n\n"
-    reply = judge.complete(prompt + _DECLINE_PROMPT, system=JUDGE_SYSTEM, response_format=JSON_MODE)
+    reply = judge.complete(
+        prompt + _DECLINE_PROMPT, system=DECLINE_SYSTEM, response_format=JSON_MODE
+    )
     data = extract_json(reply)
-    declined = data.get("declined") if isinstance(data, dict) else None
-    reason = str(data.get("reason", "")) if isinstance(data, dict) else ""
-    if not isinstance(declined, bool):
+    declined: bool | None = None
+    reason = ""
+    if isinstance(data, dict):
+        reason = str(data.get("reason", ""))
+        declined = as_bool(data.get("declined"))
+        if declined is None and str(data.get("verdict", "")).lower() in ("abstained", "incorrect"):
+            declined = str(data.get("verdict")).lower() == "abstained"
+    if declined is None:
         return Verdict("incorrect", f"unparseable judge reply: {reply[:120]!r}", "fallback")
     if declined:
         return Verdict("correct", reason or "declined an unanswerable question", "judge")

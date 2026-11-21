@@ -250,7 +250,8 @@ def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
 def test_json_object_wins_over_a_leading_citation() -> None:
     reply = 'Based on passage [1] here it is: {"claims": [{"claim": "a", "supported": false}]}'
     assert extract_json(reply) == {"claims": [{"claim": "a", "supported": False}]}
-    assert extract_json("Passages [1, 2] say: [true, false]") == [1, 2]  # no object: first array
+    # no object: the verdict array wins over the citation array before it
+    assert extract_json("Passages [1, 2] say: [true, false]") == [True, False]
 
 
 def test_gold_next_to_a_distractor_is_not_an_abstention() -> None:
@@ -327,3 +328,78 @@ def test_answer_relevancy_is_symmetric_with_prefixed_embedders(make_config: Make
 def test_ndcg_counts_a_repeated_id_once() -> None:
     m = retrieval_metrics(["g", "g"], {"g"}, k=2)
     assert m["recall"] == 1.0 and m["ndcg"] == pytest.approx(1.0)
+
+
+# ------------------------------------------- regressions (Grok review 978b55f)
+@pytest.mark.parametrize(
+    ("answer", "gold", "aliases"),
+    [
+        ("It lasts 24 minutes.", "24 months", ("24", "24-month")),
+        ("It lasts 24 hrs.", "24 months", ("24", "24-month")),
+        ("It takes 2,400 days.", "$2,400", ("2,400", "2400")),
+        ("The warranty is not 24 months.", "24 months", ("24-month",)),
+        ("There is no 24-month warranty.", "24 months", ("24-month",)),
+    ],
+)
+def test_wrong_unit_or_negated_gold_is_not_a_rule_match(
+    answer: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    assert not answer_matches(answer, gold, aliases)
+
+
+def test_money_and_units_still_match() -> None:
+    assert answer_matches("It costs 2,400 dollars.", "$2,400", ("2,400",))
+    assert answer_matches("It is 2,400.", "$2,400", ("2,400",))
+    assert answer_matches("A 24-month warranty.", "24 months", ("24", "24-month"))
+
+
+def test_decline_plus_a_fact_goes_to_the_judge() -> None:
+    assert rule_verdict(UNANS, "There is no record. The CEO is Ilsa Marrow.") is None
+    assert (
+        rule_verdict(UNANS, "There is no CEO listed, but the company is run by Ilsa Marrow.")
+        is None
+    )
+    assert rule_verdict(UNANS, "I don't know. There is no information about that.") is not None
+
+
+@pytest.mark.parametrize(
+    ("reply", "correct"),
+    [
+        ('{"declined": "true"}', True),
+        ('{"declined": "yes"}', True),
+        ('{"declined": 1}', True),
+        ('{"verdict": "abstained"}', True),
+        ('{"declined": "no"}', False),
+    ],
+)
+def test_unanswerable_judge_accepts_usual_spellings(
+    make_config: MakeConfig, reply: str, correct: bool
+) -> None:
+    s = Scripted(make_config, reply)
+    with s.hub:
+        v = judge_correctness(
+            s.client, UNANS, "The CEO is apparently Ilsa Marrow, I believe, maybe."
+        )
+    assert v.correct is correct and v.method == "judge"
+
+
+def test_citation_arrays_and_nested_objects() -> None:
+    assert extract_json("Passage [1] does not support it. [false]") == [False]
+    assert extract_json("See [1, 2]. [false, false]") == [False, False]
+    claims = '[{"claim": "a", "supported": false}, {"claim": "b", "supported": true}] thanks'
+    assert extract_json(claims) == [
+        {"claim": "a", "supported": False},
+        {"claim": "b", "supported": True},
+    ]
+    assert extract_json("[1, 0, 1] are the verdicts") == [1, 0, 1]
+
+
+def test_duplicate_ids_keep_their_slots() -> None:
+    m = retrieval_metrics(["bad", "bad", "g"], {"g"}, 3)
+    assert m["mrr"] == pytest.approx(1 / 3)
+    m2 = retrieval_metrics(["g", "g", "b"], {"g", "b"}, 3)
+    assert m2["ndcg"] < 1.0
+
+
+def test_single_string_rubric_is_not_a_verdict() -> None:
+    assert parse_verdict('{"verdict": "correct | incorrect | abstained", "reason": "x"}') is None
