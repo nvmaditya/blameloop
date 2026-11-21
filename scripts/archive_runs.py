@@ -3,6 +3,7 @@
     uv run python scripts/archive_runs.py records   # docs/runs/: small records, tracked in git
     uv run python scripts/archive_runs.py pack      # dist/: full runs + caches, for a release
     uv run python scripts/archive_runs.py unpack ARCHIVE   # restore results/ and .cache/llm/
+    uv run python scripts/archive_runs.py verify [PREFIX...]   # replay; compare with docs/runs
 
 ``records`` copies each published run's ``manifest.json``, ``summary.json`` and
 ``report.md`` into ``docs/runs/<phase>/<run id>/``. They hold every number in the
@@ -16,6 +17,12 @@ local model, no cost (see docs/reproducing.md).
 
 ``unpack`` checks every checksum before it writes anything, and refuses to
 overwrite existing caches unless ``--force`` is given.
+
+``verify`` re-runs each published chain run from the exact config in its manifest,
+in replay mode with every provider URL pointed at a closed port, and checks that
+each new ``summary.json`` equals the one in ``docs/runs`` (all but the ``llm``
+block, which counts calls and dollars, and wall-clock timings: a replay makes no
+calls and takes its own time).
 """
 
 from __future__ import annotations
@@ -23,12 +30,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import shutil
 import sqlite3
 import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -138,6 +149,91 @@ def unpack(archive: Path, force: bool) -> int:
     return 0
 
 
+TIMING = ("latency", "elapsed", "duration")
+DEAD_URL = "http://127.0.0.1:9/v1"  # nothing listens here: a replay can never reach a model
+
+
+def _rebase(value: Any, old: str, new: str) -> Any:
+    """Rewrite paths under the original results folder to this checkout's."""
+    if isinstance(value, dict):
+        return {k: _rebase(v, old, new) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_rebase(v, old, new) for v in value]
+    if isinstance(value, str) and value.startswith(old):
+        return new + value[len(old) :]
+    return value
+
+
+def _strip_timing(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _strip_timing(v) for k, v in obj.items() if not k.startswith(TIMING)}
+    if isinstance(obj, list):
+        return [_strip_timing(v) for v in obj]
+    return obj
+
+
+def _results(summary: Path | dict[str, Any]) -> dict[str, Any]:
+    """A summary without how it was made: the ``llm`` block (calls, cache hits,
+    dollars) and wall-clock timings differ between a live run and a replay."""
+    data = json.loads(summary.read_text("utf-8")) if isinstance(summary, Path) else summary
+    return {k: _strip_timing(v) for k, v in data.items() if k != "llm"}
+
+
+def _flat(obj: Any, prefix: str = "") -> dict[str, Any]:
+    if isinstance(obj, dict):
+        items: Any = obj.items()
+    elif isinstance(obj, list):
+        items = enumerate(obj)
+    else:
+        return {prefix: obj}
+    out: dict[str, Any] = {}
+    for k, v in items:
+        out.update(_flat(v, f"{prefix}.{k}" if prefix else str(k)))
+    return out
+
+
+def verify(only: list[str], phases: list[str] | None = None) -> int:
+    """Replay each published run from the config in its manifest; compare summaries."""
+    from ragrt.cli import main as ragrt_main
+    from ragrt.results import config_from_manifest
+
+    runs = [(ph, r) for ph, r in published() if ph in CHAIN]
+    if only:
+        runs = [(ph, r) for ph, r in runs if r.split("-")[0] in only]
+    if phases:
+        runs = [(ph, r) for ph, r in runs if ph in phases]
+    failed: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "results"
+        for phase, run in runs:
+            manifest = json.loads((RECORDS / phase / run / "manifest.json").read_text("utf-8"))
+            old_results = manifest["config"]["project"]["results_dir"]
+            cfg = _rebase(config_from_manifest(manifest), old_results, RESULTS.as_posix())
+            cfg["project"]["results_dir"] = out.as_posix()
+            cache = cfg["llm"]["cache"]
+            cache.update(mode="replay", path=(CACHE / CACHES[0]).as_posix(),
+                         embeddings_path=(CACHE / CACHES[1]).as_posix())  # fmt: skip
+            cfg["llm"]["budget"]["ledger_path"] = (Path(tmp) / "spend.sqlite").as_posix()
+            for provider in cfg.get("providers", {}).values():
+                if isinstance(provider, dict) and "base_url" in provider:
+                    provider["base_url"] = DEAD_URL
+            path = Path(tmp) / f"{run}.yaml"
+            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+            code = ragrt_main([manifest["command"], "--config", str(path), "--run-id", run])
+            got = out / phase / run / "summary.json"
+            want = RECORDS / phase / run / "summary.json"
+            same = code == 0 and got.is_file() and _results(got) == _results(want)
+            print(f"{'same' if same else 'DIFFERENT':9} {phase}/{run}", flush=True)
+            if not same and got.is_file():
+                a, b = _flat(_results(got)), _flat(_results(want))
+                for key in sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))[:8]:
+                    print(f"    {key}: replay {a.get(key)!r} published {b.get(key)!r}")
+            if not same:
+                failed.append(f"{phase}/{run}")
+    print(f"{len(runs) - len(failed)} of {len(runs)} runs replayed to identical summaries")
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -147,11 +243,16 @@ def main(argv: list[str] | None = None) -> int:
     u = sub.add_parser("unpack")
     u.add_argument("archive", type=Path)
     u.add_argument("--force", action="store_true")
+    v = sub.add_parser("verify")
+    v.add_argument("systems", nargs="*", help=f"run-id prefixes (default: all of {SYSTEMS})")
+    v.add_argument("--phase", action="append", choices=list(CHAIN), help="only these phases")
     a = ap.parse_args(argv)
     if a.cmd == "records":
         return records()
     if a.cmd == "pack":
         return pack(a.tag)
+    if a.cmd == "verify":
+        return verify(a.systems, a.phase)
     return unpack(a.archive, a.force)
 
 

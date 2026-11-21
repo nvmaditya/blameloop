@@ -141,5 +141,26 @@ class RunDir:
             "run_id": self.run_id,
             **collect_run_info(cfg),
             "config": _portable(cfg.model_dump(mode="python")),
+            # A role's `seed: null` disables seeding, while an unset seed inherits
+            # llm.defaults.seed; the dump shows both as null, so record which is which.
+            "explicit_role_seeds": sorted(
+                name for name, role in cfg.llm.roles.items() if "seed" in role.model_fields_set
+            ),
         }
         return self.write_json("manifest.json", manifest)
+
+
+def config_from_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
+    """The config mapping of a run, ready to load again with the same effect.
+
+    The manifest's ``config`` is a full dump. A role seed shown as null is restored
+    as unset (inherit ``llm.defaults.seed``) unless the role set it explicitly;
+    manifests written before ``explicit_role_seeds`` existed had no explicit null
+    seeds in any shipped config.
+    """
+    cfg = json.loads(json.dumps(manifest["config"]))
+    explicit = set(manifest.get("explicit_role_seeds") or ())
+    for name, role in (cfg.get("llm", {}).get("roles") or {}).items():
+        if isinstance(role, dict) and role.get("seed") is None and name not in explicit:
+            role.pop("seed", None)
+    return cfg
