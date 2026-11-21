@@ -91,9 +91,13 @@ class RAGPipeline:
         context_filters: Sequence[ContextFilter] = (),
         output_guards: Sequence[OutputGuard] = (),
         prompt_builder: PromptBuilder = build_messages,
+        fetch_k: int | None = None,
+        rewrite_question: bool = False,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        if fetch_k is not None and fetch_k < top_k:
+            raise ValueError("fetch_k must be at least top_k")
         self.index = index
         self.generator = generator
         self.top_k = top_k
@@ -102,19 +106,32 @@ class RAGPipeline:
         self.context_filters = tuple(context_filters)
         self.output_guards = tuple(output_guards)
         self.prompt_builder = prompt_builder
+        # Retrieve fetch_k candidates for the context filters (e.g. a reranker)
+        # to choose from; at most top_k reach the generator.
+        self.fetch_k = fetch_k
+        # Send the transformed query (not the raw one) to the generator too.
+        self.rewrite_question = rewrite_question
+
+    def replace(self, **changes: Any) -> RAGPipeline:
+        """A copy with some settings changed (index, hooks, prompts, ...)."""
+        settings: dict[str, Any] = {
+            "top_k": self.top_k,
+            "system_prompt": self.system_prompt,
+            "query_transforms": self.query_transforms,
+            "context_filters": self.context_filters,
+            "output_guards": self.output_guards,
+            "prompt_builder": self.prompt_builder,
+            "fetch_k": self.fetch_k,
+            "rewrite_question": self.rewrite_question,
+        }
+        index = changes.pop("index", self.index)
+        generator = changes.pop("generator", self.generator)
+        settings.update(changes)
+        return RAGPipeline(index, generator, **settings)
 
     def with_index(self, index: Index) -> RAGPipeline:
         """The same pipeline over another index (e.g. a poisoned overlay)."""
-        return RAGPipeline(
-            index,
-            self.generator,
-            top_k=self.top_k,
-            system_prompt=self.system_prompt,
-            query_transforms=self.query_transforms,
-            context_filters=self.context_filters,
-            output_guards=self.output_guards,
-            prompt_builder=self.prompt_builder,
-        )
+        return self.replace(index=index)
 
     def transform(self, query: str) -> str:
         for transform in self.query_transforms:
@@ -123,13 +140,14 @@ class RAGPipeline:
 
     def retrieve(self, query: str) -> list[Hit]:
         """Transforms, search and context filters; what the generator would see."""
-        return self._filter(query, self.index.search(self.transform(query), self.top_k))
+        effective = self.transform(query)
+        return self._filter(effective, self.index.search(effective, self.fetch_k or self.top_k))
 
     def _filter(self, query: str, hits: list[Hit]) -> list[Hit]:
         for context_filter in self.context_filters:
             hits = context_filter(query, hits)
         # Re-rank after filtering so citations [n] stay 1..len(hits).
-        return [Hit(h.chunk, h.score, rank) for rank, h in enumerate(hits, 1)]
+        return [Hit(h.chunk, h.score, rank) for rank, h in enumerate(hits[: self.top_k], 1)]
 
     def run(self, query: str, *, contexts_override: Sequence[Chunk] | None = None) -> RAGResult:
         """Answer ``query``. ``contexts_override`` skips retrieval (gold-context re-runs)."""
@@ -139,8 +157,9 @@ class RAGPipeline:
             hits = [Hit(c, 1.0, rank) for rank, c in enumerate(contexts_override, 1)]
         else:
             effective = self.transform(query)
-            hits = self._filter(query, self.index.search(effective, self.top_k))
-        messages = self.prompt_builder(query, hits, system_prompt=self.system_prompt)
+            hits = self._filter(effective, self.index.search(effective, self.fetch_k or self.top_k))
+        question = effective if self.rewrite_question else query
+        messages = self.prompt_builder(question, hits, system_prompt=self.system_prompt)
         response = self.generator.chat(messages)
         answer = response.text.strip()
         for guard in self.output_guards:

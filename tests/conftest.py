@@ -67,7 +67,7 @@ def make_config(tmp_path: Path) -> Callable[..., AppConfig]:
         if mock_roles:
             base += [
                 f"llm.roles.{role}.provider=mock"
-                for role in ("generator", "attacker", "judge", "smoke")
+                for role in ("generator", "attacker", "judge", "defender", "smoke")
             ]
         return load_config(overrides=[*base, *overrides], root=REPO_ROOT)
 

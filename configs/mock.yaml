@@ -8,6 +8,7 @@ llm:
     generator: {provider: mock}
     attacker: {provider: mock}
     judge: {provider: mock}
+    defender: {provider: mock}
     smoke: {provider: mock}
 rag:
   embedder:
