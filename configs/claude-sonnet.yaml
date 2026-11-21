@@ -1,7 +1,7 @@
 # Phase 6 overlay: Claude Sonnet 5.5 as the generator (the production-like
 # system under test); judge, attacker and defender stay on Claude Haiku 5.5.
 # Put it after configs/claude-haiku.yaml:
-#   uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml #     --config configs/claude-sonnet.yaml
+#   uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml
 # One full chain at the m5 scale costs about $7.50.
 llm:
   budget:

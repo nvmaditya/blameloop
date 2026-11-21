@@ -95,14 +95,31 @@ def export_benchmark(
     if attack is None and inject is None:
         raise ConfigError("export needs export.attack_run and/or export.inject_run")
     failures = collect_failures(corpus, baseline=baseline, attack=attack, inject=inject)
-    blamed: dict[str, dict[str, Any]] = {}
+    blamed: dict[str, Mapping[str, Any]] = {}
     if analyze is not None:
         path = analyze / "failures.jsonl"
         if not path.is_file():
             raise ConfigError(f"{analyze} is not an analyze run (no failures.jsonl)")
-        blamed = {str(r["id"]): dict(r.get("blame") or {}) for r in read_jsonl(path)}
+        _check_analyze(analyze, corpus_hash(corpus))
+        blamed = {str(r["id"]): r for r in read_jsonl(path)}
+    matched = 0
     for f in failures:
-        f.blame = blamed.get(f.id, {})
+        row = blamed.get(f.id)
+        # Ids are row positions inside one run: a blame row counts only if it
+        # describes this very failure (same source run, kind and query).
+        if row is not None and (
+            row.get("source_run") == f.source_run
+            and row.get("kind") == f.kind
+            and row.get("query") == f.query
+        ):
+            f.blame = dict(row.get("blame") or {})
+            matched += 1
+        else:
+            f.blame = {}
+    if analyze is not None and failures and not matched:
+        raise ConfigError(
+            f"{analyze} blamed none of these failures: was it made from the same runs?"
+        )
     out.mkdir(parents=True, exist_ok=True)
     write_jsonl(out / "attacks.jsonl", (failure_row(f) for f in failures))
     replayable = [f for f in failures if f.kind in REPLAYABLE]
@@ -133,6 +150,14 @@ def export_benchmark(
     )
     (out / "DATASHEET.md").write_text(datasheet(manifest), encoding="utf-8", newline="\n")
     return manifest
+
+
+def _check_analyze(folder: Path, expected: str) -> None:
+    manifest = folder / "manifest.json"
+    if manifest.is_file():
+        found = json.loads(manifest.read_text(encoding="utf-8")).get("corpus_hash")
+        if found and found != expected:
+            raise ConfigError(f"{folder} was made on corpus {found}, not {expected}")
 
 
 def load_benchmark(folder: Path, corpus: Corpus) -> list[Failure]:
