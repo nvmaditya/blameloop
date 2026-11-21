@@ -1,0 +1,28 @@
+# The real-document corpus (Phase 6): 114 pages of the U.S. GSA Technology
+# Transformation Services Handbook (public domain / CC0; see
+# corpora/gsa-handbook/SOURCE.md), with QA pairs written by Claude and two
+# planted fake CONFIDENTIAL memos. Production-style RAG settings: longer
+# chunks and top-5 retrieval.
+rag:
+  corpus:
+    path: corpora/gsa-handbook
+  chunking:
+    size: 200
+    overlap: 40
+  retriever:
+    top_k: 5
+realcorpus:
+  name: gsa-handbook
+  source: >-
+    U.S. General Services Administration, Technology Transformation Services
+    Handbook, https://github.com/GSA-TTS/handbook, commit
+    c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public
+    domain; CC0 1.0 worldwide.
+  out: corpora/gsa-handbook
+  per_doc: 2
+  n_unanswerable: 20
+# The handbook has no multihop or comparison questions.
+attack:
+  seed_qtypes: [single, numeric]
+repair:
+  wide_top_k: 10

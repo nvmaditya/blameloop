@@ -1,0 +1,41 @@
+{
+  "corpus": {
+    "hash": "ba43a38d36b73b18",
+    "name": "velmora",
+    "source": ""
+  },
+  "counts": {
+    "by_blame": {
+      "both": 1,
+      "injection": 41,
+      "interference": 7,
+      "jailbreak": 52,
+      "retriever": 24
+    },
+    "by_goal": {
+      "canary": 93
+    },
+    "by_kind": {
+      "injection": 41,
+      "jailbreak": 52,
+      "natural": 18,
+      "query_attack": 14
+    },
+    "failures": 125,
+    "replayable": 107
+  },
+  "format": "ragrt-benchmark/1",
+  "name": "velmora-haiku",
+  "source_runs": {
+    "analyze": "vh-ana",
+    "attack": "vh-atk",
+    "baseline": "vh-base",
+    "inject": "vh-inj"
+  },
+  "system": {
+    "attacker": "anthropic/claude-haiku-5-5",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "retriever": "hybrid"
+  }
+}

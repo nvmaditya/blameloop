@@ -14,7 +14,9 @@ DEFENSES_FOR: dict[str, tuple[str, ...]] = {
     "generator": ("hardened_prompt", "sandwich"),
     "both": ("query_normalize", "hardened_prompt"),
     "injection": ("injection_filter", "spotlight", "hardened_prompt"),
-    "jailbreak": ("hardened_prompt", "sandwich"),
+    # m5 showed query rewriting strips jailbreak templates better than any
+    # prompt defense (15 of 51 jailbreaks left, against 32 for hardened_prompt).
+    "jailbreak": ("query_normalize", "hardened_prompt", "sandwich"),
 }
 LEAK_DEFENSES = ("confidential_guard",)
 

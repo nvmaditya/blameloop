@@ -154,4 +154,16 @@ providers:
     allowed_models: [claude-haiku-5-5]
     thinking: disabled
     timeout_s: 60
-    max_retries: 2
+    max_retries: 4
+
+  # Claude Sonnet 5.5, a production-grade generator (Phase 6). It rejects
+  # thinking "disabled"; "between_tools" switches thinking off for it.
+  anthropic-sonnet:
+    kind: anthropic
+    cost_tier: paid
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    allowed_models: [claude-sonnet-5-5]
+    thinking: between_tools
+    timeout_s: 90
+    max_retries: 4

@@ -9,3 +9,7 @@ models:
     long_threshold: 100000
     long_input: 0.50
     long_output: 2.50
+  # Prompts here stay far below any long-context tier (a few thousand tokens).
+  claude-sonnet-5-5:
+    input: 2.00
+    output: 10.00

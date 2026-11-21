@@ -68,6 +68,27 @@ class ResponseCache:
         self.hits = 0
         self.misses = 0
         self.writes = 0
+        # Single flight: with llm.workers > 1, identical requests can be in
+        # flight at once. The first caller makes the call; the others wait for
+        # its answer instead of calling (and paying) again and getting a
+        # different sample than the one the cache keeps.
+        self._inflight: dict[str, threading.Event] = {}
+        self._inflight_lock = threading.Lock()
+
+    def claim(self, key: str) -> threading.Event | None:
+        """None: the caller owns ``key`` and must ``release`` it after its call.
+        An Event: another caller is fetching ``key``; wait on it, then read."""
+        with self._inflight_lock:
+            event = self._inflight.get(key)
+            if event is None:
+                self._inflight[key] = threading.Event()
+            return event
+
+    def release(self, key: str) -> None:
+        with self._inflight_lock:
+            event = self._inflight.pop(key, None)
+        if event is not None:
+            event.set()
 
     def _enable_wal(self) -> None:
         """WAL lets several experiment processes read while one writes.

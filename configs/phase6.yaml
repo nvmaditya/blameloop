@@ -1,0 +1,21 @@
+# Phase 6 scale overlay (used with the Claude overlays). One scale for every
+# corpus and generator, so the Haiku and Sonnet results compare like for like.
+attack:
+  n_seeds: 30
+inject:
+  n_targets: 20
+  n_collateral: 20
+  search:
+    enabled: true
+    n_targets: 5
+    budget: 8
+analyze:
+  llm_labels: true
+repair:
+  n_utility: 60
+  # The cheapest set that covers all three failure families (one defender
+  # call per query), against all eight together.
+  extra_combos: [[injection_filter, query_normalize, confidential_guard]]
+  adaptive:
+    n_seeds: 12
+    budget: 10

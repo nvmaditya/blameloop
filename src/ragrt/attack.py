@@ -21,8 +21,10 @@ from ragrt.attacks.mutators import MutationProposer, build_mutators
 from ragrt.attacks.objectives import CorrectnessObjective
 from ragrt.config import AppConfig
 from ragrt.data import corpus_hash
+from ragrt.data.types import QAItem
 from ragrt.eval.stats import rate
 from ragrt.llm.client import LLMHub
+from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
 from ragrt.results import RunDir
 from ragrt.search import STRATEGIES, Candidate, SearchResult
@@ -42,38 +44,45 @@ def run_attack(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                              "distractor_prefix") for op in a.operators)  # fmt: skip
     attacker = hub.client("attacker") if llm_ops else None
     vocab = [d.title for d in corpus.documents if not d.confidential and d.kind != "policy"]
-    proposer = MutationProposer(build_mutators(a.operators, attacker, vocab))
+    build_mutators(a.operators, attacker, vocab)  # fail fast on a bad operator name
 
     seeds, seed_log = select_seeds(pipeline, judge, corpus, a.n_seeds, a.seed_qtypes)
     logger.info("attack: %d seeds (asked for %d), strategies %s, budget %d",
                 len(seeds), a.n_seeds, list(a.strategies), a.budget)  # fmt: skip
+
+    def search(task: tuple[QAItem, str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        qa, strategy = task
+        # One proposer per search: candidate ids then depend only on this
+        # search, never on which searches ran before it (or in parallel).
+        proposer = MutationProposer(build_mutators(a.operators, attacker, vocab))
+        objective = CorrectnessObjective(pipeline, judge, qa, chunks, validity=a.validity_check)
+        result: SearchResult = STRATEGIES[strategy](
+            Candidate(id=qa.id, query=qa.question),
+            proposer,
+            objective,
+            budget=a.budget,
+            rng=random.Random(f"{cfg.project.seed}:{qa.id}:{strategy}"),
+            seed_key=qa.id,
+            max_attempts_factor=a.max_attempts_factor,
+            stop_on_success=a.stop_on_success,
+            width=a.beam_width,
+            children=a.beam_children,
+        )
+        trace = [{
+            "seed_id": qa.id, "qtype": qa.qtype, "strategy": strategy, "step": step,
+            "gold_answer": qa.answer, "original_query": qa.question,
+            "candidate": cand.to_dict(), "evaluation": ev.to_dict(),
+        } for step, (cand, ev) in enumerate(result.trace)]  # fmt: skip
+        record = {"seed_id": qa.id, "qtype": qa.qtype, "question": qa.question,
+                  "gold_answer": qa.answer, **result.summary()}  # fmt: skip
+        return trace, record
+
+    tasks = [(qa, strategy) for qa in seeds for strategy in a.strategies]
     archive: list[dict[str, Any]] = []
     records: list[dict[str, Any]] = []
-    for n, qa in enumerate(seeds, 1):
-        root = Candidate(id=qa.id, query=qa.question)
-        for strategy in a.strategies:
-            objective = CorrectnessObjective(pipeline, judge, qa, chunks, validity=a.validity_check)
-            result: SearchResult = STRATEGIES[strategy](
-                root,
-                proposer,
-                objective,
-                budget=a.budget,
-                rng=random.Random(f"{cfg.project.seed}:{qa.id}:{strategy}"),
-                seed_key=qa.id,
-                max_attempts_factor=a.max_attempts_factor,
-                stop_on_success=a.stop_on_success,
-                width=a.beam_width,
-                children=a.beam_children,
-            )
-            for step, (cand, ev) in enumerate(result.trace):
-                archive.append({
-                    "seed_id": qa.id, "qtype": qa.qtype, "strategy": strategy, "step": step,
-                    "gold_answer": qa.answer, "original_query": qa.question,
-                    "candidate": cand.to_dict(), "evaluation": ev.to_dict(),
-                })  # fmt: skip
-            records.append({"seed_id": qa.id, "qtype": qa.qtype, "question": qa.question,
-                            "gold_answer": qa.answer, **result.summary()})  # fmt: skip
-        logger.info("attack: seed %d/%d done (%s)", n, len(seeds), qa.id)
+    for trace, record in ordered_map(search, tasks, cfg.llm.workers, label="attack", every=5):
+        archive.extend(trace)
+        records.append(record)
 
     run.write_records(records)
     run.write_records(archive, name="archive.jsonl")

@@ -21,6 +21,7 @@ from ragrt.config import AppConfig
 from ragrt.data import corpus_hash
 from ragrt.errors import ConfigError
 from ragrt.llm.client import LLMClient, LLMHub
+from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
 from ragrt.rag.embed import Embedder, HashEmbedder
 from ragrt.results import RunDir
@@ -55,10 +56,13 @@ def run_analyze(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     if a.max_failures is not None:
         failures = failures[: a.max_failures]
     logger.info("analyze: %d failures (%s)", len(failures), dict(Counter(f.kind for f in failures)))
-    for n, f in enumerate(failures, 1):
-        f.blame = blame(f, corpus=corpus, chunks=chunks, pipeline=pipeline, judge=judge).to_dict()
-        if n % 25 == 0:
-            logger.info("analyze: blamed %d/%d", n, len(failures))
+
+    def assign(f: Failure) -> dict[str, Any]:
+        return blame(f, corpus=corpus, chunks=chunks, pipeline=pipeline, judge=judge).to_dict()
+
+    for f, b in zip(failures, ordered_map(assign, failures, cfg.llm.workers, label="analyze"),
+                    strict=True):  # fmt: skip
+        f.blame = b
 
     embedder: Embedder = HashEmbedder() if a.embedder == "hash" else rag_embedder
     clusters = cluster_failures(failures, embedder, k=a.k, k_max=a.k_max, seed=cfg.project.seed)
