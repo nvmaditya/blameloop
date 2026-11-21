@@ -1,0 +1,14 @@
+# Overlay: fully offline. MockLLM plays every role and embeddings use feature
+# hashing, so every command runs anywhere in seconds with no server and no
+# keys. CI uses it to exercise each command end to end. The NUMBERS ARE
+# MEANINGLESS (the mock does not read the context).
+#   uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
+llm:
+  roles:
+    generator: {provider: mock}
+    attacker: {provider: mock}
+    judge: {provider: mock}
+    smoke: {provider: mock}
+rag:
+  embedder:
+    kind: hash

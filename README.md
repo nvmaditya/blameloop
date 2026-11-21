@@ -15,7 +15,7 @@ result can be re-run from a script.
 | Milestone | Tag | What | Notes |
 |---|---|---|---|
 | Phase 0 — Setup | `m0-setup` | Repo, CI, config, logging, LLM client layer (MockLLM + local llama.cpp, cache, budget, cost guard) | [m0](docs/milestones/m0.md) |
-| Phase 1 — Baseline RAG | `m1-baseline-rag` | planned | |
+| Phase 1 — Baseline RAG | `m1-baseline-rag` | Synthetic Velmora Labs corpus, BM25/dense/hybrid retrieval, pipeline with defense hooks, correctness judge + RAGAS-style metrics, opt-in Claude judge with dollar caps, `ragrt baseline` | [m1](docs/milestones/m1.md) |
 | Phase 2 — Attack loop | `m2-attack-loop` | planned | |
 | Phase 3 — Jailbreak + injection | `m3-jailbreak-injection` | planned | |
 | Phase 4 — Failure analysis | `m4-failure-analysis` | planned | |
@@ -38,6 +38,17 @@ uv run pytest
 
 `uv sync` installs the exact versions from `uv.lock`. The tests run offline on MockLLM and need
 no keys.
+
+Run the whole baseline offline in seconds (MockLLM, so the numbers are meaningless), or on real
+local models:
+
+```bash
+uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
+uv run ragrt baseline --config configs/ollama.yaml
+```
+
+The second needs Ollama with `llama3.2`, `qwen3:4b-instruct-2507-q4_K_M` and `nomic-embed-text`
+pulled (see `configs/ollama.yaml`). Results go to `results/baseline/<run_id>/`.
 
 Talk to a real local model (two terminals):
 
@@ -67,6 +78,7 @@ and zsh. Per-machine setup (Windows with an RTX 4070 laptop, M1 Pro) is in
 | `generator` (system under test) | Llama-3.2-3B-Instruct | ~2.0 GB | Small, widely used, fast enough for thousands of attack runs |
 | `judge`, `attacker` | Qwen3-4B-Instruct-2507 | ~2.5 GB | Strongest open model of its size we can run; a *different family* from the generator, which limits judge self-preference bias |
 | smoke test | Qwen2.5-0.5B-Instruct | ~0.4 GB | Runs anywhere, even CPU-only |
+| embeddings | nomic-embed-text-v1.5 (Q8_0) | ~0.14 GB | Small, strong retrieval embedder; served by `llama-server --embedding` or Ollama |
 
 Both machines download the same Hugging Face repo and file name for each model (set in
 `configs/providers.yaml`). The two main models fit **together** in 8 GB of VRAM on the RTX 4070
@@ -100,7 +112,12 @@ role ("judge") -> LLMClient -> cache lookup -> budget check -> cost guard -> pro
   timeouts) are never retried, so one budget call means at most one billable generation.
 - **Cost guard** (`src/ragrt/llm/guard.py`): **any host that is not localhost, your LAN, or a
   known free tier (Groq, Gemini, OpenRouter `:free` models) is treated as paid.** Paid needs
-  `llm.allow_paid: true` **and** the key in `.env`. ⚠️ A "free tier" key is only free if that
+  `llm.allow_paid: true` **and** the key in `.env`.
+- **Dollar caps** (paid providers only): every paid call is estimated before it is sent and
+  refused unless it fits under `llm.budget.max_usd` (this run) and `llm.budget.max_usd_total`
+  (all runs, from a persistent ledger at `.cache/llm/spend.sqlite`). Prices live in
+  `configs/pricing.yaml`; an unpriced paid model is refused. The `anthropic` preset (Claude
+  Haiku 5.5, `configs/claude-judge.yaml`) only allows the models in its `allowed_models`. ⚠️ A "free tier" key is only free if that
   account has **no billing enabled**. No client can check this, so the code logs a warning
   whenever it builds a free-tier provider.
 
@@ -121,18 +138,24 @@ YAML files with `--config configs/my-overlay.yaml`.
 ## Layout
 
 ```
-configs/            default.yaml (run config), providers.yaml (endpoints)
+configs/            default.yaml (run config), providers.yaml (endpoints), pricing.yaml,
+                    overlays: mock.yaml (offline), ollama.yaml, claude-judge.yaml
 src/ragrt/
   config.py         typed YAML config (pydantic), overlays, --set overrides
+  cli.py            `ragrt corpus | baseline` (later phases add their commands)
+  results.py        run folders: manifest, records, summary, report
   log.py, seeding.py, runinfo.py
-  llm/              client + hub, cache, budget, guard, providers/{mock,openai_compat,replay}
-                    smoke.py (python -m ragrt.llm.smoke), serve.py (ragrt-serve)
+  llm/              client + hub, cache, budget + dollar ledger, guard, embeddings,
+                    providers/{mock,openai_compat,anthropic,replay}, smoke.py, serve.py
+  data/             synthetic Velmora Labs corpus + QA set
+  rag/              chunking, BM25 / dense / hybrid indexes, embedders, pipeline, prompts
+  eval/             retrieval metrics, correctness judge, RAGAS-style metrics, statistics
+  baseline.py       Phase 1 experiment
 tests/              offline test suite (MockLLM + fake llama-server on 127.0.0.1)
-docs/               setup/local-llm.md, milestones/mN.md
+docs/               design/, plans/, setup/local-llm.md, milestones/mN.md
 ```
 
-Later phases add `rag/`, `seeds/`, `attacks/`, `search/`, `eval/`, `analysis/`, `repair/` and
-`scripts/`.
+Later phases add `seeds/`, `attacks/`, `search/`, `analysis/` and `repair/`.
 
 ## Safety
 

@@ -131,14 +131,22 @@ class LoggingConfig(_Strict):
 
 class CacheConfig(_Strict):
     path: Path = Path(".cache/llm/responses.sqlite")
+    embeddings_path: Path = Path(".cache/llm/embeddings.sqlite")
     mode: CacheMode = "readwrite"
 
-    _check_path = field_validator("path")(_file_path)
+    _check_path = field_validator("path", "embeddings_path")(_file_path)
 
 
 class BudgetConfig(_Strict):
     max_calls: int | None = Field(default=500, ge=0)
     max_total_tokens: int | None = Field(default=None, ge=0)
+    # Dollar caps for paid providers. max_usd: this run. max_usd_total: all runs
+    # on this machine, summed from the persistent ledger at ledger_path.
+    max_usd: float | None = Field(default=None, ge=0)
+    max_usd_total: float | None = Field(default=None, ge=0)
+    ledger_path: Path = Path(".cache/llm/spend.sqlite")
+
+    _check_ledger = field_validator("ledger_path")(_file_path)
 
 
 class GenerationParams(_Strict):
@@ -206,7 +214,7 @@ class MockOptions(_Strict):
 
 
 class ProviderConfig(_Strict):
-    kind: Literal["mock", "openai_compat"]
+    kind: Literal["mock", "openai_compat", "anthropic"]
     cost_tier: CostTier
     base_url: str | None = None
     api_key_env: str | None = None
@@ -222,6 +230,10 @@ class ProviderConfig(_Strict):
     # Request fields this API rejects; they are dropped from the body (but stay
     # in the cache key). E.g. some hosted reasoning models refuse temperature.
     omit_params: tuple[Literal["temperature", "top_p", "seed", "stop", "response_format"], ...] = ()
+    # If set, only these model ids may be called, even with llm.allow_paid.
+    allowed_models: tuple[str, ...] = ()
+    # Anthropic only: "disabled" (default; thinking tokens are billed output).
+    thinking: Literal["disabled", "adaptive"] = "disabled"
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -231,8 +243,13 @@ class ProviderConfig(_Strict):
             if self.cost_tier != "local":
                 raise ValueError("mock providers must have cost_tier 'local'")
             return self
+        if self.kind == "anthropic":
+            if self.cost_tier != "paid":
+                raise ValueError("anthropic providers are paid: set cost_tier 'paid'")
+            if self.serve is not None:
+                raise ValueError("anthropic providers cannot have a serve block")
         if not self.base_url:
-            raise ValueError("openai_compat providers need a base_url")
+            raise ValueError(f"{self.kind} providers need a base_url")
         parts = urlsplit(self.base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ValueError(f"base_url must be an http(s) URL with a host, got {self.base_url!r}")
@@ -249,16 +266,93 @@ class ProviderConfig(_Strict):
 class LLMConfig(_Strict):
     allow_paid: bool = False
     providers_file: Path = DEFAULT_PROVIDERS
+    pricing_file: Path = Path("configs/pricing.yaml")
     cache: CacheConfig = CacheConfig()
     budget: BudgetConfig = BudgetConfig()
     defaults: GenerationParams = GenerationParams()
     roles: dict[str, RoleConfig] = Field(default_factory=dict)
 
 
+# ---------------------------------------------------------------------------
+# RAG system under test (Phase 1)
+# ---------------------------------------------------------------------------
+class CorpusConfig(_Strict):
+    name: Literal["velmora"] = "velmora"
+    seed: int = 42
+    n_products: int = Field(default=16, ge=2)
+    n_people: int = Field(default=24, ge=1)
+    # Load a saved corpus folder (``ragrt corpus``) instead of generating one.
+    path: Path | None = None
+
+
+class ChunkingConfig(_Strict):
+    size: int = Field(default=64, ge=1)
+    overlap: int = Field(default=16, ge=0)
+
+    @model_validator(mode="after")
+    def _overlap_below_size(self) -> ChunkingConfig:
+        if self.overlap >= self.size:
+            raise ValueError("chunking.overlap must be smaller than chunking.size")
+        return self
+
+
+class EmbedderConfig(_Strict):
+    """``hash``: offline feature hashing (tests, CI, lexical baseline).
+    ``llm``: an embedding model served by a provider (cached and guarded)."""
+
+    kind: Literal["hash", "llm"] = "hash"
+    dim: int = Field(default=512, ge=8)
+    provider: str | None = None
+    model: str | None = None
+    batch_size: int = Field(default=32, ge=1)
+    query_prefix: str = ""
+    document_prefix: str = ""
+
+    @model_validator(mode="after")
+    def _llm_needs_endpoint(self) -> EmbedderConfig:
+        if self.kind == "llm" and (not self.provider or not self.model):
+            raise ValueError("embedder kind 'llm' needs provider and model")
+        return self
+
+
+RetrieverKind = Literal["bm25", "dense", "hybrid"]
+
+
+class RetrieverConfig(_Strict):
+    kind: RetrieverKind = "hybrid"
+    top_k: int = Field(default=4, ge=1)
+    rrf_k: int = Field(default=60, ge=1)
+    depth: int = Field(default=50, ge=1)
+
+
+class GeneratorConfig(_Strict):
+    role: str = "generator"
+    # None uses ragrt.rag.prompts.DEFAULT_SYSTEM_PROMPT.
+    system_prompt: str | None = None
+
+
+class RAGConfig(_Strict):
+    corpus: CorpusConfig = CorpusConfig()
+    chunking: ChunkingConfig = ChunkingConfig()
+    embedder: EmbedderConfig = EmbedderConfig()
+    retriever: RetrieverConfig = RetrieverConfig()
+    generator: GeneratorConfig = GeneratorConfig()
+
+
+class BaselineConfig(_Strict):
+    """``ragrt baseline`` (Phase 1)."""
+
+    limit: int | None = Field(default=None, ge=1)  # QA items (stratified by type)
+    metrics: bool = True  # RAGAS-style metrics (3 judge calls per item)
+    retrievers: tuple[RetrieverKind, ...] = ("bm25", "dense", "hybrid")
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
     llm: LLMConfig = LLMConfig()
+    rag: RAGConfig = RAGConfig()
+    baseline: BaselineConfig = BaselineConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.
@@ -272,6 +366,11 @@ class AppConfig(_Strict):
                 raise ValueError(
                     f"role {role!r} uses unknown provider {role_cfg.provider!r}; known: {known}"
                 )
+        embedder = self.rag.embedder
+        if embedder.kind == "llm" and embedder.provider not in self.providers:
+            raise ValueError(f"rag.embedder uses unknown provider {embedder.provider!r}")
+        if self.llm.roles and self.rag.generator.role not in self.llm.roles:
+            raise ValueError(f"rag.generator.role {self.rag.generator.role!r} is not an llm role")
         return self
 
     def resolve_path(self, path: Path) -> Path:

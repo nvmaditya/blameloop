@@ -1,0 +1,13 @@
+# Overlay: move the judge to Claude Haiku 5.5 (paid, cheap). Use with
+#   uv run ragrt baseline --config configs/claude-judge.yaml
+# Everything else stays local. Needs ANTHROPIC_API_KEY in .env.
+llm:
+  allow_paid: true
+  budget:
+    max_usd: 2.00          # hard cap for this run
+    max_usd_total: 50.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite)
+  roles:
+    judge:
+      provider: anthropic
+      model: claude-haiku-5-5
+      max_tokens: 400

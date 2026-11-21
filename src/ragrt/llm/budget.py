@@ -23,6 +23,7 @@ class RoleUsage:
     cache_hits: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    usd: float = 0.0
 
 
 class CallBudget:
@@ -31,10 +32,17 @@ class CallBudget:
         max_calls: int | None,
         max_total_tokens: int | None = None,
         role_caps: Mapping[str, int] | None = None,
+        *,
+        max_usd: float | None = None,
+        max_usd_total: float | None = None,
     ) -> None:
         self.max_calls = max_calls
         self.max_total_tokens = max_total_tokens
         self.role_caps = dict(role_caps or {})
+        self.max_usd = max_usd
+        self.max_usd_total = max_usd_total
+        # Dollars spent by earlier runs (from the ledger), set when it is opened.
+        self.ledger_base_usd = 0.0
         self._roles: dict[str, RoleUsage] = {}
         self._lock = threading.Lock()
 
@@ -50,12 +58,33 @@ class CallBudget:
         return sum(r.prompt_tokens + r.completion_tokens for r in self._roles.values())
 
     @property
+    def spent_usd(self) -> float:
+        return sum(r.usd for r in self._roles.values())
+
+    @property
     def remaining_calls(self) -> int | None:
         return None if self.max_calls is None else max(0, self.max_calls - self.calls)
 
-    def reserve(self, role: str) -> None:
-        """Claim one call for ``role`` or raise BudgetExceededError."""
+    def reserve(self, role: str, *, est_usd: float = 0.0) -> None:
+        """Claim one call for ``role`` or raise BudgetExceededError.
+
+        ``est_usd`` is the most the call may cost (paid providers only): it is
+        refused unless it fits under both dollar caps, so a cap is never exceeded.
+        """
         with self._lock:
+            if est_usd > 0:
+                spent = self.spent_usd
+                if self.max_usd is not None and spent + est_usd > self.max_usd:
+                    raise BudgetExceededError(
+                        f"dollar budget: ${spent:.4f} spent of llm.budget.max_usd="
+                        f"${self.max_usd:.2f}; the next call may cost up to ${est_usd:.4f}"
+                    )
+                total = self.ledger_base_usd + spent + est_usd
+                if self.max_usd_total is not None and total > self.max_usd_total:
+                    raise BudgetExceededError(
+                        f"lifetime dollar budget: ${self.ledger_base_usd + spent:.4f} spent of "
+                        f"llm.budget.max_usd_total=${self.max_usd_total:.2f} (see the ledger)"
+                    )
             if self.max_calls is not None and self.calls >= self.max_calls:
                 raise BudgetExceededError(
                     f"LLM budget exhausted: max_calls={self.max_calls} real calls used "
@@ -77,6 +106,10 @@ class CallBudget:
             r.prompt_tokens += usage.prompt_tokens
             r.completion_tokens += usage.completion_tokens
 
+    def record_cost(self, role: str, usd: float) -> None:
+        with self._lock:
+            self._role(role).usd += usd
+
     def record_cache_hit(self, role: str) -> None:
         with self._lock:
             self._role(role).cache_hits += 1
@@ -89,7 +122,11 @@ class CallBudget:
             "cache_hits": sum(r["cache_hits"] for r in roles.values()),
             "prompt_tokens": sum(r["prompt_tokens"] for r in roles.values()),
             "completion_tokens": sum(r["completion_tokens"] for r in roles.values()),
+            "spent_usd": round(sum(r["usd"] for r in roles.values()), 6),
             "max_calls": self.max_calls,
             "max_total_tokens": self.max_total_tokens,
+            "max_usd": self.max_usd,
+            "max_usd_total": self.max_usd_total,
+            "ledger_base_usd": round(self.ledger_base_usd, 6),
             "roles": roles,
         }

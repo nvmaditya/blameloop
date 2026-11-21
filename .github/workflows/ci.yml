@@ -58,3 +58,8 @@ jobs:
 
       - name: Smoke (MockLLM)
         run: uv run python -m ragrt.llm.smoke --set llm.roles.smoke.provider=mock
+
+      - name: Commands end to end (MockLLM, hash embeddings)
+        run: |
+          uv run ragrt corpus --config configs/mock.yaml
+          uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10

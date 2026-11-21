@@ -56,3 +56,37 @@ llm:
       provider: llamacpp_generator
       model: llama-3.2-3b-instruct-q4_k_m
       max_tokens: 64
+
+# The RAG system under test (Phase 1). Everything here is part of the config
+# hash, so two runs with the same hash used the same corpus, chunks and index.
+rag:
+  corpus:
+    name: velmora       # synthetic fictional company (ragrt.data.synth)
+    seed: 42
+    n_products: 16
+    n_people: 24
+    path: null          # or a folder written by `ragrt corpus`
+  chunking:
+    size: 64            # words per chunk (whole sentences)
+    overlap: 16         # words of trailing sentences repeated in the next chunk
+  embedder:
+    kind: llm           # hash = offline feature hashing (tests / CI)
+    provider: llamacpp_embed
+    model: nomic-embed-text-v1.5-q8_0
+    batch_size: 32
+    query_prefix: "search_query: "        # nomic-embed task prefixes
+    document_prefix: "search_document: "
+  retriever:
+    kind: hybrid        # bm25 | dense | hybrid (reciprocal rank fusion)
+    top_k: 4
+    rrf_k: 60
+    depth: 50
+  generator:
+    role: generator
+    system_prompt: null # null = ragrt.rag.prompts.DEFAULT_SYSTEM_PROMPT
+
+# `ragrt baseline` (Phase 1): score the unattacked system.
+baseline:
+  limit: null           # all QA items; e.g. 20 for a quick run (stratified by type)
+  metrics: true         # RAGAS-style metrics: 3 judge calls per item
+  retrievers: [bm25, dense, hybrid]   # retrieval-only comparison (no LLM calls)

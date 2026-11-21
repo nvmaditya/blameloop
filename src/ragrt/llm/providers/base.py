@@ -4,9 +4,11 @@ budgeting here — that lives in LLMClient so every provider gets it for free.""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 
 from ragrt.config import ProviderConfig
-from ragrt.llm.types import ChatRequest, ChatResponse
+from ragrt.llm.errors import ProviderConfigError
+from ragrt.llm.types import ChatRequest, ChatResponse, EmbeddingResult
 
 
 class Provider(ABC):
@@ -17,6 +19,10 @@ class Provider(ABC):
     @abstractmethod
     def complete(self, request: ChatRequest) -> ChatResponse:
         """Send one request. Must raise an LLMError subclass on failure."""
+
+    def embed(self, model: str, inputs: Sequence[str]) -> EmbeddingResult:
+        """Embed a batch of texts. Providers without an embeddings API refuse."""
+        raise ProviderConfigError(f"provider {self.name!r} does not support embeddings")
 
     def ensure_model(self, model: str) -> None:  # noqa: B027 - optional hook
         """Optionally verify the endpoint is serving ``model``. Default: no-op."""

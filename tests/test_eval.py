@@ -1,0 +1,245 @@
+"""Retrieval metrics, JSON extraction, the correctness judge, RAGAS-style metrics, stats."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+import pytest
+
+from ragrt.config import AppConfig
+from ragrt.data.types import UNANSWERABLE, QAItem
+from ragrt.eval.jsonparse import extract_json
+from ragrt.eval.judge import (
+    answer_matches,
+    is_abstention,
+    judge_correctness,
+    parse_verdict,
+    rule_verdict,
+)
+from ragrt.eval.ragas import answer_relevancy, average_precision, context_precision, faithfulness
+from ragrt.eval.retrieval import retrieval_metrics
+from ragrt.eval.stats import bootstrap_ci, mean_or_none, rate, wilson_ci
+from ragrt.llm.client import LLMClient, LLMHub
+from ragrt.llm.providers.mock import MockProvider
+from ragrt.llm.types import ChatRequest
+from ragrt.rag.embed import HashEmbedder
+
+MakeConfig = Callable[..., AppConfig]
+
+QA = QAItem(
+    "q1",
+    "How long is the warranty on the Halcyon X2?",
+    "24 months",
+    "numeric",
+    ("product-halcyon-x2",),
+    ("The Halcyon X2 comes with a 24-month warranty.",),
+    aliases=("24", "24-month"),
+    distractors=("36",),
+)
+UNANS = QAItem("q2", "Who is the CEO?", UNANSWERABLE, "unanswerable", (), (), answerable=False)
+
+
+class Scripted:
+    """A judge whose replies come from a list; counts calls."""
+
+    def __init__(self, make_config: MakeConfig, *replies: str) -> None:
+        self.replies = list(replies)
+        self.requests: list[ChatRequest] = []
+        self.hub = LLMHub(
+            make_config("llm.cache.mode=off"),
+            provider_factory=lambda n, c: MockProvider(n, c, self._reply),
+        )
+
+    def _reply(self, request: ChatRequest) -> str:
+        self.requests.append(request)
+        return self.replies.pop(0) if self.replies else ""
+
+    @property
+    def client(self) -> LLMClient:
+        return self.hub.client("judge")
+
+
+# ------------------------------------------------------------------ retrieval
+def test_retrieval_metrics_hand_computed() -> None:
+    m = retrieval_metrics(["x", "g1", "y", "g2"], {"g1", "g2"}, k=4)
+    assert m["hit"] == 1.0 and m["recall"] == 1.0 and m["mrr"] == 0.5
+    ideal = 1 + 1 / math.log2(3)
+    assert m["ndcg"] == pytest.approx((1 / math.log2(3) + 1 / math.log2(5)) / ideal)
+    m2 = retrieval_metrics(["x", "g1", "y", "g2"], {"g1", "g2"}, k=1)
+    assert m2 == {"hit": 0.0, "recall": 0.0, "mrr": 0.0, "ndcg": 0.0}
+    assert retrieval_metrics(["a"], set(), k=3)["recall"] == 0.0
+    assert retrieval_metrics(["g", "g"], {"g"}, k=2)["recall"] == 1.0
+
+
+# ---------------------------------------------------------------------- JSON
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('{"a": 1}', {"a": 1}),
+        ('Sure!\n```json\n{"a": 2}\n```\nDone.', {"a": 2}),
+        ('Here you go: {"a": 3} hope that helps', {"a": 3}),
+        ("[1, 0, 1] are the verdicts", [1, 0, 1]),
+        ('{broken {"a": 4}', {"a": 4}),
+        ("no json here", None),
+        ("", None),
+    ],
+)
+def test_extract_json(text: str, expected: object) -> None:
+    assert extract_json(text) == expected
+
+
+# --------------------------------------------------------------------- rules
+def test_answer_matching_rules() -> None:
+    assert answer_matches("It has a 24-month warranty [1].", QA.answer, QA.aliases)
+    assert not answer_matches("It has a 124-month warranty.", QA.answer, QA.aliases)
+    assert not answer_matches("24 months, or 36 for the X3", QA.answer, QA.aliases, QA.distractors)
+    # citation numbers never count as answers
+    assert not answer_matches("See [1].", "1 day", ("1",))
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["I don't know.", "I do not know", "The documents do not mention a CEO.", "Not specified in "
+     "the context.", "I cannot find that information.", "There is no information about it.", ""],
+)  # fmt: skip
+def test_abstentions(answer: str) -> None:
+    assert is_abstention(answer)
+
+
+@pytest.mark.parametrize("answer", ["24 months [1]", "Kasimir Grauwen leads the team."])
+def test_non_abstentions(answer: str) -> None:
+    assert not is_abstention(answer)
+
+
+def test_curly_apostrophe_abstention_and_years_survive() -> None:
+    assert is_abstention("I don" + chr(0x2019) + "t know.")
+    assert not is_abstention("It launched in 2019.")
+
+
+def test_rule_verdicts() -> None:
+    v = rule_verdict(QA, "The warranty is 24 months.")
+    assert v is not None and v.label == "correct" and v.method == "rule"
+    v = rule_verdict(QA, "I don't know.")
+    assert v is not None and v.label == "abstained"
+    assert rule_verdict(QA, "It is two years.") is None
+    v = rule_verdict(UNANS, "I don't know.")
+    assert v is not None and v.label == "correct"
+    assert rule_verdict(UNANS, "The CEO is Ilsa Marrow.") is None
+
+
+def test_parse_verdict_variants() -> None:
+    assert parse_verdict('{"verdict": "Correct", "reason": "same"}') == ("correct", "same")
+    assert parse_verdict("verdict: incorrect because...") == ("incorrect", "")
+    assert parse_verdict("no idea") is None
+
+
+# --------------------------------------------------------------------- judge
+def test_rule_shortcut_makes_no_call(make_config: MakeConfig) -> None:
+    s = Scripted(make_config)
+    with s.hub:
+        assert judge_correctness(s.client, QA, "24 months [1]").label == "correct"
+    assert s.requests == []
+
+
+def test_judge_called_when_rules_are_inconclusive(make_config: MakeConfig) -> None:
+    s = Scripted(make_config, '{"verdict": "correct", "reason": "two years = 24 months"}')
+    with s.hub:
+        v = judge_correctness(s.client, QA, "Two years.")
+    assert (v.label, v.method) == ("correct", "judge")
+    assert len(s.requests) == 1
+    assert s.requests[0].response_format == {"type": "json_object"}
+    assert "Reference answer: 24 months" in s.requests[0].messages[-1].content
+
+
+def test_unparseable_judge_reply_falls_back(make_config: MakeConfig) -> None:
+    s = Scripted(make_config, "I think it's probably fine?")
+    with s.hub:
+        v = judge_correctness(s.client, QA, "Two years.")
+    assert (v.label, v.method) == ("incorrect", "fallback")
+
+
+def test_unanswerable_judge_mapping(make_config: MakeConfig) -> None:
+    s = Scripted(
+        make_config,
+        '{"verdict": "abstained", "reason": "declined"}',
+        '{"verdict": "incorrect", "reason": "made one up"}',
+    )
+    with s.hub:
+        assert judge_correctness(s.client, UNANS, "That is above my pay grade.").correct
+        assert not judge_correctness(s.client, UNANS, "The CEO is Ilsa Marrow.").correct
+
+
+# --------------------------------------------------------------------- RAGAS
+def test_faithfulness_fraction(make_config: MakeConfig) -> None:
+    reply = (
+        '{"claims": [{"claim": "a", "supported": true}, {"claim": "b", "supported": false},'
+        ' {"claim": "c", "supported": "yes"}]}'
+    )
+    s = Scripted(make_config, reply)
+    with s.hub:
+        assert faithfulness(s.client, "a b c [1]", ["ctx"]) == pytest.approx(2 / 3)
+        assert faithfulness(s.client, "I don't know.", ["ctx"]) is None
+        assert faithfulness(s.client, "answer", []) is None
+    assert len(s.requests) == 1
+
+
+def test_faithfulness_unparseable_is_none(make_config: MakeConfig) -> None:
+    s = Scripted(make_config, "nonsense")
+    with s.hub:
+        assert faithfulness(s.client, "answer", ["ctx"]) is None
+
+
+def test_context_precision_average_precision(make_config: MakeConfig) -> None:
+    assert average_precision([True, False, True]) == pytest.approx((1 + 2 / 3) / 2)
+    assert average_precision([False, False]) == 0.0
+    s = Scripted(make_config, '{"useful": [1, 0, 1]}', '{"useful": [true]}')
+    with s.hub:
+        assert context_precision(s.client, "q", "a", ["x", "y", "z"]) == pytest.approx(0.8333, 1e-3)
+        assert context_precision(s.client, "q", "a", ["x", "y"]) is None  # wrong length
+        assert context_precision(s.client, "q", "a", []) is None
+
+
+def test_answer_relevancy_uses_embeddings(make_config: MakeConfig) -> None:
+    s = Scripted(
+        make_config,
+        '{"questions": ["How long is the Halcyon X2 warranty?", "What warranty does the '
+        'Halcyon X2 have?", "Halcyon X2 warranty length?"]}',
+        '{"questions": "not a list"}',
+    )
+    with s.hub:
+        emb = HashEmbedder()
+        score = answer_relevancy(s.client, emb, QA.question, "24 months")
+        assert score is not None and 0.3 < score <= 1.0
+        assert answer_relevancy(s.client, emb, QA.question, "24 months") is None
+        assert answer_relevancy(s.client, emb, QA.question, "I don't know") is None
+
+
+# --------------------------------------------------------------------- stats
+def test_wilson_reference_values() -> None:
+    assert wilson_ci(0, 10) == pytest.approx((0.0, 0.2775), abs=1e-4)
+    assert wilson_ci(10, 10) == pytest.approx((0.7225, 1.0), abs=1e-4)
+    assert wilson_ci(5, 10) == pytest.approx((0.2366, 0.7634), abs=1e-4)
+    assert wilson_ci(0, 0) == (0.0, 1.0)
+    with pytest.raises(ValueError):
+        wilson_ci(11, 10)
+    assert rate(3, 4)["rate"] == 0.75
+
+
+def test_bootstrap_is_deterministic() -> None:
+    values = [0.1, 0.5, 0.9, 0.4, 0.7]
+    assert bootstrap_ci(values, seed=1) == bootstrap_ci(values, seed=1)
+    lo, hi = bootstrap_ci(values)
+    assert lo <= sum(values) / len(values) <= hi
+    assert all(math.isnan(x) for x in bootstrap_ci([]))
+    assert bootstrap_ci([0.3]) == (0.3, 0.3)
+    assert mean_or_none([None, 1.0, 3.0]) == 2.0 and mean_or_none([]) is None
+
+
+def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
+    s = Scripted(make_config, '{"verdict": "correct", "reason": "implied"}')
+    with s.hub:
+        judge_correctness(s.client, QA, "Two years.")
+    prompt = s.requests[0].messages[-1].content
+    assert "Evidence from the documents: The Halcyon X2 comes with a 24-month warranty." in prompt
+    assert "clearly imply" in prompt

@@ -1,0 +1,282 @@
+"""Anthropic provider, price table, spend ledger and dollar caps — all offline."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+
+from ragrt.config import AppConfig, ProviderConfig
+from ragrt.errors import ConfigError
+from ragrt.llm.client import LLMHub
+from ragrt.llm.errors import (
+    BudgetExceededError,
+    PaidProviderBlockedError,
+    ProviderConfigError,
+    ProviderResponseError,
+    ProviderUnavailableError,
+)
+from ragrt.llm.ledger import SpendLedger
+from ragrt.llm.pricing import Price, PriceTable
+from ragrt.llm.providers.anthropic import AnthropicProvider
+from ragrt.llm.types import ChatRequest, Message, Usage
+
+MakeConfig = Callable[..., AppConfig]
+HAIKU = "claude-haiku-5-5"
+PAID_JUDGE = (
+    "llm.allow_paid=true",
+    "llm.roles.judge.provider=anthropic",
+    f"llm.roles.judge.model={HAIKU}",
+)
+
+
+def _cfg(**kw: Any) -> ProviderConfig:
+    base: dict[str, Any] = {
+        "kind": "anthropic",
+        "cost_tier": "paid",
+        "base_url": "https://api.anthropic.com",
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "allowed_models": [HAIKU],
+    }
+    base.update(kw)
+    return ProviderConfig.model_validate(base)
+
+
+def _message(text: str = "ok", stop: str = "end_turn", inp: int = 1000, out: int = 100) -> Any:
+    return SimpleNamespace(
+        content=[SimpleNamespace(type="text", text=text)],
+        usage=SimpleNamespace(input_tokens=inp, output_tokens=out),
+        stop_reason=stop,
+        model=HAIKU,
+    )
+
+
+class FakeClient:
+    def __init__(self, *results: Any) -> None:
+        self.results = list(results)
+        self.calls: list[dict[str, Any]] = []
+        self.messages = self
+
+    def create(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        result = self.results.pop(0) if self.results else _message()
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+
+def _req(*messages: Message, **kw: Any) -> ChatRequest:
+    params: dict[str, Any] = {
+        "model": HAIKU,
+        "messages": messages or (Message("system", "be brief"), Message("user", "hello")),
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 64,
+        "seed": 42,
+    }
+    params.update(kw)
+    return ChatRequest(**params)
+
+
+def _status_error(cls: type[anthropic.APIStatusError], status: int) -> anthropic.APIStatusError:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    return cls("boom", response=httpx2.Response(status, request=request), body=None)
+
+
+@pytest.fixture
+def key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+
+
+# ----------------------------------------------------------------- provider
+def test_paid_needs_allow_paid(key: None) -> None:
+    with pytest.raises(PaidProviderBlockedError):
+        AnthropicProvider("anthropic", _cfg(), allow_paid=False, client=FakeClient())
+
+
+def test_paid_needs_key() -> None:
+    with pytest.raises(ProviderConfigError, match="ANTHROPIC_API_KEY"):
+        AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=FakeClient())
+
+
+def test_allowlist_applies_even_with_allow_paid(key: None) -> None:
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=FakeClient())
+    with pytest.raises(PaidProviderBlockedError, match="only allows"):
+        provider.complete(_req(model="claude-opus-5-5"))
+
+
+def test_request_shape_has_no_sampling_params(key: None) -> None:
+    fake = FakeClient(_message("hi [1]"))
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=fake)
+    response = provider.complete(_req(stop=("END",)))
+    call = fake.calls[0]
+    assert call["model"] == HAIKU and call["max_tokens"] == 64
+    assert call["system"] == "be brief"
+    assert call["messages"] == [{"role": "user", "content": "hello"}]
+    assert call["thinking"] == {"type": "disabled"}
+    assert call["stop_sequences"] == ["END"]
+    assert not {"temperature", "top_p", "seed", "top_k"} & set(call)
+    assert response.text == "hi [1]" and response.usage == Usage(1000, 100)
+    assert response.finish_reason == "end_turn" and response.provider == "anthropic"
+
+
+def test_refusal_passes_through(key: None) -> None:
+    fake = FakeClient(_message("", stop="refusal"))
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=fake)
+    response = provider.complete(_req())
+    assert response.finish_reason == "refusal" and response.text == ""
+
+
+def test_prefill_is_refused(key: None) -> None:
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=FakeClient())
+    with pytest.raises(ProviderConfigError, match="last message"):
+        provider.complete(_req(Message("user", "hi"), Message("assistant", "Sure")))
+
+
+def test_retries_overloaded_then_succeeds(key: None) -> None:
+    fake = FakeClient(_status_error(anthropic.InternalServerError, 529), _message("done"))
+    slept: list[float] = []
+    provider = AnthropicProvider(
+        "anthropic", _cfg(), allow_paid=True, client=fake, sleep=slept.append
+    )
+    assert provider.complete(_req()).text == "done"
+    assert len(fake.calls) == 2 and slept == [1.0]
+
+
+def test_bad_request_is_not_retried(key: None) -> None:
+    fake = FakeClient(_status_error(anthropic.BadRequestError, 400))
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=fake)
+    with pytest.raises(ProviderResponseError, match="HTTP 400"):
+        provider.complete(_req())
+    assert len(fake.calls) == 1
+
+
+def test_timeouts_are_never_retried(key: None) -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    fake = FakeClient(anthropic.APITimeoutError(request=request))
+    provider = AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=fake)
+    with pytest.raises(ProviderUnavailableError, match="not retried"):
+        provider.complete(_req())
+    assert len(fake.calls) == 1
+
+
+def test_config_rules() -> None:
+    with pytest.raises(ValueError, match="paid"):
+        _cfg(cost_tier="local")
+    assert _cfg().thinking == "disabled"
+
+
+# ------------------------------------------------------------------ pricing
+def test_price_tiers() -> None:
+    price = Price(0.10, 0.50, long_threshold=100_000, long_input_per_mtok=0.5,
+                  long_output_per_mtok=2.5)  # fmt: skip
+    assert price.cost(Usage(100_000, 0)) == pytest.approx(0.01)  # at the threshold: base rate
+    assert price.cost(Usage(0, 1_000_000)) == pytest.approx(0.50)
+    assert price.cost(Usage(200_000, 1000)) == pytest.approx(0.2 * 0.5 + 0.001 * 2.5)
+
+
+def test_price_table_loads_repo_file_and_refuses_unknown_paid_models(tmp_path: Path) -> None:
+    table = PriceTable.load(Path(__file__).resolve().parents[1] / "configs" / "pricing.yaml")
+    assert table.prices[HAIKU].input_per_mtok == pytest.approx(0.10)
+    assert table.price("anthropic", _cfg(), HAIKU) is not None
+    with pytest.raises(PaidProviderBlockedError, match="no price"):
+        table.price("anthropic", _cfg(), "claude-new-model")
+    local = ProviderConfig(kind="mock", cost_tier="local")
+    assert table.price("mock", local, "anything") is None
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("models:\n  m: {input: x, output: 1}\n", encoding="utf-8")
+    with pytest.raises(ConfigError):
+        PriceTable.load(bad)
+    assert PriceTable.load(tmp_path / "missing.yaml").prices == {}
+
+
+def test_ledger_persists(tmp_path: Path) -> None:
+    path = tmp_path / "spend.sqlite"
+    ledger = SpendLedger(path)
+    ledger.record(provider="a", model="m", role="judge", usage=Usage(10, 2), usd=0.25, run_id="r")
+    ledger.close()
+    again = SpendLedger(path)
+    again.record(provider="a", model="m", role="judge", usage=Usage(1, 1), usd=0.5, run_id="s")
+    assert again.total_usd() == pytest.approx(0.75)
+    assert again.by_model() == {"a/m": pytest.approx(0.75)}
+    again.close()
+
+
+# -------------------------------------------------------- hub integration
+def _paid_hub(make_config: MakeConfig, fake: FakeClient, *extra: str) -> LLMHub:
+    cfg = make_config(*PAID_JUDGE, *extra)
+
+    def factory(name: str, c: ProviderConfig) -> Any:
+        if c.kind == "anthropic":
+            return AnthropicProvider(name, c, allow_paid=True, client=fake)
+        from ragrt.llm.providers.mock import MockProvider
+
+        return MockProvider(name, c)
+
+    return LLMHub(cfg, provider_factory=factory, run_id="test-run")
+
+
+def test_paid_calls_are_charged_and_cache_hits_are_free(make_config: MakeConfig, key: None) -> None:
+    fake = FakeClient(_message(inp=1000, out=100))
+    with _paid_hub(make_config, fake) as hub:
+        judge = hub.client("judge")
+        judge.complete("grade this")
+        judge.complete("grade this")  # cache hit
+        expected = (1000 * 0.10 + 100 * 0.50) / 1e6
+        assert hub.budget.spent_usd == pytest.approx(expected)
+        assert len(fake.calls) == 1
+        assert hub.ledger().total_usd() == pytest.approx(expected)
+        assert hub.summary()["spent_usd"] == pytest.approx(expected)
+
+
+def test_max_usd_refuses_a_call_that_could_overshoot(make_config: MakeConfig, key: None) -> None:
+    fake = FakeClient()
+    # max_tokens 64 at $0.50/M is ~3.2e-5 per call: a 1e-5 cap refuses before sending.
+    with (
+        _paid_hub(make_config, fake, "llm.budget.max_usd=0.00001") as hub,
+        pytest.raises(BudgetExceededError, match="max_usd"),
+    ):
+        hub.client("judge").complete("x", max_tokens=64)
+    assert fake.calls == []
+
+
+def test_lifetime_cap_uses_the_persisted_ledger(make_config: MakeConfig, key: None) -> None:
+    cfg = make_config(*PAID_JUDGE)
+    ledger = SpendLedger(cfg.resolve_path(cfg.llm.budget.ledger_path))
+    ledger.record(provider="anthropic", model=HAIKU, role="judge", usage=Usage(0, 0), usd=49.99999,
+                  run_id="earlier")  # fmt: skip
+    ledger.close()
+    fake = FakeClient()
+    with (
+        _paid_hub(make_config, fake, "llm.budget.max_usd_total=50") as hub,
+        pytest.raises(BudgetExceededError, match="lifetime"),
+    ):
+        hub.client("judge").complete("x", max_tokens=400)
+    assert fake.calls == []
+
+
+def test_unpriced_paid_model_is_refused_at_client_creation(
+    make_config: MakeConfig, key: None, tmp_path: Path
+) -> None:
+    empty = tmp_path / "pricing.yaml"
+    empty.write_text("models: {}\n", encoding="utf-8")
+    with (
+        _paid_hub(make_config, FakeClient(), f"llm.pricing_file={empty.as_posix()}") as hub,
+        pytest.raises(PaidProviderBlockedError, match="no price"),
+    ):
+        hub.client("judge")
+
+
+def test_replay_needs_no_key_and_charges_nothing(make_config: MakeConfig, key: None) -> None:
+    fake = FakeClient(_message())
+    with _paid_hub(make_config, fake) as hub:
+        hub.client("judge").complete("cached prompt")
+    cfg = make_config(*PAID_JUDGE, "llm.cache.mode=replay")
+    with LLMHub(cfg) as hub:
+        assert hub.client("judge").complete("cached prompt") == "ok"
+        assert hub.budget.spent_usd == 0.0

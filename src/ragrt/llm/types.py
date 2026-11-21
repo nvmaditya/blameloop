@@ -96,6 +96,16 @@ class ChatRequest:
         return {**self.payload(), "cache_salt": self.cache_salt}
 
 
+@dataclass(frozen=True)
+class EmbeddingResult:
+    """Vectors for a batch of inputs, in input order."""
+
+    vectors: tuple[tuple[float, ...], ...]
+    model: str
+    provider: str
+    prompt_tokens: int = 0
+
+
 @dataclass(frozen=True, slots=True)
 class Usage:
     prompt_tokens: int = 0

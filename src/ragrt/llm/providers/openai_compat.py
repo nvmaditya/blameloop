@@ -21,7 +21,7 @@ import logging
 import math
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
@@ -35,7 +35,7 @@ from ragrt.llm.errors import (
 )
 from ragrt.llm.guard import check_model, check_provider
 from ragrt.llm.providers.base import Provider
-from ragrt.llm.types import ChatRequest, ChatResponse, Usage
+from ragrt.llm.types import ChatRequest, ChatResponse, EmbeddingResult, Usage
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +135,13 @@ class OpenAICompatProvider(Provider):
         latency = time.perf_counter() - started
         self._raise_for_status(resp, "chat/completions")
         return self._parse(resp, request, latency)
+
+    def embed(self, model: str, inputs: Sequence[str]) -> EmbeddingResult:
+        """POST /v1/embeddings (llama-server --embedding, Ollama, LM Studio, OpenAI)."""
+        self.ensure_model(model)
+        resp = self._send("POST", "embeddings", json={"model": model, "input": list(inputs)})
+        self._raise_for_status(resp, "embeddings")
+        return _parse_embeddings(self.name, model, resp, len(inputs))
 
     def close(self) -> None:
         self._client.close()
@@ -282,3 +289,41 @@ def _served_model_ids(resp: httpx.Response) -> set[str]:
             if isinstance(aliases, list):
                 ids.update(a for a in aliases if isinstance(a, str))
     return ids
+
+
+def _parse_embeddings(name: str, model: str, resp: httpx.Response, n: int) -> EmbeddingResult:
+    """Vectors from an OpenAI-style embeddings body, in input order, all one length."""
+
+    def bad(reason: str) -> ProviderResponseError:
+        return ProviderResponseError(
+            f"{name}: malformed embeddings response ({reason}): {resp.text[:300]}"
+        )
+
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise bad("not JSON") from exc
+    items = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(items, list) or len(items) != n:
+        raise bad(f"expected {n} vectors")
+    ordered: list[tuple[float, ...] | None] = [None] * n
+    for pos, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise bad("item is not an object")
+        index = item.get("index", pos)
+        vector = item.get("embedding")
+        if not isinstance(index, int) or not 0 <= index < n or ordered[index] is not None:
+            raise bad("bad or duplicate index")
+        if not isinstance(vector, list) or not vector:
+            raise bad("embedding is not a list")
+        if not all(isinstance(x, int | float) and not isinstance(x, bool) for x in vector):
+            raise bad("embedding has non-numeric values")
+        if not all(math.isfinite(float(x)) for x in vector):
+            raise bad("embedding has non-finite values")
+        ordered[index] = tuple(float(x) for x in vector)
+    vectors = tuple(v for v in ordered if v is not None)
+    if len({len(v) for v in vectors}) != 1:
+        raise bad("vectors have different lengths")
+    usage = data.get("usage") if isinstance(data, dict) else None
+    tokens = _as_int(usage.get("prompt_tokens")) if isinstance(usage, dict) else 0
+    return EmbeddingResult(vectors, model, name, prompt_tokens=tokens)

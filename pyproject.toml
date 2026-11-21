@@ -13,10 +13,13 @@ license-files = ["LICENSE"]
 # results reproducible across the Windows and macOS machines.
 requires-python = ">=3.11,<3.12"
 # Direct dependencies are pinned exactly; uv.lock pins everything transitive.
-# Phase 0 deliberately has no ML dependencies: the LLM layer only speaks HTTP
-# (OpenAI-compatible) so it stays light and installs in seconds in CI.
+# No torch: embeddings and reranking go through HTTP servers (llama.cpp,
+# Ollama) or the LLM, so CI stays light. numpy stays on 2.4.x (2.5 needs 3.12).
 dependencies = [
+    # Official Claude SDK, used only by the opt-in "anthropic" provider (paid).
+    "anthropic==2.12.0",
     "httpx==0.28.1",
+    "numpy==2.4.6",
     "pydantic==2.14.3",
     "python-dotenv==1.2.4",
     "pyyaml==6.0.3",
@@ -32,6 +35,7 @@ dev = [
 ]
 
 [project.scripts]
+ragrt = "ragrt.cli:main"
 ragrt-smoke = "ragrt.llm.smoke:main"
 ragrt-serve = "ragrt.llm.serve:main"
 
@@ -52,6 +56,8 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PTH"]
 [tool.ruff.lint.per-file-ignores]
 # Look-alike Unicode dots are the attack under test there.
 "tests/test_guard.py" = ["RUF001"]
+# Corpus templates: one fact per line reads better than wrapped strings.
+"src/ragrt/data/synth.py" = ["E501"]
 
 # ---------------------------------------------------------------------------
 # Types

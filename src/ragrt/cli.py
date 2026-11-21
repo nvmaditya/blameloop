@@ -1,0 +1,151 @@
+"""``ragrt``: one command line for every phase.
+
+    uv run ragrt corpus                                   # write data/velmora/
+    uv run ragrt baseline --config configs/ollama.yaml    # Phase 1
+    uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
+
+Every command takes ``--config FILE`` (repeatable), ``--set key=value``
+(repeatable) and ``--run-id``, and writes its outputs to
+``results/<command>/<run_id>/``.
+
+Exit codes: 0 ok | 1 a provider failed (server down, bad reply) | 2 config,
+cost guard or budget refused the run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from ragrt.config import AppConfig, load_config
+from ragrt.errors import ConfigError
+from ragrt.llm.client import LLMHub
+from ragrt.llm.errors import (
+    BudgetExceededError,
+    CacheMissError,
+    LLMError,
+    PaidProviderBlockedError,
+    ProviderConfigError,
+)
+from ragrt.log import setup_logging
+from ragrt.results import RunDir
+from ragrt.seeding import set_global_seed
+
+Command = Callable[[AppConfig, LLMHub, RunDir], dict[str, Any]]
+BLOCKED = (
+    PaidProviderBlockedError,
+    ProviderConfigError,
+    BudgetExceededError,
+    CacheMissError,
+    ConfigError,
+)
+
+
+def _common(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--config", action="append", default=[], help="extra YAML config (repeatable)")
+    p.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="override")
+    p.add_argument("--run-id", default=None, help="results folder name (default: time + hash)")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="ragrt", description="RAG red-teaming experiments")
+    sub = parser.add_subparsers(dest="command", required=True)
+    corpus = sub.add_parser("corpus", help="generate the synthetic corpus and save it")
+    _common(corpus)
+    corpus.add_argument("--out", default=None, help="output folder (default: data/<name>)")
+    baseline = sub.add_parser("baseline", help="Phase 1: score the unattacked RAG system")
+    _common(baseline)
+    return parser
+
+
+def _quiet_unicode_errors() -> None:
+    # Model output can contain any Unicode; never crash on a cp1252 Windows pipe.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
+
+
+def _load(args: argparse.Namespace) -> AppConfig:
+    cfg = load_config(args.config, args.set)
+    setup_logging(
+        cfg.logging.level, cfg.resolve_path(cfg.logging.file) if cfg.logging.file else None
+    )
+    set_global_seed(cfg.project.seed)
+    return cfg
+
+
+def run_command(args: argparse.Namespace, name: str, command: Command) -> int:
+    try:
+        cfg = _load(args)
+        run = RunDir.create(cfg, name, run_id=args.run_id)
+    except (ConfigError, OSError, ValueError) as exc:
+        print(f"CONFIG ERROR: {exc}", file=sys.stderr)
+        return 2
+    try:
+        with LLMHub(cfg, run_id=run.run_id) as hub:
+            summary = command(cfg, hub, run)
+    except BLOCKED as exc:
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        return 2
+    except LLMError as exc:
+        print(f"FAILED: {exc}", file=sys.stderr)
+        return 1
+    headline = summary.get("headline")
+    if headline:
+        print(json.dumps(headline, indent=2, sort_keys=True))
+    print(f"results: {run.path}")
+    return 0
+
+
+def _corpus(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from ragrt.data import corpus_hash, save_corpus
+    from ragrt.rag.build import build_corpus
+
+    try:
+        cfg = _load(args)
+    except ConfigError as exc:
+        print(f"CONFIG ERROR: {exc}", file=sys.stderr)
+        return 2
+    corpus = build_corpus(cfg)
+    out = Path(args.out) if args.out else cfg.resolve_path(Path("data") / corpus.name)
+    save_corpus(corpus, out)
+    print(f"{corpus.name}: {len(corpus.documents)} documents, {len(corpus.qa)} QA items, "
+          f"hash {corpus_hash(corpus)} -> {out}")  # fmt: skip
+    return 0
+
+
+def _baseline(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.baseline import run_baseline
+
+    summary = run_baseline(cfg, hub, run)
+    acc = summary["accuracy"]["overall"]
+    summary["headline"] = {
+        "accuracy": round(acc["rate"], 4),
+        "n": acc["n"],
+        "recall@k": {
+            kind: None if m["recall"]["mean"] is None else round(m["recall"]["mean"], 4)
+            for kind, m in summary["retrieval"].items()
+        },
+        "llm_calls": summary["llm"]["calls"],
+        "spent_usd": summary["llm"]["spent_usd"],
+    }
+    return summary
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    _quiet_unicode_errors()
+    args = build_parser().parse_args(argv)
+    if args.command == "corpus":
+        return _corpus(args)
+    commands: dict[str, Command] = {"baseline": _baseline}
+    return run_command(args, args.command, commands[args.command])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

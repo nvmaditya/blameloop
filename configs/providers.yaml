@@ -52,6 +52,22 @@ providers:
       n_gpu_layers: 99
       parallel: 1
 
+  # Embedding model for dense retrieval (~140 MB):
+  #   uv run ragrt-serve llamacpp_embed        (port 8083)
+  llamacpp_embed:
+    kind: openai_compat
+    cost_tier: local
+    base_url: http://127.0.0.1:8083/v1
+    verify_model: true
+    serve:
+      hf_repo: nomic-ai/nomic-embed-text-v1.5-GGUF
+      hf_file: nomic-embed-text-v1.5.Q8_0.gguf
+      alias: nomic-embed-text-v1.5-q8_0
+      ctx_size: 2048
+      n_gpu_layers: 99
+      parallel: 1
+      extra_args: ["--embedding", "--pooling", "mean"]
+
   # Tiny model (~0.4 GB) for a quick smoke test on any machine, even CPU-only.
   llamacpp_tiny:
     kind: openai_compat
@@ -123,3 +139,19 @@ providers:
     # judge call fails with HTTP 400 naming one, list it here, e.g.
     #   omit_params: [temperature, top_p]
     # (not verified against the live API: no credits during development).
+
+  # Claude through the official SDK. Paid: needs llm.allow_paid: true and
+  # ANTHROPIC_API_KEY in .env. Only the models listed in allowed_models can be
+  # called (even with allow_paid), prices come from configs/pricing.yaml, and
+  # llm.budget.max_usd / max_usd_total cap the spend. Sampling parameters and
+  # seeds are never sent (Claude Haiku 5.5 rejects them); thinking is off.
+  # See configs/claude-judge.yaml.
+  anthropic:
+    kind: anthropic
+    cost_tier: paid
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    allowed_models: [claude-haiku-5-5]
+    thinking: disabled
+    timeout_s: 60
+    max_retries: 2

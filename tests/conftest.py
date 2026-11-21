@@ -14,7 +14,15 @@ from ragrt.config import AppConfig, load_config
 from ragrt.llm.client import LLMHub
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KEY_VARS = ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "HF_TOKEN")
+KEY_VARS = (
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_API_KEY",
+    "HF_TOKEN",
+)
 
 
 def _loopback(host: str) -> bool:
@@ -49,7 +57,13 @@ def make_config(tmp_path: Path) -> Callable[..., AppConfig]:
     """Real configs/ files + a temp cache + caller overrides. Roles default to mock."""
 
     def _make(*overrides: str, mock_roles: bool = True) -> AppConfig:
-        base = [f"llm.cache.path={(tmp_path / 'cache.sqlite').as_posix()}"]
+        base = [
+            f"llm.cache.path={(tmp_path / 'cache.sqlite').as_posix()}",
+            f"llm.cache.embeddings_path={(tmp_path / 'embeddings.sqlite').as_posix()}",
+            f"llm.budget.ledger_path={(tmp_path / 'spend.sqlite').as_posix()}",
+            f"project.results_dir={(tmp_path / 'results').as_posix()}",
+            "rag.embedder.kind=hash",
+        ]
         if mock_roles:
             base += [
                 f"llm.roles.{role}.provider=mock"

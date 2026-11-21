@@ -9,15 +9,16 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ragrt.config import MockOptions, ProviderConfig
 from ragrt.llm.providers.base import Provider
-from ragrt.llm.types import ChatRequest, ChatResponse, Usage
+from ragrt.llm.types import ChatRequest, ChatResponse, EmbeddingResult, Usage
 
 Responder = Callable[[ChatRequest], str]
 
 MOCK_FINGERPRINT = "mock-1"
+MOCK_EMBED_DIM = 16
 
 
 class MockProvider(Provider):
@@ -31,6 +32,7 @@ class MockProvider(Provider):
         self.options = self.config.mock or MockOptions()
         self.responder = responder
         self.requests: list[ChatRequest] = []
+        self.embed_batches: list[tuple[str, ...]] = []
         self._lock = threading.Lock()
 
     @property
@@ -56,6 +58,17 @@ class MockProvider(Provider):
             finish_reason=finish,
             system_fingerprint=MOCK_FINGERPRINT,
         )
+
+    def embed(self, model: str, inputs: Sequence[str]) -> EmbeddingResult:
+        """Deterministic pseudo-random vectors: same (model, text) -> same vector."""
+        with self._lock:
+            self.embed_batches.append(tuple(inputs))
+        vectors = []
+        for text in inputs:
+            digest = hashlib.sha256(f"{model}\x00{text}".encode()).digest()
+            vectors.append(tuple((b - 127.5) / 127.5 for b in digest[:MOCK_EMBED_DIM]))
+        tokens = sum(len(t.split()) for t in inputs)
+        return EmbeddingResult(tuple(vectors), model, self.name, prompt_tokens=tokens)
 
     def _reply(self, request: ChatRequest) -> str:
         if self.responder is not None:
