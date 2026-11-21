@@ -113,7 +113,7 @@ ragrt/
   - A model allowlist lives in the provider preset.
 - **Dollar ledger.**
   - `llm.budget.max_usd` caps each run.
-  - `llm.budget.ledger` points to a persistent SQLite ledger of real paid calls, with
+  - `llm.budget.ledger_path` points to a persistent SQLite ledger of real paid calls, with
     `max_usd_total` as a lifetime cap.
   - Prices come from `configs/pricing.yaml`. A paid model without a price entry is refused.
 

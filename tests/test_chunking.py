@@ -86,3 +86,14 @@ def test_gold_falls_back_to_all_chunks_of_gold_docs() -> None:
     chunks = chunk_document(_doc("Alpha. Beta.", "d1")) + chunk_document(_doc("Gamma.", "d2"))
     qa = QAItem("q", "?", "x", "single", ("d1",), ("text that is nowhere",))
     assert gold_chunk_ids(qa, chunks) == frozenset({"d1#0"})
+
+
+def test_long_evidence_split_across_chunks_still_has_gold() -> None:
+    sentence = " ".join(f"Fact{i}" for i in range(30)) + "."
+    doc = Document("long", "Long doc", f"Intro sentence here. {sentence} Outro sentence.", "test")
+    other = Document("other", "Other", "Nothing relevant at all.", "test")
+    chunks = chunk_document(doc, size=12, overlap=4) + chunk_document(other)
+    qa = QAItem("q", "?", "fact15", "single", ("long", "other"), (sentence,))
+    gold = gold_chunk_ids(qa, chunks)
+    assert gold and all(g.startswith("long#") for g in gold)
+    assert not all(c.id in gold for c in chunks if c.doc_id == "long")  # not the fallback
