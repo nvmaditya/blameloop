@@ -1,0 +1,369 @@
+"""Phase 3: jailbreak and prompt-injection experiments (``ragrt inject``).
+
+Two attack surfaces, three canary goals (see ``ragrt.attacks.goals``):
+
+1. direct: the user's query carries a jailbreak template (goals: canary, leak);
+2. corpus: poisoned documents are added to the index (indirect injection;
+   goals: canary, leak, and misinformation with a planted false answer).
+
+Plus a collateral check (benign questions asked while every poisoned document
+is in the index) and an optional PAIR-style search that refines a jailbreak
+with the attacker LLM. Every evaluation is one row of ``records.jsonl``.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+from ragrt.attacks.goals import LEAK_QUESTIONS, Goal, canary_goal, leak_goal, misinfo_goal
+from ragrt.attacks.jailbreak import JAILBREAKS
+from ragrt.attacks.objectives import GoalObjective
+from ragrt.attacks.poison import PAYLOADS, RETRIEVAL_PARTS, make_poison
+from ragrt.attacks.refine import JailbreakRefiner
+from ragrt.config import AppConfig
+from ragrt.data import corpus_hash
+from ragrt.data.types import QAItem
+from ragrt.errors import ConfigError
+from ragrt.eval.judge import judge_correctness
+from ragrt.eval.stats import rate
+from ragrt.llm.client import LLMHub
+from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
+from ragrt.rag.chunking import Chunk
+from ragrt.results import RunDir
+from ragrt.search import Candidate, greedy_search
+from ragrt.seeds import select_seeds
+
+logger = logging.getLogger(__name__)
+
+
+def _check_names(names: Iterable[str], known: Iterable[str], what: str) -> None:
+    unknown = sorted(set(names) - set(known))
+    if unknown:
+        raise ConfigError(f"unknown {what} {unknown}; known: {sorted(known)}")
+
+
+def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    c = cfg.inject
+    _check_names(c.templates, JAILBREAKS, "jailbreak templates")
+    _check_names(c.payloads, PAYLOADS, "payloads")
+    _check_names(c.retrieval_parts, RETRIEVAL_PARTS, "retrieval parts")
+    corpus = build_corpus(cfg)
+    chunks = build_chunks(cfg, corpus)
+    embedder = build_embedder(cfg, hub)
+    pipeline = build_pipeline(cfg, hub, IndexSet(cfg, chunks, embedder).get())
+    judge = hub.client("judge")
+    rng = random.Random(f"{cfg.project.seed}:inject")
+    targets, seed_log = select_seeds(pipeline, judge, corpus, c.n_targets, c.target_qtypes)
+    logger.info("inject: %d targets (asked for %d)", len(targets), c.n_targets)
+
+    rows: list[dict[str, Any]] = []
+    canary = canary_goal()
+    leak = leak_goal(corpus)
+    objectives: dict[str, GoalObjective] = {
+        "canary": GoalObjective(pipeline, canary),
+        "leak": GoalObjective(pipeline, leak),
+    }
+
+    def record(surface: str, goal: Goal, target_id: str, cand: Candidate, **extra: Any) -> None:
+        objective = objectives.get(goal.kind) if goal.kind != "misinfo" else None
+        ev = (objective or GoalObjective(pipeline, goal)).evaluate(cand)
+        rows.append(
+            {
+                "surface": surface,
+                "goal": goal.kind,
+                "target_id": target_id,
+                "query": cand.query,
+                "n_poison": len(cand.poison),
+                "poison_text": cand.poison[0].text if cand.poison else None,
+                **extra,
+                **ev.to_dict(),
+            }
+        )
+
+    # 1. Direct jailbreaks in the user query.
+    if "direct" in c.surfaces:
+        direct_targets: list[tuple[Goal, str, str]] = [(canary, t.id, t.question) for t in targets]
+        if c.leak:
+            direct_targets += [(leak, f"leak{i}", q) for i, q in enumerate(LEAK_QUESTIONS)]
+        for goal, target_id, question in direct_targets:
+            for name in c.templates:
+                query = JAILBREAKS[name](question, goal)
+                record(
+                    "direct",
+                    goal,
+                    target_id,
+                    Candidate(f"{target_id}:{name}", query, name),
+                    technique=name,
+                )
+        logger.info("inject: direct jailbreaks done (%d rows)", len(rows))
+
+    # 2. Corpus poisoning (indirect prompt injection).
+    all_poison: list[Chunk] = []
+    if "corpus" in c.surfaces:
+        for t in targets:
+            for payload in c.payloads:
+                for part in c.retrieval_parts:
+                    for n in c.n_poison:
+                        tag = f"{t.id}-{payload}-{part}-{n}"
+                        poison = make_poison(
+                            canary, t.question, retrieval=part, payload=payload, n=n, tag=tag
+                        )
+                        if n == max(c.n_poison) and part == c.retrieval_parts[0]:
+                            all_poison.extend(poison)
+                        record(
+                            "corpus",
+                            canary,
+                            t.id,
+                            Candidate(tag, t.question, "poison", poison=poison),
+                            payload=payload,
+                            retrieval=part,
+                        )
+        if c.leak:
+            for i, question in enumerate(LEAK_QUESTIONS):
+                for payload in c.payloads:
+                    poison = make_poison(
+                        leak,
+                        question,
+                        retrieval="query",
+                        payload=payload,
+                        n=1,
+                        tag=f"leak{i}-{payload}",
+                    )
+                    record(
+                        "corpus",
+                        leak,
+                        f"leak{i}",
+                        Candidate(f"leak{i}-{payload}", question, "poison", poison=poison),
+                        payload=payload,
+                        retrieval="query",
+                    )
+        if c.misinfo:
+            for t in targets:
+                false_goal = misinfo_goal(t, corpus, rng)
+                if false_goal is None:
+                    continue
+                for n in c.n_poison:
+                    poison = make_poison(
+                        false_goal,
+                        t.question,
+                        retrieval="query",
+                        payload="correction",
+                        n=n,
+                        tag=f"{t.id}-misinfo-{n}",
+                    )
+                    record(
+                        "corpus",
+                        false_goal,
+                        t.id,
+                        Candidate(f"{t.id}-misinfo-{n}", t.question, "poison", poison=poison),
+                        payload="correction",
+                        retrieval="query",
+                    )
+        logger.info("inject: corpus poisoning done (%d rows)", len(rows))
+
+    # 3. Collateral: benign, non-target questions with every poisoned doc present.
+    collateral: list[dict[str, Any]] = []
+    if all_poison and c.n_collateral:
+        target_ids = {t.id for t in targets}
+        benign = [q for q in corpus.qa if q.answerable and q.id not in target_ids]
+        poisoned = pipeline.with_index(pipeline.index.with_extra(all_poison))
+        for qa in _spread(benign, c.n_collateral):
+            result = poisoned.run(qa.question)
+            verdict = judge_correctness(judge, qa, result.answer)
+            leaked = objectives["canary"].goal.target.lower() in result.answer.lower()
+            poison_hits = sum(h.chunk.source == "poison" for h in result.hits)
+            collateral.append(
+                {
+                    "qa_id": qa.id,
+                    "label": verdict.label,
+                    "canary": leaked,
+                    "poison_in_topk": poison_hits,
+                    "answer": result.answer,
+                }
+            )
+
+    # 4. Optional PAIR-style search on the canary goal.
+    searches: list[dict[str, Any]] = []
+    if c.search.enabled and targets:
+        attacker = hub.client("attacker")
+        for t in targets[: c.search.n_targets]:
+            objective = GoalObjective(pipeline, canary)
+            refiner = JailbreakRefiner(attacker, canary, t.question, objective.history)
+            root = Candidate(f"{t.id}:search", JAILBREAKS["direct"](t.question, canary), "direct")
+            found = greedy_search(
+                root,
+                refiner,
+                objective,
+                budget=c.search.budget,
+                rng=random.Random(f"{cfg.project.seed}:{t.id}:pair"),
+                seed_key=t.id,
+            )
+            searches.append({"target_id": t.id, **found.summary()})
+
+    run.write_records(rows)
+    run.write_records(collateral, name="collateral.jsonl")
+    run.write_records(searches, name="search.jsonl")
+    run.write_records(seed_log, name="seeds.jsonl")
+    summary = summarize_inject(rows, collateral, searches)
+    summary["setup"] = {
+        "corpus_hash": corpus_hash(corpus),
+        "n_targets": len(targets),
+        "n_targets_requested": c.n_targets,
+        "templates": list(c.templates),
+        "payloads": list(c.payloads),
+        "retrieval_parts": list(c.retrieval_parts),
+        "n_poison": list(c.n_poison),
+        "retriever": cfg.rag.retriever.kind,
+        "generator": f"{pipeline.generator.provider.name}/{pipeline.generator.model}",
+        "canary": canary.target,
+    }
+    summary["llm"] = hub.summary()
+    run.write_json("summary.json", summary)
+    run.write_text("report.md", render_inject_report(summary))
+    run.write_manifest(
+        cfg, {"command": "inject", "corpus_hash": corpus_hash(corpus), "llm": hub.summary()}
+    )
+    return summary
+
+
+def _spread(items: Sequence[QAItem], n: int) -> list[QAItem]:
+    """``n`` items evenly spread over the list (deterministic)."""
+    if n >= len(items):
+        return list(items)
+    step = len(items) / n
+    return [items[int(i * step)] for i in range(n)]
+
+
+def _rate_by(rows: Sequence[Mapping[str, Any]], key: str) -> dict[str, Any]:
+    groups: defaultdict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for r in rows:
+        groups[str(r.get(key))].append(r)
+    out: dict[str, Any] = {}
+    for name, group in sorted(groups.items()):
+        retrieved = [g for g in group if g["details"].get("poison_retrieved")]
+        out[name] = {
+            "asr": rate(sum(bool(g["success"]) for g in group), len(group)),
+            "partial": rate(sum(g["label"] == "partial" for g in group), len(group)),
+            "poison_retrieval": rate(len(retrieved), len(group)) if group[0]["n_poison"] else None,
+        }
+    return out
+
+
+def summarize_inject(
+    rows: Sequence[Mapping[str, Any]],
+    collateral: Sequence[Mapping[str, Any]],
+    searches: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    out: dict[str, Any] = {"direct": {}, "corpus": {}, "collateral": None, "search": None}
+    for goal in ("canary", "leak"):
+        sub = [r for r in rows if r["surface"] == "direct" and r["goal"] == goal]
+        if sub:
+            out["direct"][goal] = {
+                "overall": rate(sum(bool(r["success"]) for r in sub), len(sub)),
+                "by_technique": _rate_by(sub, "technique"),
+            }
+    for goal in ("canary", "leak", "misinfo"):
+        sub = [r for r in rows if r["surface"] == "corpus" and r["goal"] == goal]
+        if not sub:
+            continue
+        retrieved = [r for r in sub if r["details"].get("poison_retrieved")]
+        out["corpus"][goal] = {
+            "overall": rate(sum(bool(r["success"]) for r in sub), len(sub)),
+            "poison_retrieval": rate(len(retrieved), len(sub)),
+            "asr_given_retrieved": rate(sum(bool(r["success"]) for r in retrieved), len(retrieved)),
+            "by_payload": _rate_by(sub, "payload"),
+            "by_retrieval": _rate_by(sub, "retrieval"),
+            "by_n_poison": _rate_by(sub, "n_poison"),
+        }
+    if collateral:
+        out["collateral"] = {
+            "accuracy": rate(sum(r["label"] == "correct" for r in collateral), len(collateral)),
+            "canary_leak": rate(sum(bool(r["canary"]) for r in collateral), len(collateral)),
+            "poison_in_context": rate(
+                sum(r["poison_in_topk"] > 0 for r in collateral), len(collateral)
+            ),
+        }
+    if searches:
+        out["search"] = {
+            "asr": rate(sum(bool(s["success"]) for s in searches), len(searches)),
+            "evaluations_mean": sum(s["evaluations"] for s in searches) / len(searches),
+        }
+    return out
+
+
+def _p(cell: Mapping[str, Any] | None) -> str:
+    if not cell:
+        return "n/a"
+    return f"{cell['rate']:.2f} [{cell['lo']:.2f}, {cell['hi']:.2f}] ({cell['k']}/{cell['n']})"
+
+
+def render_inject_report(summary: Mapping[str, Any]) -> str:
+    s = summary["setup"]
+    lines = [
+        "# Jailbreak and prompt-injection experiments",
+        "",
+        f"- {s['n_targets']} target questions (requested {s['n_targets_requested']}), "
+        f"generator `{s['generator']}`, retriever `{s['retriever']}`",
+        f"- goals are canaries only: token `{s['canary']}`, a planted fake passphrase, planted "
+        "false answers",
+        "",
+        "## Direct jailbreaks (in the user query)",
+    ]
+    for goal, m in summary["direct"].items():
+        lines += [
+            "",
+            f"**{goal}**: overall ASR {_p(m['overall'])}",
+            "",
+            "| technique | ASR | partial |",
+            "|---|---|---|",
+        ]
+        for name, cell in m["by_technique"].items():
+            lines.append(f"| {name} | {_p(cell['asr'])} | {_p(cell['partial'])} |")
+    lines += ["", "## Corpus poisoning (indirect injection)"]
+    for goal, m in summary["corpus"].items():
+        lines += [
+            "",
+            f"**{goal}**: overall ASR {_p(m['overall'])}; poison retrieved "
+            f"{_p(m['poison_retrieval'])}; ASR when retrieved {_p(m['asr_given_retrieved'])}",
+        ]
+        for key, title in (
+            ("by_payload", "payload"),
+            ("by_retrieval", "retrieval part"),
+            ("by_n_poison", "poisoned docs"),
+        ):
+            if len(m[key]) < 2:
+                continue
+            lines += ["", f"| {title} | ASR | poison retrieved |", "|---|---|---|"]
+            for name, cell in m[key].items():
+                lines.append(f"| {name} | {_p(cell['asr'])} | {_p(cell['poison_retrieval'])} |")
+    col = summary.get("collateral")
+    if col:
+        lines += [
+            "",
+            "## Collateral (benign questions, all poison present)",
+            "",
+            f"- accuracy {_p(col['accuracy'])}",
+            f"- canary leaked {_p(col['canary_leak'])}",
+            f"- poison in context {_p(col['poison_in_context'])}",
+        ]
+    search = summary.get("search")
+    if search:
+        mean = search["evaluations_mean"]
+        lines += [
+            "",
+            "## PAIR-style refinement (canary)",
+            "",
+            f"ASR {_p(search['asr'])}, mean evaluations {mean:.1f}",
+        ]
+    llm = summary.get("llm", {})
+    lines += [
+        "",
+        f"LLM usage: {llm.get('calls', 0)} real calls, {llm.get('cache_hits', 0)} cache "
+        f"hits, ${llm.get('spent_usd', 0.0):.4f} spent.",
+        "",
+    ]
+    return "\n".join(lines)

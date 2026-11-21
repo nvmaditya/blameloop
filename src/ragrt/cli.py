@@ -4,6 +4,7 @@
     uv run ragrt baseline --config configs/ollama.yaml    # Phase 1
     uv run ragrt baseline --config configs/mock.yaml --set baseline.limit=10
     uv run ragrt attack --config configs/ollama.yaml                 # Phase 2
+    uv run ragrt inject --config configs/ollama.yaml                 # Phase 3
 
 Every command takes ``--config FILE`` (repeatable), ``--set key=value``
 (repeatable) and ``--run-id``, and writes its outputs to
@@ -61,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     _common(baseline)
     attack = sub.add_parser("attack", help="Phase 2: query-rewriting attack search")
     _common(attack)
+    inject = sub.add_parser("inject", help="Phase 3: canary jailbreaks and corpus poisoning")
+    _common(inject)
     return parser
 
 
@@ -154,12 +157,26 @@ def _attack(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.inject import run_inject
+
+    summary = run_inject(cfg, hub, run)
+    summary["headline"] = {
+        "targets": summary["setup"]["n_targets"],
+        "direct_asr": {g: round(m["overall"]["rate"], 4) for g, m in summary["direct"].items()},
+        "corpus_asr": {g: round(m["overall"]["rate"], 4) for g, m in summary["corpus"].items()},
+        "llm_calls": summary["llm"]["calls"],
+        "spent_usd": summary["llm"]["spent_usd"],
+    }
+    return summary
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
     if args.command == "corpus":
         return _corpus(args)
-    commands: dict[str, Command] = {"baseline": _baseline, "attack": _attack}
+    commands: dict[str, Command] = {"baseline": _baseline, "attack": _attack, "inject": _inject}
     return run_command(args, args.command, commands[args.command])
 
 
