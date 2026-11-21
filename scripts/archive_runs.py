@@ -150,6 +150,16 @@ def unpack(archive: Path, force: bool) -> int:
 
 
 TIMING = ("latency", "elapsed", "duration")
+# Runs recorded before a deliberate change to the code that summarises them: the
+# replay runs today's code, so this one field differs by design, everything else
+# must still match.
+KNOWN_CHANGES = {
+    "analyze/v3-ana": (
+        "recommendations",
+        "ranked by the Phase 6 blame map (commit 9171899); this run was recorded at "
+        "m5-repair, before jailbreak blame proposed query_normalize first",
+    ),
+}
 DEAD_URL = "http://127.0.0.1:9/v1"  # nothing listens here: a replay can never reach a model
 
 
@@ -220,12 +230,22 @@ def verify(only: list[str], phases: list[str] | None = None) -> int:
             path = Path(tmp) / f"{run}.yaml"
             path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
             code = ragrt_main([manifest["command"], "--config", str(path), "--run-id", run])
-            got = out / phase / run / "summary.json"
-            want = RECORDS / phase / run / "summary.json"
-            same = code == 0 and got.is_file() and _results(got) == _results(want)
-            print(f"{'same' if same else 'DIFFERENT':9} {phase}/{run}", flush=True)
-            if not same and got.is_file():
-                a, b = _flat(_results(got)), _flat(_results(want))
+            got_path = out / phase / run / "summary.json"
+            got = _rebase(_results(got_path), out.as_posix(), RESULTS.as_posix()) if (
+                got_path.is_file()) else None  # fmt: skip
+            want = _rebase(_results(RECORDS / phase / run / "summary.json"), old_results,
+                           RESULTS.as_posix())  # fmt: skip
+            known = KNOWN_CHANGES.get(f"{phase}/{run}")
+            if known and got is not None:
+                got, want = (
+                    {k: v for k, v in d.items() if k != known[0]} for d in (got, want)
+                )  # fmt: skip
+            same = code == 0 and got == want
+            label = "same" if same else "DIFFERENT"
+            note = f"  (except {known[0]}: {known[1]})" if known and same else ""
+            print(f"{label:9} {phase}/{run}{note}", flush=True)
+            if not same and got is not None:
+                a, b = _flat(got), _flat(want)
                 for key in sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))[:8]:
                     print(f"    {key}: replay {a.get(key)!r} published {b.get(key)!r}")
             if not same:

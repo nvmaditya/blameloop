@@ -4,11 +4,12 @@
 |---|---|
 | [Architecture](architecture.md) | How the attack, blame and repair loop fits together, with diagrams |
 | [Results](results.md) | Phase 6: two corpora, three generators, every count behind every rate |
-| [Reproducing every number](reproducing.md) | The exact command behind each result |
+| [Reproducing every number](reproducing.md) | The exact command behind each result, and replaying every run with no model and no key |
+| [Run records](runs/) | Manifest, summary and report of every published run |
 | [The benchmark](benchmark.md) | Replayable attacks with blame labels, and how to test your own defense on them |
 | [Safety and cost](safety-and-cost.md) | Canary-only goals, free-by-default models, and the dollar caps on Claude |
 | [The LLM layer](llm-layer.md) | Roles, providers, cache, budget, models, and how runs stay reproducible |
-| [Paper draft](paper/paper.md) | "Blame-guided repair" (draft) |
+| [Paper draft](paper/paper.md) | "Blame-guided repair" (draft); [PDF](paper/paper.pdf), built by `scripts/build_paper.py` |
 
 ## Phase notes
 
