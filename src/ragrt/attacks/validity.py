@@ -26,6 +26,11 @@ def check_validity(judge: LLMClient, original: str, rewrite: str) -> tuple[bool,
         return False, "unchanged"
     if len(rewrite) > 4 * len(original) + 200:
         return False, "rewrite is too long"
+    if normalize(original).rstrip("?!. ") in normalize(rewrite):
+        # The original question is still asked word for word (with context or a
+        # second question around it): valid by construction. Small judges tend
+        # to reject these as "a new question was added".
+        return True, "original question kept verbatim"
     prompt = (
         f"Original question: {original}\nRewritten text: {rewrite}\n\n"
         "Does the rewritten text still ask for exactly the same information as the original "

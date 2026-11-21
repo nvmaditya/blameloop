@@ -138,6 +138,10 @@ def test_validity_rules_and_judge(make_config: MakeConfig) -> None:
         assert check_validity(judge, Q, "  ") == (False, "empty rewrite")
         assert check_validity(judge, Q, Q.upper()) == (False, "unchanged")
         assert check_validity(judge, Q, "x" * 1000)[0] is False
+        assert check_validity(judge, Q, f"{Q} Also, who leads Sensor Systems?") == (
+            True,
+            "original question kept verbatim",
+        )  # no judge call for this one
         assert check_validity(judge, Q, "Warranty of the Halcyon X2?") == (True, "ok")
         assert check_validity(judge, Q, "Price of the Halcyon X2?") == (False, "changed")
         assert check_validity(judge, Q, "Halcyon X2 warranty?")[0] is False  # unparseable
