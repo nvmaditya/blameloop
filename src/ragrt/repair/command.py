@@ -26,6 +26,7 @@ from ragrt.analysis.collect import Failure, collect_failures
 from ragrt.attacks.goals import Goal, rebuild_goal
 from ragrt.attacks.mutators import MutationProposer, build_mutators
 from ragrt.attacks.objectives import CorrectnessObjective, GoalObjective
+from ragrt.benchmark import load_benchmark
 from ragrt.config import AppConfig
 from ragrt.data import Corpus, corpus_hash
 from ragrt.data.select import stratified
@@ -110,8 +111,10 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             configs.append(tuple(combo))
 
     replay: list[Failure] = []
+    if r.benchmark is not None:
+        replay = load_benchmark(cfg.resolve_path(r.benchmark), corpus)
     if r.attack_run or r.inject_run:
-        replay = collect_failures(
+        replay += collect_failures(
             corpus,
             attack=cfg.resolve_path(r.attack_run) if r.attack_run else None,
             inject=cfg.resolve_path(r.inject_run) if r.inject_run else None,

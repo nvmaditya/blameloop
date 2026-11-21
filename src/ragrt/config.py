@@ -443,6 +443,7 @@ class RepairConfig(_Strict):
 
     attack_run: Path | None = None  # replay its successful query attacks
     inject_run: Path | None = None  # replay its successful jailbreaks / poisonings
+    benchmark: Path | None = None  # replay a benchmark folder (ragrt export)
     analyze_run: Path | None = None  # take the recommended defenses from it
     defenses: tuple[str, ...] = ()  # empty: the analyze recommendations, else all
     combined: bool = True  # also evaluate all chosen defenses together
@@ -484,6 +485,17 @@ class RealCorpusConfig(_Strict):
     checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
 
 
+class ExportConfig(_Strict):
+    """``ragrt export``: release a run's successful attacks as a benchmark."""
+
+    name: str | None = None  # default: the corpus name
+    out: Path | None = None  # default: benchmark/<name>
+    baseline_run: Path | None = None
+    attack_run: Path | None = None
+    inject_run: Path | None = None
+    analyze_run: Path | None = None  # its failures.jsonl supplies the blame labels
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -496,6 +508,7 @@ class AppConfig(_Strict):
     repair: RepairConfig = RepairConfig()
     agree: AgreeConfig = AgreeConfig()
     realcorpus: RealCorpusConfig = RealCorpusConfig()
+    export: ExportConfig = ExportConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.
