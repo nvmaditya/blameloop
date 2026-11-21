@@ -1,0 +1,11 @@
+# The GSA handbook corpus rebuilt with markdown cleaner v2 (wrapped list items
+# kept whole, bare "<" kept, Slack channels kept, truncated aliases dropped).
+# Same pages, same production-style RAG settings as configs/gsa-handbook.yaml;
+# put it after that file:
+#   --config configs/gsa-handbook.yaml --config configs/gsa-handbook-v2.yaml
+rag:
+  corpus:
+    path: corpora/gsa-handbook-v2
+realcorpus:
+  name: gsa-handbook-v2
+  out: corpora/gsa-handbook-v2
