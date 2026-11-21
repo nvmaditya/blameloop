@@ -113,9 +113,22 @@ uv run python scripts/archive_runs.py unpack dist/ragrt-runs-m6.1-durable.tar.gz
 uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml --set llm.cache.mode=replay --set llm.allow_paid=false --run-id gs-base-replay
 ```
 
-The replayed `summary.json` equals the one in `docs/runs/baseline/gs-base/`. The
-same holds for every command in sections 1 and 2; `unpack` checks every checksum
-before it writes, and will not overwrite existing caches without `--force`.
+The replayed `summary.json` equals the one in `docs/runs/baseline/gs-base/` (all
+but the `llm` block, which counts calls and dollars, and wall-clock latencies).
+To check every published run at once:
+
+```bash
+uv run python scripts/archive_runs.py verify
+```
+
+It re-runs each of the 30 published chain runs from the config in its manifest,
+with every provider URL on a closed port, and compares each summary with
+`docs/runs/`. On a fresh checkout restored from the archive, with no `.env`, no API
+key and no model, all 30 matched. One field differs by design: the defense
+ranking in `analyze/v3-ana`, which was recorded at `m5-repair`, before Phase 6
+changed the blame map (commit `9171899`); its failures, blame labels and clusters
+match. `unpack` checks every checksum before it writes, and will not overwrite
+existing caches without `--force`.
 
 The maintainer refreshes the records and the archive after new runs with
 `scripts/archive_runs.py records` and `scripts/archive_runs.py pack`.
