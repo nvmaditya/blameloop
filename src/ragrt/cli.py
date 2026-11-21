@@ -19,6 +19,7 @@ cost guard or budget refused the run.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from collections.abc import Callable, Sequence
@@ -92,6 +93,13 @@ def _load(args: argparse.Namespace) -> AppConfig:
     return cfg
 
 
+def _drop_if_empty(run: RunDir) -> None:
+    """A run that failed before writing anything leaves no folder behind, so the
+    same --run-id can be retried."""
+    with contextlib.suppress(OSError):
+        run.path.rmdir()  # only succeeds when the folder is empty
+
+
 def run_command(args: argparse.Namespace, name: str, command: Command) -> int:
     try:
         cfg = _load(args)
@@ -103,9 +111,11 @@ def run_command(args: argparse.Namespace, name: str, command: Command) -> int:
         with LLMHub(cfg, run_id=run.run_id) as hub:
             summary = command(cfg, hub, run)
     except BLOCKED as exc:
+        _drop_if_empty(run)
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
     except LLMError as exc:
+        _drop_if_empty(run)
         print(f"FAILED: {exc}", file=sys.stderr)
         return 1
     headline = summary.get("headline")

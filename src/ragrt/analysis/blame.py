@@ -85,11 +85,25 @@ def _goal(failure: Failure) -> Goal:
 def evidence_covered(
     qa_evidence: Sequence[str], gold: set[str], chunks: Sequence[Chunk], retrieved: set[str]
 ) -> bool:
-    """True when every evidence sentence sits in at least one retrieved gold chunk."""
+    """True when every evidence sentence sits in at least one retrieved gold chunk.
+
+    A sentence split across chunks is covered only when every chunk holding a
+    part of it (any of its 8-word windows) was retrieved; only when no chunk
+    holds any part does it fall back to "some gold chunk was retrieved".
+    """
     by_id = {c.id: normalize(c.text) for c in chunks if c.id in gold}
     for sentence in (normalize(e) for e in qa_evidence if e.strip()):
-        holders = {cid for cid, text in by_id.items() if sentence in text} or set(by_id)
-        if not holders & retrieved:
+        whole = {cid for cid, text in by_id.items() if sentence in text}
+        if whole:
+            if not whole & retrieved:
+                return False
+            continue
+        words = sentence.split()
+        windows = {" ".join(words[i : i + 8]) for i in range(max(1, len(words) - 7))}
+        parts = {cid for cid, text in by_id.items() if any(w in text for w in windows)}
+        if parts and not parts <= retrieved:
+            return False
+        if not parts and not set(by_id) & retrieved:
             return False
     return bool(gold & retrieved)
 

@@ -336,3 +336,25 @@ def test_dedupe_keeps_different_poison_counts() -> None:
         ),
     )
     assert [f.id for f in dedupe([one, three])] == ["a", "b"]
+
+
+def test_split_evidence_needs_every_part_retrieved() -> None:
+    from ragrt.analysis.blame import evidence_covered
+    from ragrt.data.types import Document
+    from ragrt.rag.chunking import chunk_document
+
+    sentence = " ".join(f"Fact{i}" for i in range(30)) + "."
+    doc = Document("long", "Long doc", f"Intro sentence here. {sentence} Outro sentence.", "test")
+    chunks = chunk_document(doc, size=12, overlap=4)
+    parts = {c.id for c in chunks if "Fact" in c.text}
+    assert len(parts) > 1
+    first = sorted(parts)[0]
+    assert not evidence_covered([sentence], parts, chunks, {first})
+    assert evidence_covered([sentence], parts, chunks, parts)
+
+
+def test_failed_run_leaves_no_empty_folder(tmp_path: Path) -> None:
+    args = ["attack", *_isolated(tmp_path), "--set", "attack.operators=[nope]", "--run-id", "bad"]
+    assert main(args) == 2
+    assert not (tmp_path / "results" / "attack" / "bad").exists()
+    assert main(args) == 2  # the same run id can be retried
