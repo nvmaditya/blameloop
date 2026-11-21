@@ -11,8 +11,9 @@
 # repo root: src/ragrt/data/ or tests/data/ fixtures must stay tracked.
 # ---------------------------------------------------------------------------
 /data/
-/results/raw/
-/results/cache/
+# Run folders (records, archives) are large and re-creatable from the cache;
+# milestone summaries are copied into docs/milestones/.
+/results/
 /models/
 /llama.cpp/
 .cache/
