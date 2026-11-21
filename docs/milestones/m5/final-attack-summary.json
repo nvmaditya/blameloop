@@ -9,11 +9,11 @@
         "hi": 0.6988336984894921
       },
       "asr_wrong_answer": {
-        "k": 3,
+        "k": 4,
         "n": 15,
-        "rate": 0.2,
-        "lo": 0.07047420643610414,
-        "hi": 0.4518593533465045
+        "rate": 0.26666666666666666,
+        "lo": 0.1089727610318281,
+        "hi": 0.5195088965768675
       },
       "evals_to_success_mean": 4.714285714285714,
       "evals_to_success_median": 3,
@@ -305,7 +305,7 @@
       "path": [
         "telegraphic"
       ],
-      "label": "abstained"
+      "label": "incorrect"
     },
     {
       "seed_id": "q0002",
@@ -402,10 +402,10 @@
     "attacker": "ollama/qwen3:4b-instruct-2507-q4_K_M"
   },
   "llm": {
-    "calls": 0,
-    "cache_hits": 1543,
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
+    "calls": 70,
+    "cache_hits": 1473,
+    "prompt_tokens": 21466,
+    "completion_tokens": 2905,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -435,17 +435,17 @@
         "usd": 0.0
       },
       "judge": {
-        "calls": 0,
-        "cache_hits": 256,
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
+        "calls": 70,
+        "cache_hits": 186,
+        "prompt_tokens": 21466,
+        "completion_tokens": 2905,
         "usd": 0.0
       }
     },
     "cache": {
-      "hits": 996,
-      "misses": 0,
-      "writes": 0
+      "hits": 926,
+      "misses": 70,
+      "writes": 70
     }
   }
 }

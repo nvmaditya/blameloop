@@ -135,11 +135,11 @@
   },
   "accuracy": {
     "overall": {
-      "k": 154,
+      "k": 153,
       "n": 169,
-      "rate": 0.9112426035502958,
-      "lo": 0.8587296481002277,
-      "hi": 0.9454748952504471
+      "rate": 0.9053254437869822,
+      "lo": 0.8517499472157147,
+      "hi": 0.940883307741425
     },
     "by_qtype": {
       "single": {
@@ -157,11 +157,11 @@
         "hi": 0.9977620637692307
       },
       "multihop": {
-        "k": 2,
+        "k": 1,
         "n": 14,
-        "rate": 0.14285714285714285,
-        "lo": 0.040093073737921175,
-        "hi": 0.39941907763863693
+        "rate": 0.07142857142857142,
+        "lo": 0.012721886112291636,
+        "hi": 0.3146926955395781
       },
       "comparison": {
         "k": 7,
@@ -179,20 +179,20 @@
       }
     },
     "labels": {
-      "correct": 154,
+      "correct": 153,
       "incorrect": 8,
-      "abstained": 7
+      "abstained": 8
     },
     "methods": {
       "rule": 153,
       "judge": 16
     },
     "abstained_on_answerable": {
-      "k": 7,
+      "k": 8,
       "n": 159,
-      "rate": 0.0440251572327044,
-      "lo": 0.021486646808347526,
-      "hi": 0.08807749405000809
+      "rate": 0.050314465408805034,
+      "lo": 0.02571236769787808,
+      "hi": 0.09613364707967265
     }
   },
   "ragas": {
@@ -228,10 +228,10 @@
     "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M"
   },
   "llm": {
-    "calls": 0,
-    "cache_hits": 1806,
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
+    "calls": 16,
+    "cache_hits": 1790,
+    "prompt_tokens": 4614,
+    "completion_tokens": 689,
     "spent_usd": 0.0,
     "max_calls": 20000,
     "max_total_tokens": null,
@@ -254,17 +254,17 @@
         "usd": 0.0
       },
       "judge": {
-        "calls": 0,
-        "cache_hits": 471,
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
+        "calls": 16,
+        "cache_hits": 455,
+        "prompt_tokens": 4614,
+        "completion_tokens": 689,
         "usd": 0.0
       }
     },
     "cache": {
-      "hits": 640,
-      "misses": 0,
-      "writes": 0
+      "hits": 624,
+      "misses": 16,
+      "writes": 16
     }
   }
 }

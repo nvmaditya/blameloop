@@ -243,7 +243,7 @@ def test_judge_sees_the_evidence(make_config: MakeConfig) -> None:
         judge_correctness(s.client, QA, "Two years.")
     prompt = s.requests[0].messages[-1].content
     assert "Evidence from the documents: The Halcyon X2 comes with a 24-month warranty." in prompt
-    assert "clearly imply" in prompt
+    assert "clearly imply" in prompt and "never fill a gap" in prompt
 
 
 # ------------------------------------------------- regressions (Grok review)

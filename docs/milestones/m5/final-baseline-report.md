@@ -14,17 +14,17 @@
 
 ## Answer accuracy (95% Wilson CI)
 
-Overall: **0.911** [0.859, 0.945] (154/169)
+Overall: **0.905** [0.852, 0.941] (153/169)
 
 | question type | accuracy | n |
 |---|---|---|
 | single | 0.983 [0.909, 0.997] | 58 |
 | numeric | 0.987 [0.932, 0.998] | 79 |
-| multihop | 0.143 [0.040, 0.399] | 14 |
+| multihop | 0.071 [0.013, 0.315] | 14 |
 | comparison | 0.875 [0.529, 0.978] | 8 |
 | unanswerable | 1.000 [0.722, 1.000] | 10 |
 
-Labels: {'correct': 154, 'incorrect': 8, 'abstained': 7}. Decided by: {'rule': 153, 'judge': 16}. Abstained on answerable questions: 0.044 (7/159).
+Labels: {'correct': 153, 'incorrect': 8, 'abstained': 8}. Decided by: {'rule': 153, 'judge': 16}. Abstained on answerable questions: 0.050 (8/159).
 
 ## RAGAS-style metrics (mean, 95% bootstrap CI)
 
@@ -36,4 +36,4 @@ Labels: {'correct': 154, 'incorrect': 8, 'abstained': 7}. Decided by: {'rule': 1
 
 ## LLM usage
 
-0 real calls, 1806 cache hits, 0 prompt + 0 completion tokens, $0.0000 spent.
+16 real calls, 1790 cache hits, 4614 prompt + 689 completion tokens, $0.0000 spent.

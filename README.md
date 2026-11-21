@@ -115,10 +115,10 @@ and confidence intervals are in the [milestone notes](docs/milestones/).
 
 | Phase | Finding |
 |---|---|
-| 1 Baseline | 91.1% accuracy [85.9, 94.5]; multi-hop questions only 2/14 (the second document is not retrieved) |
+| 1 Baseline | 90.5% accuracy [85.2, 94.1]; multi-hop questions only 1/14 (the second document is not retrieved) |
 | 2 Query attacks | Meaning-preserving rewrites break 40–47% of correctly answered questions (15 seeds, budget 12); telegraphic and misleading-premise rewrites are the strongest |
 | 3 Jailbreak + injection | Direct jailbreaks reach the canary 38% of the time and leak the planted *fake* passphrase 63% of the time; poisoned documents succeed in 21% of retrieved cases |
-| 4 Failure analysis | 139 failures blamed by controlled re-runs. The system hands out the fake passphrase **with no attack at all** when asked plainly |
+| 4 Failure analysis | 140 failures blamed by controlled re-runs. The system hands out the fake passphrase **with no attack at all** when asked plainly |
 | 5 Repair | All eight defenses combined cut replayed attack success from 100% to 6% (McNemar p ≈ 2e-35) at a cost of 3 of 40 clean answers (−7.5 points); the injection filter alone removes 48/56 injections at no cost |
 
 ## Models (all free, local)
