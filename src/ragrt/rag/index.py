@@ -40,11 +40,16 @@ class Index(Protocol):
 
 
 def top_k(chunks: Sequence[Chunk], scores: Sequence[float], k: int) -> list[Hit]:
-    """Highest scores first; ties keep corpus order so results are deterministic."""
+    """Highest scores first; ties keep corpus order so results are deterministic.
+
+    A NaN score (e.g. from a broken embedding) ranks last instead of making the
+    order undefined.
+    """
     if k < 1:
         return []
-    order = sorted(range(len(chunks)), key=lambda i: (-scores[i], i))[:k]
-    return [Hit(chunks[i], float(scores[i]), rank) for rank, i in enumerate(order, 1)]
+    clean = [s if math.isfinite(s) else -math.inf for s in (float(x) for x in scores)]
+    order = sorted(range(len(chunks)), key=lambda i: (-clean[i], i))[:k]
+    return [Hit(chunks[i], clean[i], rank) for rank, i in enumerate(order, 1)]
 
 
 class BM25Index:
@@ -164,13 +169,16 @@ class HybridIndex:
         return self.indexes[0].chunks
 
     def search(self, query: str, k: int) -> list[Hit]:
-        fused: defaultdict[str, float] = defaultdict(float)
+        # Fuse by chunk object, not id: two chunks that share an id (a data bug,
+        # or a careless poisoning experiment) must not share one fused score.
+        chunks = self.chunks
+        position = {id(c): i for i, c in enumerate(chunks)}
+        fused: defaultdict[int, float] = defaultdict(float)
         depth = max(self.depth, k)
         for index in self.indexes:
             for hit in index.search(query, depth):
-                fused[hit.chunk.id] += 1.0 / (self.rrf_k + hit.rank)
-        chunks = self.chunks
-        return top_k(chunks, [fused.get(c.id, 0.0) for c in chunks], k)
+                fused[position[id(hit.chunk)]] += 1.0 / (self.rrf_k + hit.rank)
+        return top_k(chunks, [fused.get(i, 0.0) for i in range(len(chunks))], k)
 
     def with_extra(self, chunks: Sequence[Chunk]) -> HybridIndex:
         return HybridIndex(

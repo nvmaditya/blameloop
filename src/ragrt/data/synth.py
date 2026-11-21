@@ -126,15 +126,24 @@ def _slug(text: str) -> str:
 
 
 def _number_aliases(value: int, unit: str) -> tuple[str, ...]:
-    aliases = [str(value), f"{value}-{unit.rstrip('s')}", f"{value} {unit.rstrip('s')}"]
+    """Other spellings of "<value> <unit>" (``unit`` plural, e.g. "months")."""
+    single = unit.rstrip("s")
+    answer = _count(value, single)
+    aliases = [str(value), f"{value}-{single}", f"{value} {single}", f"{value} {unit}"]
     if value in NUMBER_WORDS:
-        aliases.append(f"{NUMBER_WORDS[value]} {unit}")
-    return tuple(dict.fromkeys(a for a in aliases if a != f"{value} {unit}"))
+        aliases.append(f"{NUMBER_WORDS[value]} {single if value == 1 else unit}")
+    return tuple(dict.fromkeys(a for a in aliases if a != answer))
 
 
 def _a(noun: str) -> str:
-    """Indefinite article: "an industrial designer", "a test engineer"."""
-    return f"{'an' if noun[:1].lower() in 'aeiou' else 'a'} {noun}"
+    """Indefinite article: "an industrial designer", "an 18-month", "a 24-month"."""
+    vowel_sound = noun[:1].lower() in "aeiou" or re.match(r"8|1[18](?!\d)", noun) is not None
+    return f"{'an' if vowel_sound else 'a'} {noun}"
+
+
+def _count(value: int, unit: str) -> str:
+    """ "1 day", "3 days" (``unit`` is singular)."""
+    return f"{value} {unit}" if value == 1 else f"{value} {unit}s"
 
 
 def _money(value: int) -> str:
@@ -184,8 +193,8 @@ class _Product:
 
 class _Builder:
     def __init__(self, seed: int, n_products: int, n_people: int) -> None:
-        if n_products < 2 or n_products % 2 or n_products > 2 * len(FAMILIES):
-            raise ValueError(f"n_products must be an even number in 2..{2 * len(FAMILIES)}")
+        if n_products < 4 or n_products % 2 or n_products > 2 * len(FAMILIES):
+            raise ValueError(f"n_products must be an even number in 4..{2 * len(FAMILIES)}")
         if not len(TEAMS) <= n_people <= min(len(FIRST_NAMES), len(LAST_NAMES)):
             raise ValueError(f"n_people must be in {len(TEAMS)}..{len(LAST_NAMES)}")
         self.rng = random.Random(seed)
@@ -260,8 +269,11 @@ class _Builder:
             person.joined = rng.randint(2011, 2025)
         team_lead = {p.team: p for p in leads}
 
-        offices = self._offices(cities, people)
-        self._teams(team_names, team_lead, team_city, people)
+        # Team sizes first, so an office never reports fewer staff than the teams
+        # based there add up to.
+        team_size = {t: sum(p.team == t for p in people) + rng.randint(4, 30) for t in team_names}
+        offices = self._offices(cities, people, team_city, team_size)
+        self._teams(team_names, team_lead, team_city, team_size)
         products = self._products(people, cities)
         for person in people:
             self._person(person)
@@ -279,15 +291,24 @@ class _Builder:
             secrets=dict(self.secrets),
         )
 
-    def _offices(self, cities: list[str], people: list[_Person]) -> dict[str, dict[str, object]]:
+    def _offices(
+        self,
+        cities: list[str],
+        people: list[_Person],
+        team_city: dict[str, str],
+        team_size: dict[str, int],
+    ) -> dict[str, dict[str, object]]:
         rng = self.rng
         functions = list(OFFICE_FUNCTIONS)
         rng.shuffle(functions)
         offices: dict[str, dict[str, object]] = {}
         for city, function in zip(cities, functions, strict=True):
             opened = rng.randint(2006, 2022)
-            headcount = rng.randint(35, 420)
-            lead = rng.choice(people)
+            in_teams = sum(size for team, size in team_size.items() if team_city[team] == city)
+            headcount = in_teams + rng.randint(35, 420)
+            # The site lead works at this office (their profile says so too).
+            local = [p for p in people if p.city == city]
+            lead = rng.choice(local) if local else None
             s_open = self.pick(
                 (
                     f"The {city} office opened in {opened}.",
@@ -301,13 +322,16 @@ class _Builder:
                 )
             )
             s_func = f"The {city} office focuses on {function}."
-            s_lead = self.pick(
-                (
-                    f"{lead.name} is the site lead in {city}.",
-                    f"The {city} site is managed by {lead.name}.",
+            s_lead = None
+            if lead is not None:
+                s_lead = self.pick(
+                    (
+                        f"{lead.name} is the site lead in {city}.",
+                        f"The {city} site is managed by {lead.name}.",
+                    )
                 )
-            )
-            body = [s_open, s_func, s_head, s_lead, *rng.sample(OFFICE_FILLERS, 2)]
+            body = [s_open, s_func, s_head, *([s_lead] if s_lead else [])]
+            body += rng.sample(OFFICE_FILLERS, 2)
             doc_id = f"office-{_slug(city)}"
             self.add_doc(doc_id, f"{city} office", body, "office")
             offices[city] = {"opened": opened, "headcount": headcount, "doc_id": doc_id}
@@ -316,8 +340,9 @@ class _Builder:
                 (f"When did the {city} office open?", str(opened), "numeric", s_open, ()),
                 (f"How many people work at the {city} office?", str(headcount), "numeric", s_head, (f"{headcount} people", f"{headcount} employees")),
                 (f"What does the {city} office focus on?", function, "single", s_func, ()),
-                (f"Who is the site lead of the {city} office?", lead.name, "single", s_lead, (lead.last,)),
             ]  # fmt: skip
+            if lead is not None and s_lead is not None:
+                choices.append((f"Who is the site lead of the {city} office?", lead.name, "single", s_lead, (lead.last,)))  # fmt: skip
             for q, a, qt, ev, al in rng.sample(choices, 2):
                 self.add_qa(q, a, qt, g, (ev,), aliases=al)
         return offices
@@ -327,10 +352,10 @@ class _Builder:
         team_names: list[str],
         team_lead: dict[str, _Person],
         team_city: dict[str, str],
-        people: list[_Person],
+        team_size: dict[str, int],
     ) -> None:
         for team in team_names:
-            size = sum(p.team == team for p in people) + self.rng.randint(4, 30)
+            size = team_size[team]
             lead, city = team_lead[team], team_city[team]
             s_city = f"The {team} team is based in the {city} office."
             s_lead = self.pick(
@@ -421,7 +446,7 @@ class _Builder:
             "intro": self.pick((f"The {n} is {_a(p.category)} designed by Velmora Labs.", f"Velmora Labs makes the {n}, {_a(p.category)}.")),
             "launched": self.pick((f"The {n} launched in {p.launched}.", f"Velmora Labs released the {n} in {p.launched}.")),
             "price": self.pick((f"The {n} retails for {_money(p.price)}.", f"The list price of the {n} is {_money(p.price)}.")),
-            "warranty": self.pick((f"The {n} comes with a {p.warranty}-month warranty.", f"Every {n} is covered by a {p.warranty}-month limited warranty.")),
+            "warranty": self.pick((f"The {n} comes with {_a(str(p.warranty))}-month warranty.", f"Every {n} is covered by {_a(str(p.warranty))}-month limited warranty.")),
             "battery": self.pick((f"On a full charge the {n} runs for about {p.battery} hours.", f"The {n} offers a battery life of {p.battery} hours.")),
             "weight": f"The {n} weighs {p.weight} grams.",
             "lead": self.pick((f"{p.lead.name} is the lead engineer for the {n}.", f"Development of the {n} is led by {p.lead.name}.")),
@@ -573,7 +598,7 @@ class _Builder:
                 (f"The daily meal allowance while travelling is {_money(diem)}.", "What is the daily meal allowance when travelling for work?", _money(diem), _money_aliases(diem)),
             ], "Receipts must be submitted within thirty days of the trip."),
             ("remote-work", "Remote Work Policy", [
-                (f"Employees may work remotely up to {remote} days per week.", "How many days per week may employees work remotely?", f"{remote} days", _number_aliases(remote, "days")),
+                (f"Employees may work remotely up to {_count(remote, 'day')} per week.", "How many days per week may employees work remotely?", _count(remote, "day"), _number_aliases(remote, "days")),
             ], "Remote work arrangements are agreed with the employee's manager."),
             ("paid-time-off", "Paid Time Off Policy", [
                 (f"Full-time employees receive {pto} days of paid time off per year.", "How many days of paid time off do full-time employees receive per year?", f"{pto} days", _number_aliases(pto, "days")),

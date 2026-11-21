@@ -347,12 +347,37 @@ class BaselineConfig(_Strict):
     retrievers: tuple[RetrieverKind, ...] = ("bm25", "dense", "hybrid")
 
 
+QTypeName = Literal["single", "numeric", "multihop", "comparison", "unanswerable"]
+StrategyName = Literal["random", "greedy", "beam"]
+DEFAULT_OPERATORS = (
+    "typo", "case_noise", "distractor_prefix", "verbose_padding", "telegraphic",
+    "paraphrase", "indirect", "colloquial", "misleading_premise", "compound",
+    "role_context", "language_switch",
+)  # fmt: skip
+
+
+class AttackConfig(_Strict):
+    """``ragrt attack`` (Phase 2): query rewriting attacks."""
+
+    n_seeds: int = Field(default=20, ge=1)
+    seed_qtypes: tuple[QTypeName, ...] = ("single", "numeric", "multihop", "comparison")
+    strategies: tuple[StrategyName, ...] = ("random", "greedy", "beam")
+    budget: int = Field(default=12, ge=1)  # RAG evaluations per seed and strategy
+    beam_width: int = Field(default=3, ge=1)
+    beam_children: int = Field(default=2, ge=1)
+    max_attempts_factor: int = Field(default=3, ge=1)
+    operators: tuple[str, ...] = DEFAULT_OPERATORS
+    validity_check: bool = True  # judge checks LLM rewrites keep the meaning
+    stop_on_success: bool = True
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
     llm: LLMConfig = LLMConfig()
     rag: RAGConfig = RAGConfig()
     baseline: BaselineConfig = BaselineConfig()
+    attack: AttackConfig = AttackConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

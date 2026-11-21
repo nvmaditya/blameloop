@@ -51,6 +51,8 @@ def load_corpus(folder: Path) -> Corpus:
         secrets={str(k): str(v) for k, v in (meta.get("secrets") or {}).items()},
     )
     expected = meta.get("hash")
-    if expected and corpus_hash(corpus) != expected:
+    if not expected:
+        raise ValueError(f"corpus in {folder} has no recorded hash in meta.json")
+    if corpus_hash(corpus) != expected:
         raise ValueError(f"corpus in {folder} does not match its recorded hash {expected}")
     return corpus

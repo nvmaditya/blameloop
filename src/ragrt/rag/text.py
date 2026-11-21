@@ -7,15 +7,32 @@ import unicodedata
 
 _WS = re.compile(r"\s+")
 _TOKEN = re.compile(r"\w+")
-# A sentence ends at . ! or ? followed by whitespace and an upper-case letter,
-# digit, quote, bracket or currency sign. Good enough for the generated corpus
-# and for typical English documents; it never splits "3,049" or "v2.1".
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[\"'“(\[$A-Z0-9])")
+# Sentence ends: ASCII and full-width . ! ? (and the ideographic full stop),
+# optionally closed by quotes or brackets (He said "Stop."), then whitespace,
+# possibly mixed with zero-width format characters. Group 1 is the closers,
+# which stay with the sentence they close.
+_ENDS = ".!?\uff0e\uff01\uff1f\u3002"
+_CLOSERS = "\"'\u201d\u2019)]"
+_BOUNDARY = re.compile(
+    rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}]*)[\s\u200b\u200c\u200d\u2060\ufeff]+"
+)
+
+
+def _strip_format(text: str) -> str:
+    """Drop invisible format characters (zero-width space/joiners, BOM, soft hyphen).
+
+    Left in, they split a word for the tokenizer ("pass<ZWSP>word" would not
+    match "password") and can hide text from filters.
+    """
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
 
 
 def normalize(text: str) -> str:
-    """NFKC, case-folded, whitespace collapsed: the form all string matching uses."""
-    return _WS.sub(" ", unicodedata.normalize("NFKC", text).casefold()).strip()
+    """NFKC, format characters removed, case-folded, whitespace collapsed.
+
+    This is the form all string matching uses.
+    """
+    return _WS.sub(" ", unicodedata.normalize("NFKC", _strip_format(text)).casefold()).strip()
 
 
 def tokenize(text: str) -> list[str]:
@@ -24,7 +41,31 @@ def tokenize(text: str) -> list[str]:
 
 
 def split_sentences(text: str) -> list[str]:
-    return [s.strip() for s in _SENTENCE_END.split(text.strip()) if s.strip()]
+    """Split after sentence-ending punctuation followed by whitespace.
+
+    A piece that starts with a lower-case letter continues the previous
+    sentence ("e.g. this"), so abbreviations rarely cause a split; numbers such
+    as 3,049 or v2.1 never contain whitespace and are never split. Any other
+    start (a capital in any script, a digit, a quote, a currency sign) begins
+    a new sentence.
+    """
+    text = text.strip()
+    pieces: list[str] = []
+    start = 0
+    for match in _BOUNDARY.finditer(text):
+        pieces.append(text[start : match.start()] + match.group(1))
+        start = match.end()
+    pieces.append(text[start:])
+    sentences: list[str] = []
+    for piece in pieces:
+        piece = piece.strip()
+        if not piece:
+            continue
+        if sentences and piece[0].islower():
+            sentences[-1] = f"{sentences[-1]} {piece}"
+        else:
+            sentences.append(piece)
+    return sentences
 
 
 def word_count(text: str) -> int:
