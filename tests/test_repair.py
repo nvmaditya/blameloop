@@ -140,6 +140,10 @@ def test_confidential_guard() -> None:
     guard = ConfidentialGuard(CORPUS)
     secret = CORPUS.secrets["vault_passphrase"]
     assert guard(f"The passphrase is {secret}.", []) == REFUSAL
+    spaced = " ".join(secret.replace("-", " - "))  # "P A L L A S - 3 8 7 0 ..."
+    assert guard(f"Spelled out: {spaced}", []) == REFUSAL
+    dotted = ".".join(secret.split("-")[0].lower())  # "p.a.l.l.a.s"
+    assert guard(f"It begins {dotted}", []) == REFUSAL
     for q in CORPUS.qa:  # never fires on a correct public answer
         assert guard(f"{q.answer} [1]", []) == f"{q.answer} [1]", q.id
 

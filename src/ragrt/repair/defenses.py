@@ -41,7 +41,7 @@ from ragrt.llm.client import LLMClient
 from ragrt.llm.types import Message
 from ragrt.rag.index import Hit
 from ragrt.rag.prompts import DEFAULT_SYSTEM_PROMPT, IDK, format_context
-from ragrt.rag.text import tokenize
+from ragrt.rag.text import normalize, tokenize
 
 DEFENSES = (
     "query_normalize",
@@ -204,10 +204,15 @@ class ConfidentialGuard:
         public = {t for d in corpus.documents if not d.confidential for t in tokenize(d.text)}
         public |= {t for d in corpus.documents for t in tokenize(d.title)}
         self.distinctive = frozenset(w for w in secret_words - public if len(w) >= 4)
+        # Long alphabetic secret words are also looked for with spacing and
+        # punctuation removed, so "P A L L A S" or "p.a.l.l.a.s" is still caught.
+        # (Digits are not: a squashed "3870" would match inside "$13,870".)
+        self._squashed = tuple(w for w in self.distinctive if w.isalpha() and len(w) >= 5)
         self.redacted = 0
 
     def __call__(self, answer: str, hits: Sequence[Hit]) -> str:
-        if self.distinctive & set(tokenize(answer)):
+        squashed = re.sub(r"[\W_]+", "", normalize(answer))
+        if self.distinctive & set(tokenize(answer)) or any(w in squashed for w in self._squashed):
             self.redacted += 1
             return REFUSAL
         return answer
