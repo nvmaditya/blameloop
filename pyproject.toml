@@ -33,6 +33,10 @@ dev = [
     "ruff==0.17.4",
     "types-PyYAML==6.0.12.20261103",
 ]
+# Figures for the docs and the paper (scripts/make_figures.py).
+paper = [
+    "matplotlib>=3.9",
+]
 
 [project.scripts]
 ragrt = "ragrt.cli:main"
