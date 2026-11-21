@@ -147,3 +147,82 @@ def test_load_pages_skips_short_pages(tmp_path: Path) -> None:
     (tmp_path / "b.md").write_text("# Hi\n\nShort.", encoding="utf-8")
     docs = load_pages(tmp_path, source="test", min_words=50)
     assert [d.id for d in docs] == ["a"] and docs[0].meta["source"] == "test"
+
+
+# ------------------------------------------- regressions (subagent review, cleaner v2)
+def _text(md: str) -> str:
+    return clean_markdown(md)[1]
+
+
+def test_hard_wrapped_list_items_stay_one_sentence() -> None:
+    md = (
+        "- IAA is our shorthand for using form 7600A"
+        + chr(10)
+        + "  and 7600B, along with terms."
+        + chr(10)
+    )
+    assert _text(md) == "IAA is our shorthand for using form 7600A and 7600B, along with terms."
+    md = "- **Bold that wraps" + chr(10) + "  over two lines** ends here" + chr(10)
+    assert _text(md) == "Bold that wraps over two lines ends here."
+
+
+def test_angle_brackets_and_placeholders_are_text() -> None:
+    assert _text("Purchases < $10,000 and > $2,500 need approval.") == (
+        "Purchases < $10,000 and > $2,500 need approval."
+    )
+    assert (
+        _text("Name it <team>-feds, then <b>save</b> it.") == "Name it <team>-feds, then save it."
+    )
+
+
+def test_shortcodes_keep_slack_channels_and_drop_comments() -> None:
+    md = (
+        'Ask in {% slack_channel "admins-slack" %} for help. '
+        "{% comment %}TODO: Link it{% endcomment %}"
+    )
+    assert _text(md) == "Ask in #admins-slack for help."
+    assert _text("- First part {{ site.x }} second part.") == "First part second part."
+
+
+def test_underscores_and_stars_inside_words_are_kept() -> None:
+    assert _text("Use my_var_name and 2*3*4 here.") == "Use my_var_name and 2*3*4 here."
+    assert _text("This is _optional_ and **bold**.") == "This is optional and bold."
+
+
+def test_entities_reference_links_and_footnotes() -> None:
+    md = chr(10).join(
+        [
+            r"Travel &amp; leave[^1] uses [the docs][d] and [\[COPY\] form](https://x.y/(a)).",
+            "",
+            "[d]: https://example.com/docs",
+            "[^1]: A footnote.",
+        ]
+    )
+    assert _text(md) == "Travel & leave uses the docs and [COPY] form."
+
+
+def test_folded_titles_and_setext_headings() -> None:
+    md = chr(10).join(
+        ["---", "title: >-", "  Leave <em>before</em>", "  travel", "---", "", "Body text here."]
+    )
+    assert clean_markdown(md)[0] == "Leave before travel"
+    assert clean_markdown("Intro" + chr(10) + "=====" + chr(10) + chr(10) + "Text.")[0] == "Intro"
+
+
+def test_truncated_aliases_and_partial_numbers_are_rejected() -> None:
+    doc = Document(
+        "p",
+        "P",
+        "Contractors' access is set by the Contracting Officer (CO). Limit is $100.",
+        "page",
+    )
+    pair = {
+        "question": "Who sets access",
+        "answer": "the Contracting Officer (CO)",
+        "evidence": "Contractors' access is set by the Contracting Officer (CO).",
+        "aliases": ["CO", "Contracting Officer", "the CO"],
+    }
+    qa, why = validate_pair(pair, doc)
+    assert why == "kept" and qa is not None and qa.aliases == ("the CO",)
+    assert validate_pair({"question": "Limit", "answer": "10", "evidence": "Limit is $100.",
+                          "aliases": []}, doc) == (None, "no_answer")  # fmt: skip

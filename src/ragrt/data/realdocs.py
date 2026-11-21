@@ -24,6 +24,7 @@ corpus twice costs nothing the second time and gives the same corpus.
 
 from __future__ import annotations
 
+import html
 import json
 import random
 import re
@@ -46,18 +47,35 @@ MAX_EVIDENCE_WORDS = 80
 MAX_ANSWER_WORDS = 10
 
 # --------------------------------------------------------------- cleaning
+# Cleaner v2 (Phase 6 review). corpora/gsa-handbook was built with v1 at
+# commit dc439eb; check that commit out to rebuild it byte for byte.
 _FRONT_MATTER = re.compile(r"\A(?:---\s*\n.*?\n---|\+\+\+\s*\n.*?\n\+\+\+)\s*\n", re.S)
-_TITLE_FIELD = re.compile(r"^title:\s*[\"']?(.*?)[\"']?\s*$", re.M)
+_TITLE_FIELD = re.compile(r"^title:[ \t]*(.*)$", re.M)
+_LIQUID_COMMENT = re.compile(r"\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}", re.S)
+_SLACK = re.compile(r"\{%-?\s*slack_channel\s+[\"']([^\"']+)[\"']\s*-?%\}")
 # Hugo {{< x >}} / {{% x %}}, Liquid or Eleventy {% x %} and {{ x }}
 _SHORTCODE = re.compile(r"\{\{[<%].*?[%>]\}\}|\{%.*?%\}|\{\{.*?\}\}", re.S)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
-_FENCE = re.compile(r"^(```|~~~).*?^\1\s*$", re.S | re.M)
-_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+_FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+_IMAGE = re.compile(r"!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)")
+_LINK = re.compile(r"\[((?:\\\]|[^\]])+)\]\((?:[^()]|\([^()]*\))*\)")
 _REF_LINK = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")
-_HTML = re.compile(r"<[^>]+>")
-_EMPHASIS = re.compile(r"(\*\*|__|\*|_|`)(?=\S)(.+?)(?<=\S)\1")
+_REF_DEF = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:[ \t]*\S.*$", re.M)
+_FOOTNOTE = re.compile(r"\[\^[^\]]+\]")
+# Only real HTML tags: a bare "<" ("< $10,000") or a placeholder ("<team>") is text.
+_TAGS = "|".join(
+    (
+        "a", "abbr", "b", "blockquote", "br", "button", "caption", "center", "code", "col",
+        "colgroup", "dd", "del", "details", "div", "dl", "dt", "em", "figcaption", "figure",
+        "font", "h[1-6]", "hr", "i", "iframe", "img", "ins", "kbd", "label", "li", "mark",
+        "ol", "p", "pre", "s", "section", "small", "span", "strong", "sub", "summary", "sup",
+        "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u", "ul", "video",
+    )
+)  # fmt: skip
+_HTML = re.compile(rf"</?(?:{_TAGS})(?:\s[^<>]*)?/?>", re.I)
+_EMPHASIS = re.compile(r"(?<![\w*])(\*\*|__|\*|_|`)(?=\S)(.+?)(?<=\S)\1(?![\w*])")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
+_SETEXT = re.compile(r"^\s{0,3}(=+|-+)\s*$")
 _BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 _END = (".", "!", "?", ":", ";")
@@ -70,39 +88,64 @@ def _sentence(line: str) -> str:
     return line
 
 
+def _inline(text: str) -> str:
+    text = _IMAGE.sub("", text)
+    text = _LINK.sub(lambda m: m.group(1).replace("\\]", "]").replace("\\[", "["), text)
+    text = _REF_LINK.sub(r"\1", text)
+    text = _FOOTNOTE.sub("", text)
+    text = _HTML.sub(" ", text)
+    return html.unescape(text)
+
+
+def _title(front: str) -> str:
+    found = _TITLE_FIELD.search(front)
+    if not found:
+        return ""
+    value = found.group(1).strip()
+    if value in (">", ">-", "|", "|-"):  # a folded or literal YAML block
+        rest = front[found.end() :].split("\n")[1:]
+        block = [ln.strip() for ln in rest if ln.startswith((" ", "\t"))]
+        value = " ".join(block)
+    return value.strip().strip("\"'")
+
+
 def clean_markdown(raw: str) -> tuple[str, str]:
     """``(title, text)`` of a markdown page; ``text`` is plain sentences, one
-    paragraph per line."""
+    paragraph (or list item) per line."""
     text = raw.replace("\r\n", "\n")
     title = ""
     front = _FRONT_MATTER.match(text)
     if front:
-        found = _TITLE_FIELD.search(front.group(0))
-        title = found.group(1).strip() if found else ""
+        title = _title(front.group(0))
         text = text[front.end() :]
+    text = _LIQUID_COMMENT.sub(" ", text)
+    text = _SLACK.sub(lambda m: "#" + m.group(1).lstrip("#"), text)
     for pattern in (_FENCE, _COMMENT, _SHORTCODE):
-        text = pattern.sub("\n", text)
-    text = _IMAGE.sub("", text)
-    text = _LINK.sub(r"\1", text)
-    text = _REF_LINK.sub(r"\1", text)
-    text = _HTML.sub(" ", text)
+        text = pattern.sub(" ", text)
+    text = _REF_DEF.sub("", text)
+    text = re.sub(r"^[ \t]*\[\^[^\]]+\]:.*$", "", text, flags=re.M)  # footnote text
     lines: list[str] = []
     paragraph: list[str] = []
 
     def flush() -> None:
         if paragraph:
-            lines.append(" ".join(paragraph))
+            lines.append(_sentence(" ".join(paragraph)))
             paragraph.clear()
 
     for line in text.split("\n"):
         if not line.strip() or _TABLE_RULE.match(line):
             flush()
             continue
+        if _SETEXT.match(line) and paragraph:
+            heading_text = " ".join(paragraph)
+            paragraph.clear()
+            title = title or heading_text
+            lines.append(_sentence(heading_text))
+            continue
         heading = _HEADING.match(line)
         if heading:
             flush()
-            if not title:
-                title = heading.group(1).strip()
+            title = title or heading.group(1).strip()
             lines.append(_sentence(heading.group(1)))
             continue
         if line.lstrip().startswith("|"):
@@ -111,17 +154,21 @@ def clean_markdown(raw: str) -> tuple[str, str]:
             lines.append(_sentence("; ".join(c for c in cells if c)))
             continue
         if _BULLET.match(line):
+            # A list item is its own paragraph; indented lines that follow
+            # (a hard-wrapped item) continue it.
             flush()
-            lines.append(_sentence(_BULLET.sub("", line)))
+            paragraph.append(_BULLET.sub("", line).strip())
             continue
         if line.lstrip().startswith(">"):
             line = line.lstrip()[1:]
         paragraph.append(line.strip())
     flush()
-    body = "\n".join(_EMPHASIS.sub(r"\2", ln) for ln in lines if ln.strip(" ."))
+    body = "\n".join(_EMPHASIS.sub(r"\2", _inline(ln)) for ln in lines)
+    body = "\n".join(_sentence(ln) for ln in body.split("\n") if ln.strip(" .;:"))
     body = re.sub(r"[ \t]+", " ", body).strip()
     body = re.sub(r" +([.,;:!?])", r"\1", body)  # "chart ." left by a removed link
-    return title.strip(), _cap_words(body, MAX_DOC_WORDS)
+    title = re.sub(r"\s+", " ", _EMPHASIS.sub(r"\2", _inline(title))).strip()
+    return title, _cap_words(body, MAX_DOC_WORDS)
 
 
 def _cap_words(text: str, limit: int) -> str:
@@ -226,6 +273,12 @@ def _clean_str(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
+def _part_of(alias: str, answer: str) -> bool:
+    """Is ``alias`` a strict whole-word part of ``answer``?"""
+    pattern = rf"(?<!\w){re.escape(alias)}(?!\w)"
+    return alias != answer and re.search(pattern, answer) is not None
+
+
 def validate_pair(item: Mapping[str, object], doc: Document) -> tuple[QAItem | None, str]:
     """A QA pair whose evidence is verbatim in ``doc`` and contains the answer."""
     question = _clean_str(item.get("question"))
@@ -243,6 +296,11 @@ def validate_pair(item: Mapping[str, object], doc: Document) -> tuple[QAItem | N
         if isinstance(raw_aliases, list)
         else ()
     )
+    # An alias that is a strict part of the answer ("CO" for "the Contracting
+    # Officer (CO)", "six" for "six free sessions") matches wrong replies at word
+    # boundaries; keep only real alternatives.
+    answer_norm = normalize(answer)
+    aliases = tuple(a for a in aliases if not _part_of(normalize(a), answer_norm))
     if not question or not answer or not evidence:
         return None, "no_evidence"
     words = len(evidence.split())
@@ -253,7 +311,7 @@ def validate_pair(item: Mapping[str, object], doc: Document) -> tuple[QAItem | N
         return None, "bad_length"
     if normalize(evidence) not in normalize(doc.text):
         return None, "no_evidence"
-    if normalize(answer) not in normalize(evidence):
+    if not re.search(rf"(?<!\w){re.escape(normalize(answer))}(?!\w)", normalize(evidence)):
         return None, "no_answer"
     qtype: QType = "numeric" if any(ch.isdigit() for ch in answer) else "single"
     return (
