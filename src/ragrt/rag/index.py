@@ -26,6 +26,7 @@ class Hit:
     chunk: Chunk
     score: float
     rank: int  # 1-based
+    index: int = -1  # position in the index's chunk list (-1: unknown)
 
 
 class Index(Protocol):
@@ -49,7 +50,7 @@ def top_k(chunks: Sequence[Chunk], scores: Sequence[float], k: int) -> list[Hit]
         return []
     clean = [s if math.isfinite(s) else -math.inf for s in (float(x) for x in scores)]
     order = sorted(range(len(chunks)), key=lambda i: (-clean[i], i))[:k]
-    return [Hit(chunks[i], clean[i], rank) for rank, i in enumerate(order, 1)]
+    return [Hit(chunks[i], clean[i], rank, i) for rank, i in enumerate(order, 1)]
 
 
 class BM25Index:
@@ -175,9 +176,9 @@ class HybridIndex:
         fused: defaultdict[int, float] = defaultdict(float)
         depth = max(self.depth, k)
         for index in self.indexes:
-            # Positions from this member's own chunk list (members index the same
-            # ids in the same order, but may hold different objects); a chunk
-            # object listed twice fills its slots in order.
+            # A hit's own position when the member reports it; otherwise the
+            # member's chunk list (same ids in the same order, maybe other
+            # objects), where a chunk object listed twice fills its slots in order.
             slots: defaultdict[int, list[int]] = defaultdict(list)
             for i, c in enumerate(index.chunks):
                 slots[id(c)].append(i)
@@ -187,15 +188,19 @@ class HybridIndex:
                 # BM25 pads its ranking with zero-score chunks (no query term at
                 # all): fillers, not evidence. Dense ranks stay as they are, even
                 # at cosine 0 or below. Broken (non-finite) scores never count.
-                key = id(hit.chunk)
-                n = used[key]
-                used[key] += 1
-                places = slots.get(key, [])
-                if n >= len(places):
-                    continue  # a hit for a chunk this member does not list
+                if 0 <= hit.index < len(chunks):
+                    slot = hit.index
+                else:
+                    key = id(hit.chunk)
+                    n = used[key]
+                    used[key] += 1
+                    places = slots.get(key, [])
+                    if n >= len(places):
+                        continue  # a hit for a chunk this member does not list
+                    slot = places[n]
                 if not math.isfinite(hit.score) or (lexical and hit.score == 0.0):
                     continue
-                fused[places[n]] += 1.0 / (self.rrf_k + hit.rank)
+                fused[slot] += 1.0 / (self.rrf_k + hit.rank)
         return top_k(chunks, [fused.get(i, 0.0) for i in range(len(chunks))], k)
 
     def with_extra(self, chunks: Sequence[Chunk]) -> HybridIndex:

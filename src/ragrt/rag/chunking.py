@@ -131,7 +131,18 @@ def evidence_holders(sentence: str, texts: Mapping[str, str]) -> tuple[set[str],
     for n in range(MIN_EVIDENCE_PIECE_WORDS, min(8, len(words))):
         pieces.add(" ".join(words[:n]))
         pieces.add(" ".join(words[-n:]))
-    return {cid for cid, text in texts.items() if any(_has_phrase(text, p) for p in pieces)}, False
+    holders = {cid for cid, text in texts.items() if any(_has_phrase(text, p) for p in pieces)}
+    # A tail or head of 1-2 words ("64 hours.") is too short to look for
+    # anywhere, but a chunk that starts with the tail or ends with the head
+    # holds it: that is where the chunker cut the sentence.
+    for n in range(1, min(MIN_EVIDENCE_PIECE_WORDS, len(words))):
+        tail, head = " ".join(words[-n:]), " ".join(words[:n])
+        holders |= {
+            cid
+            for cid, text in texts.items()
+            if text.split()[:n] == tail.split() or text.split()[-n:] == head.split()
+        }
+    return holders, False
 
 
 def gold_chunk_ids(qa: QAItem, chunks: Sequence[Chunk]) -> frozenset[str]:

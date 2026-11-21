@@ -207,3 +207,22 @@ def test_hybrid_repeated_chunk_object_keeps_both_slots() -> None:
     first, second = scores[0], scores[1]
     assert first.chunk is a and second.chunk is a
     assert first.score == pytest.approx(1 / 61) and second.score == pytest.approx(1 / 62)
+
+
+def test_hybrid_uses_each_hit_position_even_with_a_broken_copy() -> None:
+    a = Chunk("a", "d", "T", "router firmware", 0)
+    b = Chunk("b", "d", "T", "router manual", 1)
+    chunks = [a, b, a]
+    vectors = np.array([[np.nan, 0.0], [0.6, 0.8], [1.0, 0.0]], dtype=np.float32)
+
+    class Fixed:
+        def embed_query(self, text: str) -> Matrix:
+            return np.array([1.0, 0.0], dtype=np.float32)
+
+        def embed_documents(self, texts: Sequence[str]) -> Matrix:
+            raise AssertionError("vectors are given")
+
+    dense = DenseIndex(chunks, Fixed(), vectors=vectors)  # type: ignore[arg-type]
+    hits = HybridIndex([dense]).search("router", 3)
+    assert [h.index for h in hits[:2]] == [2, 1]
+    assert hits[0].score == pytest.approx(1 / 61)

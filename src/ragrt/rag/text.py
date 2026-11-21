@@ -13,23 +13,13 @@ _TOKEN = re.compile(r"\w+")
 # which stay with the sentence they close.
 _ENDS = ".!?\uff0e\uff01\uff1f\u3002"
 _CLOSERS = "\"'\u201d\u2019)]"
-# Invisible format characters (Unicode category Cf) that can sit around a
-# boundary: soft hyphen, Arabic letter mark, Mongolian vowel separator,
-# zero-width space/joiners, direction marks/embeddings/isolates, word joiner,
-# invisible operators and the BOM. They never count as text here.
+# Invisible format characters (Unicode category Cf: soft hyphen, zero-width
+# space and joiners, direction marks and isolates, the BOM, Arabic number
+# signs, tags, ...) that can sit around a boundary. They never count as text.
 _FORMAT_CHARS = "".join(
     chr(c)
-    for lo, hi in (
-        (0x00AD, 0x00AD),
-        (0x061C, 0x061C),
-        (0x180E, 0x180E),
-        (0x200B, 0x200F),
-        (0x202A, 0x202E),
-        (0x2060, 0x2064),
-        (0x2066, 0x206F),
-        (0xFEFF, 0xFEFF),
-    )
-    for c in range(lo, hi + 1)
+    for c in (*range(0x30000), *range(0xE0000, 0xE0080))
+    if unicodedata.category(chr(c)) == "Cf"
 )
 _FMT = re.escape(_FORMAT_CHARS)
 _BOUNDARY = re.compile(rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}{_FMT}]*)[\s{_FMT}]+")

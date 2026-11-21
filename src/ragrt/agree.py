@@ -163,7 +163,8 @@ def run_agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     )
     corr_items = _sample(corr_pool, n_corr, rng)
     n_val = min(len(val_pool), g.max_items - len(corr_items))
-    # Rejected rewrites are rare: keep all of them, then a random share of the rest.
+    # Rejected rewrites are rare: they fill the validity budget first, then a
+    # random share of the accepted ones (max_items caps the paid calls).
     rejected = [v for v in val_pool if not v.stored_valid]
     accepted = [v for v in val_pool if v.stored_valid]
     val_items = _sample(rejected, n_val, rng)
@@ -233,7 +234,8 @@ def run_agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             kappa is None or kappa < g.min_kappa or headline["agreement"]["rate"] < g.min_agreement
         )
         summary["tasks"][task] = stats
-    summary["poor"] = any(t["poor"] for t in summary["tasks"].values())
+    # Nothing judged is no evidence of agreement: report it as poor, not OK.
+    summary["poor"] = not summary["tasks"] or any(t["poor"] for t in summary["tasks"].values())
     summary["thresholds"] = {"min_kappa": g.min_kappa, "min_agreement": g.min_agreement}
     summary["setup"] = {
         "corpus_hash": corpus_hash(corpus),

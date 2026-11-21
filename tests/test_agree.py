@@ -182,3 +182,16 @@ def test_agree_needs_a_reference_role(tmp_path: Path) -> None:
         "--set", f"agree.baseline_run={base.as_posix()}",
     ]  # fmt: skip
     assert main(args) == 2
+
+
+def test_agree_with_nothing_to_judge_is_not_ok(make_config: MakeConfig, tmp_path: Path) -> None:
+    h = corpus_hash(CORPUS)
+    base = tmp_path / "empty"
+    base.mkdir()
+    (base / "manifest.json").write_text(json.dumps({"corpus_hash": h}), encoding="utf-8")
+    write_jsonl(base / "records.jsonl", [])
+    extra = (f"agree.baseline_run={base.as_posix()}",)
+    with _hub(make_config, _judge("correct", True), _judge("correct", True), *extra) as hub:
+        cfg = hub.config
+        summary = run_agree(cfg, hub, RunDir.create(cfg, "agree", run_id="empty"))
+    assert summary["tasks"] == {} and summary["poor"] is True

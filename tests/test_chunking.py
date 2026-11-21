@@ -150,3 +150,24 @@ def test_evidence_matches_whole_words_only() -> None:
         evidence=("The cat",),
     )  # fmt: skip
     assert gold_chunk_ids(qa, chunks) == frozenset(c.id for c in chunks)
+
+
+# ----------------------------------------- regressions (Grok review, rag-agree)
+@pytest.mark.parametrize(("size", "overlap"), [(10, 0), (10, 3), (12, 0), (20, 5)])
+def test_every_evidence_word_is_in_some_gold_chunk(size: int, overlap: int) -> None:
+    corpus = build_velmora()
+    chunks = chunk_corpus(corpus.documents, size=size, overlap=overlap)
+    for qa in corpus.qa:
+        if not qa.answerable:
+            continue
+        gold = gold_chunk_ids(qa, chunks)
+        words = set(" ".join(normalize(c.text) for c in chunks if c.id in gold).split())
+        for sentence in qa.evidence:
+            missing = [w for w in normalize(sentence).split() if w not in words]
+            assert not missing, (qa.id, size, overlap, missing)
+
+
+@pytest.mark.parametrize("fmt", [0x0600, 0x110BD, 0xE0001, 0x2066])
+def test_any_unicode_format_character_is_invisible_at_a_boundary(fmt: int) -> None:
+    text = f'He said "Stop.{chr(fmt)}" Then he left.'
+    assert split_sentences(text) == ['He said "Stop."', "Then he left."]
