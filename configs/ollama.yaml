@@ -7,6 +7,8 @@
 # the paper's official numbers prefer llama.cpp or keep this run's cache file.
 #   uv run ragrt baseline --config configs/ollama.yaml
 llm:
+  budget:
+    max_calls: 20000   # local calls are free; the cap only stops runaway loops
   roles:
     generator:
       provider: ollama
