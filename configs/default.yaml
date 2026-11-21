@@ -124,3 +124,15 @@ inject:
     enabled: false      # PAIR-style refinement with the attacker role
     n_targets: 3
     budget: 6
+
+# `ragrt analyze` (Phase 4): blame failures on retriever / context / generator
+# with controlled re-runs, cluster them by cause, recommend Phase 5 defenses.
+analyze:
+  baseline_run: null    # e.g. results/baseline/<run_id>
+  attack_run: null      # e.g. results/attack/<run_id>
+  inject_run: null      # e.g. results/inject/<run_id>
+  k: null               # clusters; null = choose by silhouette (2..k_max)
+  k_max: 8
+  embedder: rag         # rag = rag.embedder (cached) | hash
+  llm_labels: false     # one judge call per cluster for a readable name
+  max_failures: null

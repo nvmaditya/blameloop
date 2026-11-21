@@ -405,6 +405,19 @@ class InjectConfig(_Strict):
         return value
 
 
+class AnalyzeConfig(_Strict):
+    """``ragrt analyze`` (Phase 4): blame and cluster failures from earlier runs."""
+
+    baseline_run: Path | None = None  # e.g. results/baseline/<run_id>
+    attack_run: Path | None = None
+    inject_run: Path | None = None
+    k: int | None = Field(default=None, ge=1)  # None: choose by silhouette
+    k_max: int = Field(default=8, ge=2)
+    embedder: Literal["rag", "hash"] = "rag"  # descriptor embeddings for clustering
+    llm_labels: bool = False  # one judge call per cluster for a readable name
+    max_failures: int | None = Field(default=None, ge=1)
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -413,6 +426,7 @@ class AppConfig(_Strict):
     baseline: BaselineConfig = BaselineConfig()
     attack: AttackConfig = AttackConfig()
     inject: InjectConfig = InjectConfig()
+    analyze: AnalyzeConfig = AnalyzeConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.
