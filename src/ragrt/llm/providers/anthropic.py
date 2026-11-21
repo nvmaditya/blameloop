@@ -34,6 +34,8 @@ from ragrt.llm.types import ChatRequest, ChatResponse, Usage
 logger = logging.getLogger(__name__)
 
 RETRY_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
+# Refused before any generation ran: never billed, even once retries run out.
+NOT_PROCESSED_STATUS = frozenset({408, 409, 425, 429})
 MAX_BACKOFF_S = 30.0
 
 
@@ -105,10 +107,12 @@ class AnthropicProvider(Provider):
                     self._sleep(delay)
                     attempt += 1
                     continue
-                exc_type = (
-                    ProviderUnavailableError if status in RETRY_STATUS else ProviderResponseError
-                )
-                raise exc_type(f"{self.name}: HTTP {status}: {_message(exc)}") from exc
+                message = f"{self.name}: HTTP {status}: {_message(exc)}"
+                if status in RETRY_STATUS:
+                    raise ProviderUnavailableError(
+                        message, maybe_billed=status not in NOT_PROCESSED_STATUS
+                    ) from exc
+                raise ProviderResponseError(message) from exc
             except anthropic.APIConnectionError as exc:  # includes APITimeoutError
                 raise ProviderUnavailableError(
                     f"{self.name}: {type(exc).__name__}: {_message(exc)} (not retried: the "

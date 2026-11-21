@@ -385,3 +385,24 @@ def test_real_connection_refused() -> None:
     with pytest.raises(ProviderUnavailableError, match="cannot reach"):
         p.complete(req())
     p.close()
+
+
+# ------------------------------------------- regressions (Grok review 994b133)
+@pytest.mark.parametrize(
+    ("item", "billed"),
+    [
+        (httpx.ConnectError("refused"), False),
+        (httpx.ConnectTimeout("asleep"), False),
+        (httpx.ReadTimeout("slow"), True),
+        (httpx.Response(429, json={}), False),
+        (httpx.Response(425, json={}), False),
+        (httpx.Response(503, json={}), True),
+    ],
+)
+def test_unavailable_errors_say_whether_they_may_be_billed(
+    item: httpx.Response | Exception, billed: bool
+) -> None:
+    rec = Recorder(*[item] * 3)
+    with pytest.raises(ProviderUnavailableError) as info:
+        provider(rec, cfg(max_retries=2)).complete(req())
+    assert info.value.maybe_billed is billed

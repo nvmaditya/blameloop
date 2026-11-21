@@ -221,11 +221,11 @@ class EmbeddingClient:
         self.budget.reserve(EMBED_ROLE, est_usd=est)
         try:
             result = self.provider.embed(self.model, texts)
-        except ProviderUnavailableError:
-            if self.meter is not None and est:
-                self.budget.settle(
-                    EMBED_ROLE, est, self.meter.charge_unknown(EMBED_ROLE, self.model, est)
-                )
+        except ProviderUnavailableError as exc:
+            charged = 0.0
+            if self.meter is not None and est and exc.maybe_billed:
+                charged = self.meter.charge_unknown(EMBED_ROLE, self.model, est)
+            self.budget.settle(EMBED_ROLE, est, charged)
             raise
         except Exception:
             self.budget.settle(EMBED_ROLE, est, 0.0)

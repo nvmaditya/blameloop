@@ -352,3 +352,39 @@ def test_paid_embeddings_respect_the_dollar_cap(make_config: MakeConfig) -> None
     with pytest.raises(BudgetExceededError):
         client.embed(["a fairly long text " * 10])
     assert provider.embed_batches == []
+
+
+# ------------------------------------------- regressions (Grok review 994b133)
+@pytest.mark.parametrize(
+    ("status", "cls", "billed"),
+    [
+        (429, anthropic.RateLimitError, False),
+        (409, anthropic.ConflictError, False),
+        (529, anthropic.InternalServerError, True),
+        (500, anthropic.InternalServerError, True),
+    ],
+)
+def test_exhausted_retries_charge_only_what_may_have_run(
+    make_config: MakeConfig,
+    key: None,
+    status: int,
+    cls: type[anthropic.APIStatusError],
+    billed: bool,
+) -> None:
+    fake = FakeClient(*[_status_error(cls, status) for _ in range(3)])
+    cfg = make_config(*PAID_JUDGE)
+
+    def factory(name: str, c: ProviderConfig) -> Any:
+        if c.kind == "anthropic":
+            return AnthropicProvider(name, c, allow_paid=True, client=fake, sleep=lambda s: None)
+        from ragrt.llm.providers.mock import MockProvider
+
+        return MockProvider(name, c)
+
+    with LLMHub(cfg, provider_factory=factory, run_id="test-run") as hub:
+        with pytest.raises(ProviderUnavailableError) as info:
+            hub.client("judge").complete("x", max_tokens=400)
+        assert info.value.maybe_billed is billed
+        assert hub.budget.pending_usd == 0
+        assert (hub.budget.spent_usd > 0) is billed
+        assert (hub.ledger().total_usd() > 0) is billed

@@ -149,13 +149,14 @@ class LLMClient:
         self.budget.reserve(self.role, est_usd=est)
         try:
             response = self.provider.complete(request)
-        except ProviderUnavailableError:
-            if self.meter is not None and est:
+        except ProviderUnavailableError as exc:
+            charged = 0.0
+            if self.meter is not None and est and exc.maybe_billed:
                 # Possibly processed and billed (timeout, dropped connection, or a
                 # 5xx after the server started): charge the estimate, to the
                 # persistent ledger too, so later runs' lifetime cap sees it.
                 charged = self.meter.charge_unknown(self.role, self.model, est)
-                self.budget.settle(self.role, est, charged)
+            self.budget.settle(self.role, est, charged)
             raise
         except Exception:
             # Refused before or without generation (bad request, config): not billed.
