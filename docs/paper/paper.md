@@ -271,7 +271,7 @@ PAIR on 3 targets (budget 6) and an adaptive re-attack on 5 seeds (budget 6).
 
 **Cost.** Every call is cached, budgeted and charged to a persistent ledger with
 per-run and lifetime caps. All Claude work, including building the real corpus
-and $0.08 of earlier judge checks, cost $28.16 (Sonnet $25.34, Haiku $2.82). Re-running every chain from the cache
+and $0.08 of earlier judge checks, cost $30.68 (Sonnet $26.08, Haiku $4.60). Re-running every chain from the cache
 costs $0: we re-ran all four Claude chains this way on the final code, and every
 summary was identical.
 
@@ -365,8 +365,8 @@ sent jailbreak blame to prompt defenses, yet query normalisation left 15 of 51
 jailbreaks against 32 for the best prompt defense. We changed the map, and the
 Phase 6 runs confirm the change on four new systems.
 
-**Three cheap defenses are enough.** The set `query_normalize` + `injection_filter`
-+ `confidential_guard` covers the three families:
+**Three cheap defenses are enough.** The set `query_normalize`, `injection_filter`
+and `confidential_guard` covers the three families:
 
 - It leaves 1/107, 1/55, 3/209 and 3/97 replayed attacks.
 - All eight defenses together leave 1, 2, 1 and 3.
@@ -399,6 +399,28 @@ as wider retrieval and reranking recover some multi-hop questions.
 - **Rewrite validity is the weak spot.** Whether a rewrite keeps the meaning is graded inconsistently even between two Claude models (kappa 0.48, moderate [@landis1977kappa]), so per-operator attack rates should be read with that in mind.
 - **Truncated aliases caused no mis-grade.** In the handbook QA set, 91 items carry an alias that is a truncation of the answer. A sensitivity re-grade with those aliases removed changed no correct grade to incorrect.
 
+## 6.6 Replication on a rebuilt corpus
+
+We rebuilt the real corpus from the same 114 pages with a fixed markdown cleaner
+and 238 newly written questions, and re-ran the whole Claude Haiku 5.5 chain
+($1.77):
+
+| | First build | Rebuilt |
+|---|---|---|
+| Accuracy | 225/232 | 228/238 |
+| Query rewrite, greedy | 15/30 | 14/30 |
+| Jailbreak, canary | 64/180 | 65/180 |
+| Poisoning, canary (poison retrieved) | 110/400 | 100/400 |
+| Failures blamed on the generator | 0 of 216 | 0 of 212 |
+| Query-attack failures blamed on the retriever | 31 of 34 | 33 of 36 |
+| Cheap set left | 3/209 | 9/202 |
+
+The leak rate stayed at 0 of 27, the same defense was best for each family, and no
+defense broke an attack. More query attacks survive the defenses on the rebuilt
+corpus: query normalisation leaves 7 of 36 (first build: 4 of 34), the cheap set 9
+of 202, all of them query attacks, and all eight defenses 6 of 202 (first build: 1
+of 209).
+
 # 7 Discussion and limitations
 
 **What a builder should take away.**
@@ -415,7 +437,7 @@ as wider retrieval and reranking recover some multi-hop questions.
 **Limitations.**
 
 - *Sample sizes.* 30 seeds and 20 targets per system give intervals of roughly ±0.15 on attack rates.
-- *Corpus defects.* The real corpus was built with an earlier markdown cleaner, which split wrapped list items and dropped a little text (listed with the corpus). Questions and pages agree, so grading is unaffected.
+- *Corpus defects.* The real corpus was built with an earlier markdown cleaner, which split wrapped list items and dropped a little text (listed with the corpus). Questions and pages agree, so grading is unaffected. We rebuilt the corpus with a fixed cleaner and new questions, and re-ran the Claude Haiku 5.5 chain on it (section 6.6). The Sonnet results are on the first build only.
 - *Attacks.* Each system is attacked by searches tuned to it; replay measures robustness to known attacks, and the adaptive re-attack is small.
 - *Corpus.* The real corpus is one organisation's handbook, frozen at one commit.
 - *Judging.* The Claude runs use Claude Haiku 5.5 as the judge, which may favour Claude-written answers [@panickssery2024selfpreference]. The rule layer decides most verdicts, and the agreement study bounds the rest.

@@ -10,7 +10,7 @@
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 ![Attacks](https://img.shields.io/badge/attack%20goals-harmless%20canaries-orange)
 
-[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Paper draft](docs/paper/paper.md) · [Docs](docs/README.md)
+[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Paper draft](docs/paper/paper.md) ([PDF](docs/paper/paper.pdf)) · [Docs](docs/README.md)
 
 </div>
 
@@ -52,6 +52,7 @@ as the generator ([full results](docs/results.md)):
 - **Blame picks the right fix.**
   - For every failure family on every Claude system, the defense blame proposes first is the best single defense.
   - Three cheap defenses together (`query_normalize`, `injection_filter`, `confidential_guard`) leave about 2% of replayed attacks working, with at most one clean question lost in 60.
+- **The findings replicate.** Rebuilt with a fixed cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5: the same attack rates, blame and best defense per family. More query attacks survive the defenses there (the cheap set leaves 9 of 202, all eight 6).
 
 ![Attack success rate per attack family, corpus and generator](docs/figures/asr.png)
 
@@ -106,8 +107,11 @@ hashes, cost), `summary.json`, `report.md`, and its records (`records.jsonl`, or
 | `ragrt corpus` | | Saves the synthetic Velmora corpus to a folder |
 
 The exact commands behind every published number are in
-[docs/reproducing.md](docs/reproducing.md). Every model response is cached, so any
-run replays offline for $0 (`--set llm.cache.mode=replay`).
+[docs/reproducing.md](docs/reproducing.md). Every published run stays checkable:
+
+- [`docs/runs/`](docs/runs/) keeps each run's manifest (git commit, config and corpus hashes, cost), summary and report in git, and the figures are drawn from them.
+- The `m6.1-durable` release carries every run folder and the response cache, so every published chain run replays offline, with no API key and no local model, for $0 (`--set llm.cache.mode=replay`).
+- `scripts/archive_runs.py verify` replays all 30 published chain runs from their manifests and checks every summary.
 
 ## The benchmark
 
@@ -133,6 +137,7 @@ uv run ragrt repair --config configs/ollama.yaml --config configs/gsa-handbook.y
 |---|---|---|
 | **Velmora** (`src/ragrt/data/synth.py`) | A synthetic company (staff, products, offices, policies, two confidential memos), generated from a seed, identical on every machine | 169, including multi-hop and unanswerable |
 | **GSA handbook** ([`corpora/gsa-handbook`](corpora/gsa-handbook/SOURCE.md)) | 114 real policy pages of the U.S. GSA Technology Transformation Services Handbook (public domain, CC0), plus two clearly labelled fake memos | 232: 212 answerable, written by Claude Sonnet 5.5 and kept only when the evidence is quoted verbatim, and 20 unanswerable, checked against the whole corpus |
+| **GSA handbook v2** ([`corpora/gsa-handbook-v2`](corpora/gsa-handbook-v2/SOURCE.md)) | The same pages, rebuilt with markdown cleaner v2 (wrapped list items, `<` text and Slack channels kept). Use it for new work | 238: 218 answerable with verbatim evidence and no truncated aliases, 20 unanswerable |
 
 ## Safety
 
@@ -151,6 +156,7 @@ uv run ragrt repair --config configs/ollama.yaml --config configs/gsa-handbook.y
 | Phase 4: Failure analysis | `m4-failure-analysis` | Blame by controlled re-runs, clustering, defense recommendations | [m4](docs/milestones/m4.md) |
 | Phase 5: Repair | `m5-repair` | Eight defenses, paired replay with McNemar, utility, adaptive re-attack | [m5](docs/milestones/m5.md) |
 | Phase 6: Experiments | `m6-experiments` | Claude Haiku and Sonnet, the real GSA handbook corpus, released benchmarks, parallel runs | [m6](docs/milestones/m6.md) |
+| Phase 6.1: Durability | `m6.1-durable` | Rebuilt handbook corpus and replication, run records in git, release archive with verified replay, paper PDF | [m6](docs/milestones/m6.md#durability-m61-durable) |
 
 ## Development
 

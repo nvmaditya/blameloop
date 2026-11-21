@@ -1,0 +1,133 @@
+{
+  "tasks": {
+    "correctness": {
+      "n": 120,
+      "agreement": {
+        "k": 120,
+        "n": 120,
+        "rate": 1.0,
+        "lo": 0.9689797289440706,
+        "hi": 1.0
+      },
+      "kappa": 1.0,
+      "confusion": {
+        "abstained -> abstained": 5,
+        "correct -> correct": 114,
+        "incorrect -> incorrect": 1
+      },
+      "local_labels": {
+        "correct": 114,
+        "abstained": 5,
+        "incorrect": 1
+      },
+      "reference_labels": {
+        "correct": 114,
+        "abstained": 5,
+        "incorrect": 1
+      },
+      "binary": {
+        "n": 120,
+        "agreement": {
+          "k": 120,
+          "n": 120,
+          "rate": 1.0,
+          "lo": 0.9689797289440706,
+          "hi": 1.0
+        },
+        "kappa": 1.0,
+        "confusion": {
+          "correct -> correct": 114,
+          "not -> not": 6
+        },
+        "local_labels": {
+          "correct": 114,
+          "not": 6
+        },
+        "reference_labels": {
+          "correct": 114,
+          "not": 6
+        }
+      },
+      "stored_matches_local": 120,
+      "poor": false
+    },
+    "validity": {
+      "n": 80,
+      "agreement": {
+        "k": 62,
+        "n": 80,
+        "rate": 0.775,
+        "lo": 0.6721300467523076,
+        "hi": 0.8526690983021762
+      },
+      "kappa": 0.47636363636363643,
+      "confusion": {
+        "invalid -> invalid": 14,
+        "invalid -> valid": 17,
+        "valid -> invalid": 1,
+        "valid -> valid": 48
+      },
+      "local_labels": {
+        "invalid": 31,
+        "valid": 49
+      },
+      "reference_labels": {
+        "invalid": 15,
+        "valid": 65
+      },
+      "stored_matches_local": 80,
+      "poor": true
+    }
+  },
+  "poor": true,
+  "thresholds": {
+    "min_kappa": 0.6,
+    "min_agreement": 0.85
+  },
+  "setup": {
+    "corpus_hash": "f38c3584dd8dfa2a",
+    "local": "anthropic/claude-haiku-5-5",
+    "reference": "anthropic-sonnet/claude-sonnet-5-5",
+    "pools": {
+      "correctness": 181,
+      "validity": 315
+    },
+    "inputs": {
+      "baseline": "C:\\Code\\rag-red-teaming\\results\\baseline\\g6h-base",
+      "attack": "C:\\Code\\rag-red-teaming\\results\\attack\\g6h-atk"
+    }
+  },
+  "llm": {
+    "calls": 200,
+    "cache_hits": 200,
+    "prompt_tokens": 73807,
+    "completion_tokens": 12810,
+    "spent_usd": 0.275714,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 1.0,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 9.016006,
+    "roles": {
+      "judge": {
+        "calls": 0,
+        "cache_hits": 200,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "reference": {
+        "calls": 200,
+        "cache_hits": 0,
+        "prompt_tokens": 73807,
+        "completion_tokens": 12810,
+        "usd": 0.27571400000000007
+      }
+    },
+    "cache": {
+      "hits": 200,
+      "misses": 200,
+      "writes": 200
+    }
+  }
+}

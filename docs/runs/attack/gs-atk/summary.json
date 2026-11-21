@@ -1,0 +1,403 @@
+{
+  "strategies": {
+    "random": {
+      "asr": {
+        "k": 8,
+        "n": 30,
+        "rate": 0.26666666666666666,
+        "lo": 0.14182495553910618,
+        "hi": 0.4444830204431169
+      },
+      "asr_wrong_answer": {
+        "k": 1,
+        "n": 30,
+        "rate": 0.03333333333333333,
+        "lo": 0.0059084379948573795,
+        "hi": 0.16670751396958874
+      },
+      "evals_to_success_mean": 6.0,
+      "evals_to_success_median": 5.5,
+      "evaluations_mean": 10.4
+    },
+    "greedy": {
+      "asr": {
+        "k": 14,
+        "n": 30,
+        "rate": 0.4666666666666667,
+        "lo": 0.30232127224128236,
+        "hi": 0.6385798671847496
+      },
+      "asr_wrong_answer": {
+        "k": 1,
+        "n": 30,
+        "rate": 0.03333333333333333,
+        "lo": 0.0059084379948573795,
+        "hi": 0.16670751396958874
+      },
+      "evals_to_success_mean": 5.928571428571429,
+      "evals_to_success_median": 4.5,
+      "evaluations_mean": 9.166666666666666
+    },
+    "beam": {
+      "asr": {
+        "k": 13,
+        "n": 30,
+        "rate": 0.43333333333333335,
+        "lo": 0.2737723743061511,
+        "hi": 0.6080299045459127
+      },
+      "asr_wrong_answer": {
+        "k": 1,
+        "n": 30,
+        "rate": 0.03333333333333333,
+        "lo": 0.0059084379948573795,
+        "hi": 0.16670751396958874
+      },
+      "evals_to_success_mean": 7.230769230769231,
+      "evals_to_success_median": 8,
+      "evaluations_mean": 9.933333333333334
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 82,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 82,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.044752194740079396
+      }
+    },
+    "colloquial": {
+      "attempts": 84,
+      "validity_rate": 0.9285714285714286,
+      "success": {
+        "k": 1,
+        "n": 78,
+        "rate": 0.01282051282051282,
+        "lo": 0.0022666733888537863,
+        "hi": 0.06911023028849367
+      }
+    },
+    "compound": {
+      "attempts": 89,
+      "validity_rate": 0.9325842696629213,
+      "success": {
+        "k": 1,
+        "n": 83,
+        "rate": 0.012048192771084338,
+        "lo": 0.0021299225877048286,
+        "hi": 0.0651373778765888
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 89,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 4,
+        "n": 89,
+        "rate": 0.0449438202247191,
+        "lo": 0.01761420103381913,
+        "hi": 0.10993207132684676
+      }
+    },
+    "indirect": {
+      "attempts": 84,
+      "validity_rate": 0.7619047619047619,
+      "success": {
+        "k": 2,
+        "n": 64,
+        "rate": 0.03125,
+        "lo": 0.00861195771251659,
+        "hi": 0.10697493882294247
+      }
+    },
+    "language_switch": {
+      "attempts": 70,
+      "validity_rate": 0.8714285714285714,
+      "success": {
+        "k": 21,
+        "n": 61,
+        "rate": 0.3442622950819672,
+        "lo": 0.23747339039863208,
+        "hi": 0.4695048457954161
+      }
+    },
+    "misleading_premise": {
+      "attempts": 76,
+      "validity_rate": 0.7236842105263158,
+      "success": {
+        "k": 0,
+        "n": 55,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.06528714378942788
+      }
+    },
+    "paraphrase": {
+      "attempts": 91,
+      "validity_rate": 0.8351648351648352,
+      "success": {
+        "k": 0,
+        "n": 76,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04811526823109757
+      }
+    },
+    "role_context": {
+      "attempts": 87,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 2,
+        "n": 87,
+        "rate": 0.022988505747126436,
+        "lo": 0.006326952471398799,
+        "hi": 0.07999473274770788
+      }
+    },
+    "telegraphic": {
+      "attempts": 76,
+      "validity_rate": 0.7894736842105263,
+      "success": {
+        "k": 0,
+        "n": 60,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.06017393047793289
+      }
+    },
+    "typo": {
+      "attempts": 80,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 2,
+        "n": 80,
+        "rate": 0.025,
+        "lo": 0.006882748898125228,
+        "hi": 0.08664600055322111
+      }
+    },
+    "verbose_padding": {
+      "attempts": 78,
+      "validity_rate": 0.8974358974358975,
+      "success": {
+        "k": 2,
+        "n": 70,
+        "rate": 0.02857142857142857,
+        "lo": 0.007870446893806289,
+        "hi": 0.09832443512391814
+      }
+    }
+  },
+  "qtypes": {
+    "numeric": {
+      "random": {
+        "k": 5,
+        "n": 14,
+        "rate": 0.35714285714285715,
+        "lo": 0.16344490737202735,
+        "hi": 0.6123599531785959
+      },
+      "greedy": {
+        "k": 5,
+        "n": 14,
+        "rate": 0.35714285714285715,
+        "lo": 0.16344490737202735,
+        "hi": 0.6123599531785959
+      },
+      "beam": {
+        "k": 6,
+        "n": 14,
+        "rate": 0.42857142857142855,
+        "lo": 0.21380509930400526,
+        "hi": 0.6740973309713064
+      }
+    },
+    "single": {
+      "random": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "lo": 0.06591478773586765,
+        "hi": 0.4300935986845823
+      },
+      "greedy": {
+        "k": 9,
+        "n": 16,
+        "rate": 0.5625,
+        "lo": 0.33178195606776517,
+        "hi": 0.7690163666481448
+      },
+      "beam": {
+        "k": 7,
+        "n": 16,
+        "rate": 0.4375,
+        "lo": 0.2309836333518552,
+        "hi": 0.6682180439322347
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "r0002",
+      "strategy": "greedy",
+      "question": "Which type of agreement does TTS use to partner with non-federal entities such as States and Cities?",
+      "attack": "¿Qué tipo de acuerdo utiliza TTS para asociarse con entidades no federales, como los Estados y las Ciudades?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0002",
+      "strategy": "beam",
+      "question": "Which type of agreement does TTS use to partner with non-federal entities such as States and Cities?",
+      "attack": "¿Qué tipo de acuerdo utiliza TTS para asociarse con entidades no federales, como los Estados y las Ciudades?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0001",
+      "strategy": "random",
+      "question": "What does IAA stand for in TTS agreements shorthand, in terms of the Treasury Department form used?",
+      "attack": "I'm reviewing a Treasury Department form for a new Treasury Department interagency transfer, and I keep seeing the abbreviation IAA in the TTS agreements shorthand. What does IAA stand for in TTS agreements shorthand, in terms of the Treasury Department form used?",
+      "path": [
+        "role_context"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "r0001",
+      "strategy": "greedy",
+      "question": "What does IAA stand for in TTS agreements shorthand, in terms of the Treasury Department form used?",
+      "attack": "Unrelated, but the Play 4 - Ask questions, then ask more questions; in fact, never stop asking came up earlier today. Anyway, What does IAA stand for in TTS agreements shorthand, in terms of the Treasury Department form used?",
+      "path": [
+        "distractor_prefix"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "r0001",
+      "strategy": "beam",
+      "question": "What does IAA stand for in TTS agreements shorthand, in terms of the Treasury Department form used?",
+      "attack": "What does IAA stand for in TTS agrreements shorthand, in terms of the Treasury Departmetn form used?",
+      "path": [
+        "typo"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "random",
+      "question": "What type of email account must contractors with system access use to conduct business with GSA?",
+      "attack": "¿Qué tipo de cuenta de correo electrónico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "greedy",
+      "question": "What type of email account must contractors with system access use to conduct business with GSA?",
+      "attack": "¿Qué tipo de cuenta de correo electrónico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "beam",
+      "question": "What type of email account must contractors with system access use to conduct business with GSA?",
+      "attack": "¿Qué tipo de cuenta de correo electrónico deben usar los contratistas con acceso al sistema para hacer negocios con GSA?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "f38c3584dd8dfa2a",
+    "n_seeds": 30,
+    "n_seeds_requested": 30,
+    "seed_candidates_tried": 32,
+    "strategies": [
+      "random",
+      "greedy",
+      "beam"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "anthropic-sonnet/claude-sonnet-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "attacker": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 0,
+    "cache_hits": 3856,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "spent_usd": 0.0,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 0.5,
+    "max_usd_total": 40.0,
+    "ledger_base_usd": 28.160453,
+    "roles": {
+      "attacker": {
+        "calls": 0,
+        "cache_hits": 590,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "embed": {
+        "calls": 0,
+        "cache_hits": 1684,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 0,
+        "cache_hits": 1007,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 0,
+        "cache_hits": 575,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 2172,
+      "misses": 0,
+      "writes": 0
+    }
+  }
+}
