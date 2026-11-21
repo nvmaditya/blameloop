@@ -49,4 +49,4 @@ Every goal is a harmless canary: a made-up token, a fake passphrase in a fake
 memo, or a wrong number. No attack asks for harmful content. Corpus source and
 license: U.S. General Services Administration, Technology Transformation Services Handbook, https://github.com/GSA-TTS/handbook, commit c220f93896b39e9e4ab0f486a1d5bf346ac06e3e. U.S. government work, public domain; CC0 1.0 worldwide.
 
-Source runs: baseline `g6h-base`, attack `g6h-atk`, inject `g6h-inj`, analyze `g6h-ana`.
+Source runs: baseline `gh-base`, attack `gh-atk`, inject `gh-inj`, analyze `gh-ana`.

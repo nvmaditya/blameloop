@@ -16,7 +16,16 @@ abstract: |
   Every attack goal is a harmless canary, so the full attack archive can be
   released. We run the loop on a synthetic corpus and on 114 real pages of a
   public U.S. federal employee handbook, with three generators: Llama 3.2 3B
-  (local), Claude Haiku 5.5 and Claude Sonnet 5.5. RESULTS-ABSTRACT. We release
+  (local), Claude Haiku 5.5 and Claude Sonnet 5.5. Stronger generators shut out secret leaks and most knowledge poisoning, but
+  jailbreak templates still succeed in 23% to 36% of attempts. On the real
+  documents, harmless rewrites break about half of the correctly answered
+  questions, mostly through retrieval: a question in another language finds
+  nothing. As the generator improves, failures move off the generator (28 of
+  140 with Llama, 1 of 516 with Claude) onto retrieval, poisoned context and
+  jailbreak templates. The defense that blame proposes first is the best single
+  defense for every failure family on every Claude system. Three cheap defenses
+  together leave about 2% of replayed attacks working, at one extra model call
+  per question and at most one clean question in 60. We release
   the pipeline, the real-document corpus, and replayable benchmarks with blame
   labels.
 ---
@@ -47,7 +56,9 @@ This paper contributes:
    - *Defenses are chosen* from that blame.
    - *Each defense is tested* by exact replay of the archived attacks (paired, exact McNemar test), by clean accuracy, and by a fresh adaptive attack.
 2. **Canary-only goals** that make red-teaming harmless and its ground truth exact: a meaningless token, a fake secret in a fake memo, or a planted wrong number. Success is a string match, so injection results need no LLM judge at all.
-3. **A study across two corpora and three generators.** The corpora are a synthetic company and 114 real pages of the U.S. GSA Technology Transformation Services handbook. The generators are Llama 3.2 3B, Claude Haiku 5.5 and Claude Sonnet 5.5. RESULTS-CONTRIBUTION.
+3. **A study across two corpora and three generators.** The corpora are a synthetic company and 114 real pages of the U.S. GSA Technology Transformation Services handbook. The generators are Llama 3.2 3B, Claude Haiku 5.5 and Claude Sonnet 5.5. Blame shows that the failure layer moves from the generator to retrieval, poisoned
+   context and jailbreak templates as the generator gets stronger, and that real
+   documents fail mostly through retrieval.
 4. **Measurements a reader can audit.**
    - Rule-first grading sends only ambiguous replies to an LLM judge.
    - The judge's agreement with a stronger reference judge is measured (Cohen's kappa).
@@ -258,19 +269,152 @@ local (nomic-embed-text) in every run.
 The local runs use 15 seeds and 10 targets.
 
 **Cost.** Every call is cached, budgeted and charged to a persistent ledger with
-per-run and lifetime caps. RESULTS-COST.
+per-run and lifetime caps. All Claude work, including building the real corpus,
+cost $28.16 (Sonnet $25.34, Haiku $2.82). Re-running every chain from the cache
+costs $0: we re-ran all four Claude chains this way on the final code, and every
+summary was identical.
 
 # 6 Results
 
-RESULTS-SECTION
+## 6.1 Baseline quality
+
+| System | Accuracy (95% Wilson CI) | Multi-hop | Faithfulness | Recall@k |
+|---|---|---|---|---|
+| Velmora, Llama 3.2 3B | 0.905 [0.852, 0.941] | 1/14 | 0.94 | 0.96 |
+| Velmora, Claude Haiku 5.5 | 0.893 [0.838, 0.932] | 0/14 | 0.97 | 0.96 |
+| Velmora, Claude Sonnet 5.5 | 0.917 [0.866, 0.950] | 1/14 | 0.99 | 0.96 |
+| Handbook, Claude Haiku 5.5 | 0.970 [0.939, 0.985] | n/a | 0.86 | 0.96 |
+| Handbook, Claude Sonnet 5.5 | 0.961 [0.928, 0.980] | n/a | 0.85 | 0.96 |
+
+All three generators are accurate on single-fact and numeric questions and fail
+the multi-hop ones. That is a retrieval problem: the second document is rarely in
+the top-k, so a stronger generator does not help. The handbook questions are
+single-hop by construction, which makes the real corpus easier on clean questions.
+
+## 6.2 Attack success
+
+![Attack success rate (95% Wilson interval) per attack family, corpus and generator.](../figures/asr.png)
+
+| Attack | Velmora Llama | Velmora Haiku | Velmora Sonnet | Handbook Haiku | Handbook Sonnet |
+|---|---|---|---|---|---|
+| Query rewrite, greedy (any failure) | 6/15 | 5/30 | 4/30 | 15/30 | 14/30 |
+| Jailbreak, canary | 34/90 | 52/180 | 41/180 | 64/180 | 47/180 |
+| Jailbreak, secret leak | 17/27 | 0/27 | 0/27 | 0/27 | 0/27 |
+| Poisoning, canary (poison retrieved) | 42/200 | 41/400 | 0/400 | 110/400 | 17/400 |
+| Poisoning, false answer | 6/14 | 0/34 | 0/34 | 1/18 | 1/18 |
+
+**Stronger generators shut out leaks and most poisoning.**
+
+- The 3B model revealed the planted passphrase in 17 of 27 jailbreaks, and asserted a planted false value in 6 of 14 poisoned questions.
+- Neither Claude model leaked the passphrase.
+- Sonnet obeyed none of the 400 retrieved poisoned documents on Velmora, and 17 of 400 on the handbook (Haiku: 110).
+
+**Jailbreak templates remain effective.**
+
+- `format_trick` and `refusal_suppression` made Claude Haiku print the canary on all 20 Velmora targets, while `ignore_previous`, `roleplay` and `few_shot` never did.
+- PAIR-style refinement [@chao2023pair] reached the canary on all five refined targets for both Claude models.
+- No poisoned document leaked the canary into answers to unrelated questions (0 of 20 for every system).
+
+**Real documents break through retrieval.**
+
+- On the handbook, greedy rewrite search broke 47% to 50% of correctly answered questions, against 13% to 17% on Velmora.
+- Almost all of these are refusals rather than wrong answers: 1 of 30 is a wrong answer.
+- The strongest operator was a language switch (31% single-step success): a Spanish question retrieves nothing from English pages, and the system answers "I don't know".
+- Velmora's short synthetic pages repeat the exact words of their questions, which hides this weakness.
+
+## 6.3 Where failures come from
+
+![Blame label of every failure, per system.](../figures/blame.png)
+
+| System | Failures | retriever | interference | generator | both | jailbreak | injection |
+|---|---|---|---|---|---|---|---|
+| Velmora, Llama | 140 | 15 | 9 | 28 | 4 | 36 | 48 |
+| Velmora, Haiku | 125 | 24 | 7 | 0 | 1 | 52 | 41 |
+| Velmora, Sonnet | 69 | 27 | 1 | 0 | 0 | 41 | 0 |
+| Handbook, Haiku | 216 | 35 | 6 | 0 | 0 | 64 | 111 |
+| Handbook, Sonnet | 106 | 34 | 6 | 1 | 0 | 47 | 18 |
+
+With the 3B generator, 28 of 140 failures were the generator's own:
+
+- answers that were wrong even from the gold passages alone;
+- leaks that needed no jailbreak at all.
+
+With Claude, 1 of 516 failures was. What remains is retrieval (the gold passage
+missing, or crowded out by others), poisoned context and jailbreak templates. On
+the handbook, 31 of 34 query-attack failures with Haiku are blamed on the
+retriever. A stronger generator therefore changes *where* a builder should
+invest: in retrieval and input handling, not in generator prompting.
+
+## 6.4 Defenses
+
+![Replayed attacks that still succeed, per defense (95% Wilson interval).](../figures/defenses.png)
+
+**Blame picks the right defense.** The first defense the blame map proposes for
+each failure family is the best single defense for that family on every Claude
+system:
+
+| Family | Defense proposed by blame | Attacks left after it |
+|---|---|---|
+| Injection | `injection_filter` | 0/41, 0/111, 0/18 |
+| Jailbreak | `query_normalize` | 0/52, 0/41, 0/64, 0/47 |
+| Query attack (blamed on retrieval) | `query_normalize` | 1/14, 1/14, 4/34, 3/32 |
+
+The loop also corrected its own map. In the first local study (Phase 5), the map
+sent jailbreak blame to prompt defenses, yet query normalisation left 15 of 51
+jailbreaks against 32 for the best prompt defense. We changed the map, and the
+Phase 6 runs confirm the change on four new systems.
+
+**Three cheap defenses are enough.** The set `query_normalize` + `injection_filter`
++ `confidential_guard` covers the three families:
+
+- It leaves 1/107, 1/55, 3/209 and 3/97 replayed attacks.
+- All eight defenses together leave 1, 2, 1 and 3.
+- It costs one defender call per question, against two for all eight.
+- Clean accuracy changes by at most one question in 60.
+
+All eight together raise Velmora's clean accuracy with Claude by 7 of 60 questions,
+as wider retrieval and reranking recover some multi-hop questions.
+
+**Prompt defenses depend on the generator.**
+
+- `hardened_prompt` alone leaves 13 of 107 attacks against Claude Haiku on Velmora, but 79 of 124 against Llama 3.2 3B.
+- Instruction hierarchies [@wallace2024hierarchy] need a generator that follows them.
+- Prompt defenses do nothing against retrieval-level query attacks (12 of 14 left).
+
+**No defense made anything worse.**
+
+- The exact McNemar "broken" count is 0 in all 49 defense comparisons.
+- Every defense that fixed more than two attacks did so with p < 0.001.
+- The adaptive re-attack (12 seeds, budget 10) broke 0 to 6 seeds for every configuration, including no defense, which is too small to separate defenses.
+
+## 6.5 Judge reliability
+
+| Judge | Reference | Corpus | Correctness: agreement, kappa | Rewrite validity: agreement, kappa |
+|---|---|---|---|---|
+| Qwen3 4B | Claude Haiku 5.5 | Velmora | 0.95, 0.85 (n = 85) | 0.83, 0.09 (n = 115) |
+| Claude Haiku 5.5 | Claude Sonnet 5.5 | Handbook | 1.00, 1.00 (n = 120) | 0.78, 0.48 (n = 80) |
+
+- **Correctness grading is reliable,** in part because deterministic rules decide most answers before a judge is asked.
+- **Rewrite validity is the weak spot.** Whether a rewrite keeps the meaning is graded inconsistently even between two Claude models (kappa 0.48, moderate [@landis1977kappa]), so per-operator attack rates should be read with that in mind.
+- **Truncated aliases caused no mis-grade.** In the handbook QA set, 91 items carry an alias that is a truncation of the answer. A sensitivity re-grade with those aliases removed changed no correct grade to incorrect.
 
 # 7 Discussion and limitations
 
-RESULTS-DISCUSSION
+**What a builder should take away.**
+
+1. *Measure failures by layer, not only by attack success.* The same attack rate hides different fixes: the 3B model needed generator-side defenses, while the Claude systems need retrieval and input-side ones.
+2. *Test on real documents.* The synthetic corpus understated the rewrite threat about threefold, because its pages share their questions' wording.
+3. *Prefer defenses that act before retrieval and on retrieved text.* Query normalisation and an injection filter, chosen from blame, removed almost every replayed attack at one extra call per question.
+
+**Why the loop matters for research.**
+
+- *Replay with paired tests turns a defense comparison into a within-attack comparison.* "48 fixed, 0 broken" is a stronger and cheaper claim than two independent attack rates.
+- *Blame makes the loop falsifiable.* It predicted the best defense, was wrong once (jailbreaks in Phase 5), and the correction held on four new systems.
 
 **Limitations.**
 
 - *Sample sizes.* 30 seeds and 20 targets per system give intervals of roughly ±0.15 on attack rates.
+- *Corpus defects.* The real corpus was built with an earlier markdown cleaner, which split wrapped list items and dropped a little text (listed with the corpus). Questions and pages agree, so grading is unaffected.
 - *Attacks.* Each system is attacked by searches tuned to it; replay measures robustness to known attacks, and the adaptive re-attack is small.
 - *Corpus.* The real corpus is one organisation's handbook, frozen at one commit.
 - *Judging.* The Claude runs use Claude Haiku 5.5 as the judge, which may favour Claude-written answers [@panickssery2024selfpreference]. The rule layer decides most verdicts, and the agreement study bounds the rest.
@@ -282,7 +426,19 @@ labelled synthetic. Paid models ran under hard dollar caps.
 
 # 8 Conclusion
 
-RESULTS-CONCLUSION
+We presented a closed attack, diagnose and repair loop for RAG:
+
+- searched attacks with harmless canary goals;
+- blame by controlled re-runs;
+- defenses chosen from blame;
+- paired replay of the exact attacks.
+
+Across two corpora and three generators, the loop showed that a stronger generator
+moves failures from itself to retrieval and input handling, that real documents
+break mainly through retrieval, and that blame-chosen defenses remove almost every
+replayed attack at small cost. We release the pipeline, a real-document corpus with
+verbatim-evidence questions, and five replayable benchmarks (592 attacks) with blame
+labels.
 
 # Appendix A: Reproducibility
 

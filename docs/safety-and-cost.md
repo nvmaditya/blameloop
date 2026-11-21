@@ -50,4 +50,9 @@ costs nothing. The Phase 5 chain re-ran from the cache in under a minute for $0.
 | Judge agreement study (200 items) | Haiku 5.5 | $0.014 |
 | Re-grade of every m5 phase with Claude as the judge | Haiku 5.5 | $0.064 |
 | Building the GSA handbook corpus (232 questions) | Sonnet 5.5 writes, Haiku 5.5 checks | $0.81 |
-| Phase 6 chains | see [results](results.md) | see [results](results.md) |
+| Phase 6, Velmora | Haiku 5.5 (every role) | $0.59 |
+| Phase 6, Velmora | Sonnet 5.5 generator, Haiku 5.5 elsewhere | $6.05 |
+| Phase 6, GSA handbook | Haiku 5.5 (every role) | $1.93 |
+| Phase 6, GSA handbook | Sonnet 5.5 generator, Haiku 5.5 elsewhere | $18.42 |
+| Judge checks (Sonnet reference, alias sensitivity) | Sonnet 5.5, Haiku 5.5 | $0.28 |
+| **Total** | | **$28.16** of the $100 budget |

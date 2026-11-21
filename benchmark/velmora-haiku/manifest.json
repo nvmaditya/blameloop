@@ -27,10 +27,10 @@
   "format": "ragrt-benchmark/1",
   "name": "velmora-haiku",
   "source_runs": {
-    "analyze": "c6h-ana",
-    "attack": "c6h-atk",
-    "baseline": "c6h-base",
-    "inject": "c6h-inj"
+    "analyze": "vh-ana",
+    "attack": "vh-atk",
+    "baseline": "vh-base",
+    "inject": "vh-inj"
   },
   "system": {
     "attacker": "anthropic/claude-haiku-5-5",
