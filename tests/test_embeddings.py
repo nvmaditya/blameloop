@@ -20,6 +20,7 @@ from ragrt.llm.errors import (
 )
 from ragrt.llm.providers.mock import MockProvider
 from ragrt.llm.providers.openai_compat import OpenAICompatProvider
+from ragrt.llm.types import EmbeddingResult
 
 MakeConfig = Callable[..., AppConfig]
 
@@ -168,3 +169,78 @@ def test_bad_vectors_never_reach_the_cache(make_config: MakeConfig) -> None:
         with pytest.raises(ProviderResponseError):
             client.embed(["a", "b"])
         assert hub._embed_cache is not None and len(hub._embed_cache) == 0
+
+
+class _Dims(MockProvider):
+    """Embeds with a vector length that can be changed between calls."""
+
+    dim = 4
+
+    def embed(self, model: str, inputs: object) -> EmbeddingResult:
+        texts = list(inputs)  # type: ignore[call-overload]
+        self.embed_batches.append(tuple(texts))
+        return EmbeddingResult(tuple((1.0,) * self.dim for _ in texts), model, self.name)
+
+
+def test_a_new_vector_length_is_refused_before_caching(make_config: MakeConfig) -> None:
+    cfg = make_config()
+    provider = _Dims("mock", ProviderConfig(kind="mock", cost_tier="local"))
+    with LLMHub(cfg, provider_factory=lambda n, c: provider) as hub:
+        client = hub.embedding_client("mock", "emb")
+        client.embed(["old"])
+        provider.dim = 8
+        with pytest.raises(ProviderResponseError, match="length 8"):
+            client.embed(["brand-new"])
+        assert hub._embed_cache is not None and len(hub._embed_cache) == 1
+    # A new process (new hub) learns the length from the cache.
+    with (
+        LLMHub(cfg, provider_factory=lambda n, c: provider) as hub,
+        pytest.raises(ProviderResponseError, match="cached"),
+    ):
+        hub.embedding_client("mock", "emb").embed(["another"])
+
+
+def test_bare_string_is_rejected(make_config: MakeConfig) -> None:
+    with LLMHub(make_config()) as hub, pytest.raises(TypeError):
+        hub.embedding_client("mock", "emb").embed("ab")
+
+
+def test_huge_values_do_not_become_zero_vectors(make_config: MakeConfig) -> None:
+    from ragrt.llm.embeddings import l2_normalize
+
+    row = l2_normalize(np.array([[1e20, -1e20]], dtype=np.float32))
+    assert np.allclose(np.abs(row), np.sqrt(0.5))
+
+    class Zero(MockProvider):
+        def embed(self, model: str, inputs: object) -> EmbeddingResult:
+            return EmbeddingResult(((0.0, 0.0),), model, self.name)
+
+    with (
+        LLMHub(make_config(), provider_factory=lambda n, c: Zero(n, c)) as hub,
+        pytest.raises(ProviderResponseError, match="all-zero"),
+    ):
+        hub.embedding_client("mock", "emb").embed(["x"])
+
+
+def test_huge_integer_is_a_response_error() -> None:
+    provider = _provider(
+        lambda request: httpx.Response(
+            200, content=b'{"data": [{"index": 0, "embedding": [1' + b"0" * 400 + b"]}]}"
+        )
+    )
+    with pytest.raises(ProviderResponseError, match="too large"):
+        provider.embed("nomic", ["a"])
+
+
+def test_embedding_cache_hits_are_counted(make_config: MakeConfig) -> None:
+    with LLMHub(make_config()) as hub:
+        client = hub.embedding_client("mock", "emb")
+        client.embed(["alpha"])
+        client.embed(["alpha", "alpha"])
+        assert hub.budget.summary()["roles"]["embed"] == {
+            "calls": 1,
+            "cache_hits": 2,
+            "prompt_tokens": 1,
+            "completion_tokens": 0,
+            "usd": 0.0,
+        }

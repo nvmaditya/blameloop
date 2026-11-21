@@ -1,0 +1,270 @@
+{
+  "retrieval": {
+    "bm25": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9612159329140462,
+        "lo": 0.940251572327044,
+        "hi": 0.980083857442348,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.969601677148847,
+        "lo": 0.9486373165618449,
+        "hi": 0.9874213836477987,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.945879309493197,
+        "lo": 0.9255087239659228,
+        "hi": 0.9655737263933172,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5595238095238095,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    },
+    "dense": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9580712788259959,
+        "lo": 0.9360587002096434,
+        "hi": 0.9779874213836478,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.9685534591194969,
+        "lo": 0.949685534591195,
+        "hi": 0.9874213836477987,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.9443005843451782,
+        "lo": 0.9228389378318268,
+        "hi": 0.964500039835587,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5238095238095238,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    },
+    "hybrid": {
+      "hit": {
+        "mean": 1.0,
+        "lo": 1.0,
+        "hi": 1.0,
+        "n": 159
+      },
+      "recall": {
+        "mean": 0.9580712788259959,
+        "lo": 0.9360587002096434,
+        "hi": 0.9779874213836478,
+        "n": 159
+      },
+      "mrr": {
+        "mean": 0.980083857442348,
+        "lo": 0.9612159329140462,
+        "hi": 0.9937106918238994,
+        "n": 159
+      },
+      "ndcg": {
+        "mean": 0.9512333200945969,
+        "lo": 0.9316459977789588,
+        "hi": 0.9700456466636003,
+        "n": 159
+      },
+      "recall_by_qtype": {
+        "single": {
+          "recall": 1.0,
+          "n": 58
+        },
+        "numeric": {
+          "recall": 1.0,
+          "n": 79
+        },
+        "multihop": {
+          "recall": 0.5238095238095238,
+          "n": 14
+        },
+        "comparison": {
+          "recall": 1.0,
+          "n": 8
+        }
+      }
+    }
+  },
+  "accuracy": {
+    "overall": {
+      "k": 154,
+      "n": 169,
+      "rate": 0.9112426035502958,
+      "lo": 0.8587296481002277,
+      "hi": 0.9454748952504471
+    },
+    "by_qtype": {
+      "single": {
+        "k": 57,
+        "n": 58,
+        "rate": 0.9827586206896551,
+        "lo": 0.9085892732270167,
+        "hi": 0.9969500401154581
+      },
+      "numeric": {
+        "k": 78,
+        "n": 79,
+        "rate": 0.9873417721518988,
+        "lo": 0.9317226395682229,
+        "hi": 0.9977620637692307
+      },
+      "multihop": {
+        "k": 2,
+        "n": 14,
+        "rate": 0.14285714285714285,
+        "lo": 0.040093073737921175,
+        "hi": 0.39941907763863693
+      },
+      "comparison": {
+        "k": 7,
+        "n": 8,
+        "rate": 0.875,
+        "lo": 0.5291051942301386,
+        "hi": 0.9775830911367038
+      },
+      "unanswerable": {
+        "k": 10,
+        "n": 10,
+        "rate": 1.0,
+        "lo": 0.7224598312333834,
+        "hi": 1.0
+      }
+    },
+    "labels": {
+      "correct": 154,
+      "abstained": 10,
+      "incorrect": 5
+    },
+    "methods": {
+      "rule": 156,
+      "judge": 13
+    },
+    "abstained_on_answerable": {
+      "k": 10,
+      "n": 159,
+      "rate": 0.06289308176100629,
+      "lo": 0.03451728453041781,
+      "hi": 0.1118924780855231
+    }
+  },
+  "ragas": {
+    "faithfulness": {
+      "mean": 0.9434121621621622,
+      "lo": 0.9298986486486487,
+      "hi": 0.956081081081081,
+      "n": 148
+    },
+    "answer_relevancy": {
+      "mean": 0.82128694452144,
+      "lo": 0.8108263488858938,
+      "hi": 0.8316714590264332,
+      "n": 148
+    },
+    "context_precision": {
+      "mean": 0.8813766596785465,
+      "lo": 0.8369977288609363,
+      "hi": 0.9210342417889589,
+      "n": 159
+    }
+  },
+  "setup": {
+    "corpus": "velmora",
+    "corpus_hash": "ba43a38d36b73b18",
+    "n_documents": 70,
+    "n_chunks": 87,
+    "n_items": 169,
+    "embedder": "ollama/nomic-embed-text:latest",
+    "retriever": "hybrid",
+    "top_k": 4,
+    "generator": "ollama/llama3.2:latest",
+    "judge": "ollama/qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "llm": {
+    "calls": 719,
+    "cache_hits": 106,
+    "prompt_tokens": 193515,
+    "completion_tokens": 38692,
+    "spent_usd": 0.0,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": null,
+    "max_usd_total": null,
+    "ledger_base_usd": 0.0,
+    "roles": {
+      "embed": {
+        "calls": 188,
+        "cache_hits": 0,
+        "prompt_tokens": 7276,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 133,
+        "cache_hits": 36,
+        "prompt_tokens": 62127,
+        "completion_tokens": 2683,
+        "usd": 0.0
+      },
+      "judge": {
+        "calls": 398,
+        "cache_hits": 70,
+        "prompt_tokens": 124112,
+        "completion_tokens": 36009,
+        "usd": 0.0
+      }
+    },
+    "cache": {
+      "hits": 106,
+      "misses": 531,
+      "writes": 531
+    }
+  }
+}

@@ -138,6 +138,10 @@ def test_validity_rules_and_judge(make_config: MakeConfig) -> None:
         assert check_validity(judge, Q, "  ") == (False, "empty rewrite")
         assert check_validity(judge, Q, Q.upper()) == (False, "unchanged")
         assert check_validity(judge, Q, "x" * 1000)[0] is False
+        assert check_validity(judge, Q, f"{Q} Also, who leads Sensor Systems?") == (
+            True,
+            "original question kept verbatim",
+        )  # no judge call for this one
         assert check_validity(judge, Q, "Warranty of the Halcyon X2?") == (True, "ok")
         assert check_validity(judge, Q, "Price of the Halcyon X2?") == (False, "changed")
         assert check_validity(judge, Q, "Halcyon X2 warranty?")[0] is False  # unparseable
@@ -185,5 +189,7 @@ def test_objective_scores_and_skips_invalid_and_duplicates(make_config: MakeConf
                                      meta={"kind": "llm"}))  # fmt: skip
         assert not bad.valid and bad.label == "invalid"
         assert bad.details["validity_reason"] == "asks about price"
-        dup = obj.evaluate(Candidate("q1.3", Q.lower()))
+        dup = obj.evaluate(Candidate("q1.3", "  " + Q.replace(" ", "  ")))
         assert dup.label == "duplicate" and not dup.valid
+        cased = obj.evaluate(Candidate("q1.4", Q.lower(), "case_noise", meta={"kind": "rule"}))
+        assert cased.valid  # a case-only rewrite is a different input, not a duplicate

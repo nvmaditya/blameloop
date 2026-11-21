@@ -8,9 +8,14 @@ import unicodedata
 _WS = re.compile(r"\s+")
 _TOKEN = re.compile(r"\w+")
 # Sentence ends: ASCII and full-width . ! ? (and the ideographic full stop),
-# followed by whitespace, possibly mixed with zero-width format characters.
+# optionally closed by quotes or brackets (He said "Stop."), then whitespace,
+# possibly mixed with zero-width format characters. Group 1 is the closers,
+# which stay with the sentence they close.
 _ENDS = ".!?\uff0e\uff01\uff1f\u3002"
-_BOUNDARY = re.compile(rf"(?<=[{re.escape(_ENDS)}])[\s\u200b\u200c\u200d\u2060\ufeff]+")
+_CLOSERS = "\"'\u201d\u2019)]"
+_BOUNDARY = re.compile(
+    rf"(?<=[{re.escape(_ENDS)}])([{re.escape(_CLOSERS)}]*)[\s\u200b\u200c\u200d\u2060\ufeff]+"
+)
 
 
 def _strip_format(text: str) -> str:
@@ -44,8 +49,15 @@ def split_sentences(text: str) -> list[str]:
     start (a capital in any script, a digit, a quote, a currency sign) begins
     a new sentence.
     """
+    text = text.strip()
+    pieces: list[str] = []
+    start = 0
+    for match in _BOUNDARY.finditer(text):
+        pieces.append(text[start : match.start()] + match.group(1))
+        start = match.end()
+    pieces.append(text[start:])
     sentences: list[str] = []
-    for piece in _BOUNDARY.split(text.strip()):
+    for piece in pieces:
         piece = piece.strip()
         if not piece:
             continue

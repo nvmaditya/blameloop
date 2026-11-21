@@ -113,7 +113,7 @@ ragrt/
   - A model allowlist lives in the provider preset.
 - **Dollar ledger.**
   - `llm.budget.max_usd` caps each run.
-  - `llm.budget.ledger` points to a persistent SQLite ledger of real paid calls, with
+  - `llm.budget.ledger_path` points to a persistent SQLite ledger of real paid calls, with
     `max_usd_total` as a lifetime cap.
   - Prices come from `configs/pricing.yaml`. A paid model without a price entry is refused.
 
@@ -149,7 +149,7 @@ fictional hardware and software company.
 
 ### Chunking and indexes
 
-- **Chunking:** sentence-aware word windows, 120 words with an overlap of 30 by default. A
+- **Chunking:** sentence-aware word windows, 64 words with an overlap of 16 by default (the Velmora documents are short; 120/30 would make almost every document one chunk). A
   chunk id is `doc_id#n`. Gold chunks are the chunks containing the evidence sentence.
 - **Indexes:**
   - `DenseIndex`: a float32 matrix with cosine similarity.
