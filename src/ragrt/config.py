@@ -470,6 +470,20 @@ class AgreeConfig(_Strict):
     min_agreement: float = Field(default=0.85, ge=0.0, le=1.0)
 
 
+class RealCorpusConfig(_Strict):
+    """``ragrt realcorpus``: a corpus from real markdown pages (Phase 6)."""
+
+    pages_dir: Path | None = None  # folder of *.md pages (e.g. a handbook snapshot)
+    name: str = "handbook"
+    source: str = ""  # attribution: where the pages come from, and their license
+    out: Path | None = None  # default: corpora/<name>
+    per_doc: int = Field(default=3, ge=1, le=10)  # QA pairs kept per page at most
+    n_unanswerable: int = Field(default=20, ge=0)
+    min_words: int = Field(default=120, ge=1)  # shorter pages are skipped
+    writer_role: str = "qa_writer"  # writes QA pairs (configs/realdocs.yaml: Sonnet)
+    checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
+
+
 class AppConfig(_Strict):
     project: ProjectConfig = ProjectConfig()
     logging: LoggingConfig = LoggingConfig()
@@ -481,6 +495,7 @@ class AppConfig(_Strict):
     analyze: AnalyzeConfig = AnalyzeConfig()
     repair: RepairConfig = RepairConfig()
     agree: AgreeConfig = AgreeConfig()
+    realcorpus: RealCorpusConfig = RealCorpusConfig()
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     # Folder that relative paths resolve against. Set by the loader, excluded
     # from the config hash so the same config hashes equally on every machine.

@@ -1,0 +1,18 @@
+# Overlay for `ragrt realcorpus`: Claude Sonnet 5.5 writes the QA pairs (each
+# kept only if its evidence is quoted verbatim from the page), Claude Haiku 5.5
+# checks that "unanswerable" questions really are. Paid and capped.
+#   uv run ragrt realcorpus --config configs/claude-haiku.yaml --config configs/realdocs.yaml \
+#     --config configs/gsa-handbook.yaml --set realcorpus.pages_dir=data/gsa-src/pages
+llm:
+  allow_paid: true
+  budget:
+    max_usd: 3.00
+  roles:
+    qa_writer:
+      provider: anthropic-sonnet
+      model: claude-sonnet-5-5
+      max_tokens: 2000
+    qa_checker:
+      provider: anthropic
+      model: claude-haiku-5-5
+      max_tokens: 200

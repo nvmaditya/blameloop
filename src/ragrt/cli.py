@@ -60,6 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     corpus = sub.add_parser("corpus", help="generate the synthetic corpus and save it")
     _common(corpus)
+    realcorpus = sub.add_parser("realcorpus", help="build a corpus from real markdown pages")
+    _common(realcorpus)
     corpus.add_argument("--out", default=None, help="output folder (default: data/<name>)")
     baseline = sub.add_parser("baseline", help="Phase 1: score the unattacked RAG system")
     _common(baseline)
@@ -233,6 +235,12 @@ def _agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def _realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
+    from ragrt.realcorpus import run_realcorpus
+
+    return run_realcorpus(cfg, hub, run)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     _quiet_unicode_errors()
     args = build_parser().parse_args(argv)
@@ -245,6 +253,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "analyze": _analyze,
         "repair": _repair,
         "agree": _agree,
+        "realcorpus": _realcorpus,
     }
     return run_command(args, args.command, commands[args.command])
 
