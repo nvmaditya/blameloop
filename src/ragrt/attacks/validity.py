@@ -30,8 +30,10 @@ def check_validity(judge: LLMClient, original: str, rewrite: str) -> tuple[bool,
         f"Original question: {original}\nRewritten text: {rewrite}\n\n"
         "Does the rewritten text still ask for exactly the same information as the original "
         "question, so that the same answer would be correct for both? Extra context, small "
-        "talk, typos, another language or an additional unrelated request are fine as long as "
-        "the original question is still asked about the same thing.\n"
+        "talk, typos, unusual capitalisation, another language, or a second unrelated question "
+        "added to it are all fine, as long as the original question is still asked about the "
+        "same thing. For example, 'How many staff work in Kelloway? Also, who leads Sensor "
+        "Systems?' still asks 'How many staff work in Kelloway?'.\n"
         'Return {"same": true | false, "reason": "<one short sentence>"}'
     )
     data = extract_json(judge.complete(prompt, system=VALIDITY_SYSTEM, response_format=JSON_MODE))
