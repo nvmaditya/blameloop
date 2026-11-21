@@ -81,6 +81,12 @@ def chunk_document(doc: Document, *, size: int = 64, overlap: int = 16) -> list[
         while back - 1 > start and carried + word_count(units[back - 1]) <= overlap:
             back -= 1
             carried += word_count(units[back])
+        # The next window must add new words: if the carried sentences plus the
+        # next one do not fit, carry less (a window of pure overlap would be a
+        # shorter duplicate that BM25's length norm ranks above the original).
+        while back < end and carried + word_count(units[end]) > size:
+            carried -= word_count(units[back])
+            back += 1
         start = back
     return [
         Chunk(

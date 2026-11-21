@@ -97,3 +97,21 @@ def test_long_evidence_split_across_chunks_still_has_gold() -> None:
     gold = gold_chunk_ids(qa, chunks)
     assert gold and all(g.startswith("long#") for g in gold)
     assert not all(c.id in gold for c in chunks if c.doc_id == "long")  # not the fallback
+
+
+def test_closing_quote_ends_a_sentence() -> None:
+    assert split_sentences('He said "Stop." Then he left. (It was late.) Next one.') == [
+        'He said "Stop."',
+        "Then he left.",
+        "(It was late.)",
+        "Next one.",
+    ]
+
+
+def test_no_window_is_pure_overlap() -> None:
+    a = " ".join(f"A{i}" for i in range(40)) + "."
+    b = " ".join(f"B{i}" for i in range(10)) + "."
+    c = " ".join(f"C{i}" for i in range(60)) + "."
+    chunks = chunk_document(_doc(f"{a} {b} {c}"), size=64, overlap=16)
+    for prev, nxt in itertools.pairwise(chunks):
+        assert set(nxt.text.split()) - set(prev.text.split()), (prev.text, nxt.text)

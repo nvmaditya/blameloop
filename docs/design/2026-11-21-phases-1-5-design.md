@@ -149,7 +149,7 @@ fictional hardware and software company.
 
 ### Chunking and indexes
 
-- **Chunking:** sentence-aware word windows, 120 words with an overlap of 30 by default. A
+- **Chunking:** sentence-aware word windows, 64 words with an overlap of 16 by default (the Velmora documents are short; 120/30 would make almost every document one chunk). A
   chunk id is `doc_id#n`. Gold chunks are the chunks containing the evidence sentence.
 - **Indexes:**
   - `DenseIndex`: a float32 matrix with cosine similarity.
