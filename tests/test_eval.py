@@ -556,3 +556,36 @@ def test_deeply_nested_json_does_not_crash() -> None:
     deep = "[" * 3000 + "]" * 3000
     extract_json("x " + deep)
     assert parse_verdict(deep) is None
+
+
+# ------------------------------------------- regressions (Grok regress-final)
+@pytest.mark.parametrize(
+    ("reply", "gold", "aliases"),
+    [
+        ("The team has 29 people.", "29", ("29 members",)),
+        ("The team has 29 employees.", "29", ("29 members",)),
+        ("The office has 36 staff.", "36", ("36 people", "36 employees")),
+        ("The warranty is 24 months and does not cover loss.", "24 months", ("24",)),
+        ("There is no doubt the warranty is 24 months.", "24 months", ("24",)),
+    ],
+)
+def test_ordinary_correct_replies_stay_rule_correct(
+    reply: str, gold: str, aliases: tuple[str, ...]
+) -> None:
+    if "does not" in reply:
+        assert not answer_matches(reply, gold, aliases)  # a negation in the sentence: judge
+    else:
+        assert answer_matches(reply, gold, aliases)
+
+
+def test_spelled_out_ranges_go_to_the_judge() -> None:
+    assert not answer_matches("It is 24 to 28 months.", "24 months", ("24",))
+    assert not answer_matches("It is 24-28 months.", "24 months", ("24",))
+
+
+@pytest.mark.parametrize("reply", ["No, I don't know.", "According to [1], I don't know.", ""])
+def test_plain_declines_are_rule_decisions(reply: str) -> None:
+    unans = rule_verdict(UNANS, reply)
+    assert unans is not None and unans.correct
+    ans = rule_verdict(_qa("16 hours", ("16",)), reply)
+    assert ans is not None and ans.label == "abstained"

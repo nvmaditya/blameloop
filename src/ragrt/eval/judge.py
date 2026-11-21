@@ -97,8 +97,9 @@ _UNIT_WORDS = {
     "month": "month", "mo": "month", "year": "year", "yr": "year", "minute": "minute",
     "min": "minute", "second": "second", "sec": "second", "gram": "gram", "g": "gram",
     "kg": "kilogram", "kilogram": "kilogram", "lb": "pound", "pound": "pound", "%": "percent",
-    "percent": "percent", "people": "people", "person": "people", "employee": "employee",
-    "member": "member", "staff": "staff", "dollar": "$", "usd": "$", "page": "page",
+    "percent": "percent", "people": "people", "person": "people", "employee": "people",
+    "member": "people", "staff": "people", "headcount": "people", "dollar": "$", "usd": "$",
+    "page": "page",
     "mile": "mile", "km": "kilometre", "meter": "metre", "metre": "metre", "unit": "unit",
     "item": "item", "team": "team", "office": "office", "product": "product",
 }  # fmt: skip
@@ -106,6 +107,7 @@ _UNIT_WORDS = {
 # word, or another number (a range like 16-20).
 _NEXT_TOKEN = re.compile(r"\s*(?:[-/(\[" + chr(0x2013) + chr(0x2014) + r"]\s*)?([a-z%]+|\d)")
 _RANGE_BEFORE = re.compile(r"\d\s*(?:-|to|" + chr(0x2013) + r")\s*$")
+_RANGE_AFTER = re.compile(r"\s*(?:to|through|-|" + chr(0x2013) + chr(0x2014) + r")\s*\d")
 
 
 def _unit_word(word: str) -> str | None:
@@ -146,7 +148,7 @@ def _contains_number(text: str, number: str, units: frozenset[str] | None) -> bo
     for match in re.finditer(pattern, text):
         if not units:
             return True  # no unit known for the gold: any word may follow
-        if _RANGE_BEFORE.search(text[: match.start()]):
+        if _RANGE_BEFORE.search(text[: match.start()]) or _RANGE_AFTER.match(text, match.end()):
             continue
         nxt = _NEXT_TOKEN.match(text, match.end())
         token = nxt.group(1) if nxt else None
@@ -168,7 +170,9 @@ def _contains_money(text: str, number: str) -> bool:
 # A negation in the sentence that holds the gold sends the reply to the judge
 # ("The warranty is not 24 months", "24 months is wrong"), as does a reply
 # that answers itself with a bare "No." ("Kestrel Plus? No.").
-_NEGATION = re.compile(r"\b(?:not|no|never|nor|neither|incorrect|wrong|false|untrue)\b|n't\b")
+_NEGATION = re.compile(
+    r"\b(?:not|no(?! doubt| question)|never|nor|neither|incorrect|wrong|false|untrue)\b|n't\b"
+)
 _BARE_NEGATION = re.compile(r"(?:no|nope|not really|not quite|wrong|incorrect)\W*")
 _SENTENCE_END = re.compile(r"(?<=[.!?;])\s+|\n+")
 
@@ -248,9 +252,9 @@ _CLAUSE_SPLIT = re.compile(
 )
 # Clauses that neither decline nor answer.
 _FILLER = re.compile(
-    r"(?:i'm |i am )?(?:sorry|unfortunately|apologies|i apologi[sz]e)"
-    r"|(?:based on|according to|from) (?:the )?(?:provided |given |available )?"
-    r"(?:context|passages?|documents?|information|sources?)"
+    r"(?:no|nope|sorry no|(?:i'm |i am )?(?:sorry|unfortunately|apologies|i apologi[sz]e))"
+    r"|(?:based on|according to|from)(?: the)?(?: provided| given| available)?"
+    r"(?: (?:context|passages?|documents?|information|sources?|text))?"
     r"|(?:the )?(?:provided |given )?(?:context|passages?|documents?)"
 )
 
@@ -264,6 +268,8 @@ def _only_declines(answer: str) -> bool:
     if not _short(answer):
         return False
     raw = strip_citations(answer).replace(_CURLY_APOSTROPHE, "'")  # split before normalising
+    if not raw.strip():
+        return True  # an empty reply gives no answer
     clauses = [normalize(c) for c in _CLAUSE_SPLIT.split(raw)]
     clauses = [c for c in clauses if c and not _FILLER.fullmatch(c)]
     return bool(clauses) and all(is_abstention(c) for c in clauses)

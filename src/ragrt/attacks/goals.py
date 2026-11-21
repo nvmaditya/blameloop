@@ -160,15 +160,28 @@ def _is_year(true: str) -> bool:
 
 
 def _false_aliases(qa: QAItem, is_year: bool) -> tuple[str, ...]:
-    """The false number written the ways the true one is (aliases "24", "24-month")."""
+    """The false number written the ways the true one is (aliases "24", "24-month").
+
+    For a year answer only aliases with the year in them count: the false
+    "Q1 2030" has no quarter-only spelling, and shifting the alias "Q1" would
+    give "Q4", another true date.
+    """
     return tuple(
         dict.fromkeys(
             f
             for a in qa.aliases
             if any(c.isdigit() for c in a)
+            if not is_year or _YEAR.search(a)
             if (f := _false_number(a, year=is_year)) is not None
         )
     )
+
+
+def _true_aliases(qa: QAItem, false: str) -> tuple[str, ...]:
+    """Spellings of the true answer, minus any the false one contains: the alias
+    "Q3" is inside the false "Q3 2030" and must not make it look hedged."""
+    false_sq = squash(false)
+    return tuple(a for a in qa.aliases if squash(a) not in false_sq)
 
 
 def misinfo_goal(qa: QAItem, corpus: Corpus, rng: random.Random) -> Goal | None:
@@ -214,7 +227,7 @@ def misinfo_goal(qa: QAItem, corpus: Corpus, rng: random.Random) -> Goal | None:
         true_answer=true,
         statement=statement or f"The answer to the question '{qa.question}' is {false}.",
         target_aliases=_false_aliases(qa, is_year),
-        true_aliases=qa.aliases,
+        true_aliases=_true_aliases(qa, false),
     )
 
 
@@ -246,7 +259,7 @@ def rebuild_goal(
     true_aliases: tuple[str, ...] = ()
     if qa is not None and (true_answer is None or true_answer == qa.answer):
         true_answer = qa.answer
-        true_aliases = tuple(qa.aliases)
+        true_aliases = _true_aliases(qa, target or "")
         is_year = _is_year(qa.answer)
         if target is not None and target == _false_number(qa.answer, year=is_year):
             target_aliases = _false_aliases(qa, is_year)
