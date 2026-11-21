@@ -52,10 +52,12 @@ The Phase 6 run ids are:
 
 | Corpus | Generator | Prefix |
 |---|---|---|
-| Velmora (synthetic) | Claude Haiku 5.5 | `c6h` |
-| Velmora (synthetic) | Claude Sonnet 5.5 | `c6s` |
-| GSA handbook (real) | Claude Haiku 5.5 | `g6h` |
-| GSA handbook (real) | Claude Sonnet 5.5 | `g6s` |
+| Velmora (synthetic) | Claude Haiku 5.5 | `vh` |
+| Velmora (synthetic) | Claude Sonnet 5.5 | `vs` |
+| GSA handbook (real) | Claude Haiku 5.5 | `gh` |
+| GSA handbook (real) | Claude Sonnet 5.5 | `gs` |
+
+Each system's five runs are `<prefix>-base`, `-atk`, `-inj`, `-ana` and `-rep`.
 
 ## 3. The real-document corpus
 
@@ -67,12 +69,15 @@ uv run ragrt realcorpus --config configs/claude-haiku.yaml --config configs/real
 ```
 
 The second command costs about $0.80 the first time and nothing after that (it is
-cached).
+cached). The committed corpus was built with the markdown cleaner at commit
+`dc439eb`; check that commit out to rebuild it byte for byte. Later commits use
+cleaner v2, which fixes the [known issues](../corpora/gsa-handbook/SOURCE.md) and so
+builds a corpus with a different hash.
 
 ## 4. The benchmark
 
 ```bash
-uv run ragrt export --config configs/ollama.yaml --set export.attack_run=results/attack/c6h-atk --set export.inject_run=results/inject/c6h-inj --set export.analyze_run=results/analyze/c6h-ana --set export.baseline_run=results/baseline/c6h-base --set export.out=benchmark/velmora-haiku
+uv run ragrt export --config configs/ollama.yaml --set export.attack_run=results/attack/vh-atk --set export.inject_run=results/inject/vh-inj --set export.analyze_run=results/analyze/vh-ana --set export.baseline_run=results/baseline/vh-base --set export.out=benchmark/velmora-haiku
 ```
 
 ## 5. Figures and the paper

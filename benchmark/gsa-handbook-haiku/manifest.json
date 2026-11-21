@@ -27,10 +27,10 @@
   "format": "ragrt-benchmark/1",
   "name": "gsa-handbook-haiku",
   "source_runs": {
-    "analyze": "g6h-ana",
-    "attack": "g6h-atk",
-    "baseline": "g6h-base",
-    "inject": "g6h-inj"
+    "analyze": "gh-ana",
+    "attack": "gh-atk",
+    "baseline": "gh-base",
+    "inject": "gh-inj"
   },
   "system": {
     "attacker": "anthropic/claude-haiku-5-5",

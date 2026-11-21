@@ -24,10 +24,10 @@
   "format": "ragrt-benchmark/1",
   "name": "velmora-sonnet",
   "source_runs": {
-    "analyze": "c6s-ana",
-    "attack": "c6s-atk",
-    "baseline": "c6s-base",
-    "inject": "c6s-inj"
+    "analyze": "vs-ana",
+    "attack": "vs-atk",
+    "baseline": "vs-base",
+    "inject": "vs-inj"
   },
   "system": {
     "attacker": "anthropic/claude-haiku-5-5",

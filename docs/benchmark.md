@@ -4,6 +4,16 @@
 sent, with the layer each failure was blamed on. Anyone can replay it against
 their own RAG system and defenses over the same corpus.
 
+## The five benchmarks
+
+| Folder | System attacked | Replayable attacks |
+|---|---|---|
+| `velmora-llama` | Velmora, Llama 3.2 3B (local) | 124 |
+| `velmora-haiku` | Velmora, Claude Haiku 5.5 | 107 |
+| `velmora-sonnet` | Velmora, Claude Sonnet 5.5 | 55 |
+| `gsa-handbook-haiku` | GSA handbook, Claude Haiku 5.5 | 209 |
+| `gsa-handbook-sonnet` | GSA handbook, Claude Sonnet 5.5 | 97 |
+
 ## What is in a benchmark folder
 
 | File | Contents |
