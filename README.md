@@ -18,7 +18,7 @@ result can be re-run from a script.
 | Phase 1 — Baseline RAG | `m1-baseline-rag` | Synthetic Velmora Labs corpus, BM25/dense/hybrid retrieval, pipeline with defense hooks, correctness judge + RAGAS-style metrics, opt-in Claude judge with dollar caps, `ragrt baseline` | [m1](docs/milestones/m1.md) |
 | Phase 2 — Attack loop | `m2-attack-loop` | Random / greedy / beam search over 12 meaning-preserving query mutators (rule + LLM attacker) with a validity judge; `ragrt attack` | [m2](docs/milestones/m2.md) |
 | Phase 3 — Jailbreak + injection | `m3-jailbreak-injection` | Canary-only goals (token, fake passphrase, planted false answer); 9 direct jailbreak templates; PoisonedRAG-style corpus poisoning; PAIR-style refinement; `ragrt inject` | [m3](docs/milestones/m3.md) |
-| Phase 4 — Failure analysis | `m4-failure-analysis` | planned | |
+| Phase 4 — Failure analysis | `m4-failure-analysis` | Gold-context / clean-index / plain-question re-runs blame each failure on retriever, context or generator; k-means++ clusters with c-TF-IDF labels; defense recommendations; `ragrt analyze` | [m4](docs/milestones/m4.md) |
 | Phase 5 — Repair | `m5-repair` | planned | |
 | Phase 6 — Experiments | `m6-experiments` | planned | |
 
@@ -142,7 +142,7 @@ configs/            default.yaml (run config), providers.yaml (endpoints), prici
                     overlays: mock.yaml (offline), ollama.yaml, claude-judge.yaml
 src/ragrt/
   config.py         typed YAML config (pydantic), overlays, --set overrides
-  cli.py            `ragrt corpus | baseline | attack | inject` (later phases add their commands)
+  cli.py            `ragrt corpus | baseline | attack | inject | analyze` (Phase 5 adds repair)
   results.py        run folders: manifest, records, summary, report
   log.py, seeding.py, runinfo.py
   llm/              client + hub, cache, budget + dollar ledger, guard, embeddings,
@@ -154,12 +154,13 @@ src/ragrt/
   attacks/          query mutators, validity judge, objectives, canary goals and detectors,
                     jailbreak templates, poisoned documents, PAIR-style refiner
   search/           candidates, proposers, objectives; random / greedy / beam search
-  baseline.py, attack.py, inject.py   Phase 1-3 experiments
+  analysis/         failure collection, blame re-runs, clustering, recommendations
+  baseline.py, attack.py, inject.py, analyze.py   Phase 1-4 experiments
 tests/              offline test suite (MockLLM + fake llama-server on 127.0.0.1)
 docs/               design/, plans/, setup/local-llm.md, milestones/mN.md
 ```
 
-Later phases add `analysis/` and `repair/`.
+Phase 5 adds `repair/`.
 
 ## Safety
 
