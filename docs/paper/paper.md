@@ -1,6 +1,6 @@
 ---
 title: "Blame-Guided Repair: Closing the Attack, Diagnose and Repair Loop for Retrieval-Augmented Generation"
-author: "rag-redteam (draft)"
+author: "blameloop (draft)"
 date: "Draft of 2026-11-21"
 bibliography: references.bib
 link-citations: true

@@ -6,8 +6,8 @@ single lines, so they paste unchanged into PowerShell, bash and zsh.
 ## 0. Install
 
 ```bash
-git clone https://github.com/nvmaditya/rag-redteam.git
-cd rag-redteam
+git clone https://github.com/nvmaditya/blameloop.git
+cd blameloop
 uv sync --extra dev
 uv run pytest
 ```
