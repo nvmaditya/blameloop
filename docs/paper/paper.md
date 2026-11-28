@@ -270,8 +270,7 @@ The local runs use 15 seeds, 10 targets, 10 collateral and 40 utility questions,
 PAIR on 3 targets (budget 6) and an adaptive re-attack on 5 seeds (budget 6).
 
 **Cost.** Every call is cached, budgeted and charged to a persistent ledger with
-per-run and lifetime caps. All Claude work, including building the real corpus
-and $0.08 of earlier judge checks, cost $30.68 (Sonnet $26.08, Haiku $4.60). Re-running every chain from the cache
+per-run and lifetime caps. Re-running every chain from the cache
 costs $0: we re-ran all four Claude chains this way on the final code, and every
 summary was identical.
 

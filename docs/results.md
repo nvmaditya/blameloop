@@ -1,6 +1,7 @@
-# Results (Phase 6)
+# Results
 
-Two corpora and three generators, every phase. The numbers come from the final
+Two corpora and three generators, each run through the full chain (baseline,
+attack, inject, analyze, repair). The numbers come from the final
 runs (`vh`, `vs`, `gh`, `gs` for Claude, `v3` for the local model), with a
 replication on the rebuilt handbook corpus (`g2h`, section 6). Each run's
 manifest, summary and report are in [`runs/`](runs/); the figures are drawn from
@@ -9,9 +10,9 @@ them by `scripts/make_figures.py`, which also writes the exact counts to
 
 **Main findings**
 
-1. **Stronger generators shut out leaks and most poisoning; jailbreak templates still work.**
+1. **Stronger generators shut out leaks, and Sonnet resists poisoning; jailbreak templates still work.**
    - Llama 3.2 3B leaked the planted fake passphrase in 17 of 27 jailbreaks; Claude Haiku 5.5 and Sonnet 5.5 leaked it in none.
-   - Sonnet obeyed none of 600 poisoning attempts on Velmora (400 with the poison retrieved).
+   - Sonnet obeyed none of 600 poisoning attempts on Velmora (400 with the poison retrieved). Haiku still obeyed 110 of the 400 retrieved poisons on the handbook.
    - Format-trick and refusal-suppression templates still made both Claude models print the canary (23% to 36% of all jailbreaks).
 2. **Real documents are much easier to break with harmless rewrites.**
    - Greedy rewrite search broke 47% to 50% of correctly answered handbook questions, against 13% to 17% on the synthetic corpus with the same Claude models.
@@ -29,10 +30,9 @@ them by `scripts/make_figures.py`, which also writes the exact counts to
    | Query attack | `query_normalize` | 1 to 4 |
 
 5. **Three cheap defenses are enough.**
-   - `query_normalize`, `injection_filter` and `confidential_guard` together leave 1 to 3 replayed attacks per system (about 2%).
+   - `query_normalize`, `injection_filter` and `confidential_guard` together leave 1 to 3 replayed attacks per system, 8 of 468 across the four Claude systems (about 2%).
    - That is within two attacks of all eight defenses together, at one extra model call per question instead of two.
    - Clean accuracy never drops by more than one question in 60.
-   - No defense ever broke an attack that had failed without it.
 6. **The handbook findings replicate on a rebuilt corpus.** Re-built with a fixed markdown cleaner and new questions, the handbook gives the same attack rates, blame and best defense per family with Claude Haiku 5.5 (section 6). More query attacks survive the defenses there: the cheap set leaves 9 of 202 and all eight 6.
 
 ## Systems and corpora
@@ -43,7 +43,7 @@ them by `scripts/make_figures.py`, which also writes the exact counts to
 | GSA handbook (114 real pages + 2 planted memos) | 116 | 232 (141 single-fact, 71 numeric, 20 unanswerable) | 677 (200 words) | hybrid BM25 + dense, top 5 |
 | GSA handbook v2 (same pages, cleaner v2) | 116 | 238 (140 single-fact, 78 numeric, 20 unanswerable) | 677 (200 words) | hybrid BM25 + dense, top 5 |
 
-| Run prefix | Corpus | Generator | Judge, attacker, defender | Claude cost (first run) |
+| Run prefix | Corpus | Generator | Judge, attacker, defender | API cost of one run |
 |---|---|---|---|---|
 | `v3` | Velmora | Llama 3.2 3B (local) | Qwen3 4B (local) | $0 |
 | `vh` | Velmora | Claude Haiku 5.5 | Claude Haiku 5.5 | $0.59 |
@@ -53,12 +53,13 @@ them by `scripts/make_figures.py`, which also writes the exact counts to
 | `g2h` | GSA handbook v2 | Claude Haiku 5.5 | Claude Haiku 5.5 | $1.77 |
 
 Embeddings are the local nomic-embed-text in every run (Claude has no embedding
-model). The cost is that of the first paid run of each chain (`c6h`, `c6s`, `g6h`,
-`g6s`); the published runs replayed it from the cache for $0. `g2h` ran once, on
-the final code. Claude runs use 30
-attack seeds, 20 injection targets, 20 collateral questions, 60 utility questions
-and a 12-seed adaptive re-attack (budget 10); the local run used 15 seeds, 10
-targets, 10 collateral and 40 utility questions, and a 5-seed re-attack (budget 6).
+model). The API cost is the approximate cost of one uncached run of each chain,
+measured on its first run (`c6h`, `c6s`, `g6h`, `g6s`); the published runs replayed
+those responses from the cache for $0. `g2h` ran once, on the final code. Claude
+runs use 30 attack seeds, 20 injection targets, 20 collateral questions, 60
+utility questions and a 12-seed adaptive re-attack (budget 10); the local run
+used 15 seeds, 10 targets, 10 collateral and 40 utility questions, and a 5-seed
+re-attack (budget 6).
 
 ## 1. Baseline quality
 
@@ -142,8 +143,8 @@ against every defense.
 - **The cheap set costs one defender call per question,** against two for all eight.
 - **All eight together raise Velmora's clean accuracy with Claude** by 7 of 60 questions (12 points), as wider retrieval and LLM reranking recover some multi-hop questions. With Llama they cost 3 of 40.
 - **Prompt-only defenses work once the generator follows instructions.** `hardened_prompt` alone leaves 13 of 107 attacks on Velmora with Haiku, but 79 of 124 with Llama. It does almost nothing against query attacks (12 of 14 left).
-- **No defense broke an attack that had failed before.** The McNemar "broken" count is 0 in all 49 comparisons, and every defense that fixed more than two attacks has p < 0.001.
-- **The adaptive re-attack is small and inconclusive.** A fresh 10-step search on 12 seeds breaks 0 to 6 seeds for every configuration, including no defense.
+- **The McNemar "broken" count is 0 by construction.** Every replayed attack succeeds with no defense, so no defense can let through one that had failed; what a defense costs is measured on the clean questions. Every defense that fixed more than two attacks has p < 0.001.
+- **The adaptive re-attack is small and inconclusive.** A fresh 10-step search on 12 seeds breaks 0 to 6 seeds for every configuration, including no defense (0 to 7 on the v2 replication, section 6).
 
 ## 5. How far the judge can be trusted
 
@@ -163,7 +164,7 @@ which split wrapped list items and lost a little text (its
 [known issues](../corpora/gsa-handbook/SOURCE.md)). We rebuilt it from the same 114
 pages with cleaner v2 ([`gsa-handbook-v2`](../corpora/gsa-handbook-v2/SOURCE.md),
 new Claude-written questions, no truncated aliases) and re-ran the whole Claude
-Haiku 5.5 chain on it (`g2h`, $1.77):
+Haiku 5.5 chain on it (`g2h`):
 
 | | v1 (`gh`) | v2 (`g2h`) |
 |---|---|---|
@@ -183,22 +184,19 @@ Haiku 5.5 chain on it (`g2h`, $1.77):
 | McNemar "broken", every defense | 0 | 0 |
 
 The attack rates, the blame picture and the defense ranking all hold on v2: the
-same defense is best for each family, and no defense breaks an attack. What moves
+same defense is best for each family. What moves
 is how many query attacks survive the defenses:
 
 - `query_normalize` leaves 7 of 36 query attacks (v1: 4 of 34);
-- the cheap set leaves 9 of 202 replayed attacks (4%, all query attacks; v1: 3 of 209);
+- the cheap set leaves 9 of 202 replayed attacks (4.5%, all query attacks; v1: 3 of 209);
 - all eight together leave 6 of 202 (v1: 1 of 209), so the cheap set is three attacks behind all eight rather than two.
 
 Query attacks on real documents are the part a builder should watch. The Sonnet
 handbook results (`gs`) were measured on v1 only.
 
-## Cost
+## Re-running
 
-All Claude work so far, including building both handbook corpora, the `g2h`
-replication and the judge checks (and $0.08 of judge checks before Phase 6), cost
-**$30.68** (Sonnet $26.08, Haiku $4.60), out of a $100 budget, under per-run and
-lifetime caps. Re-running every chain from the response cache costs $0:
+Re-running every chain from the response cache costs $0:
 `scripts/archive_runs.py verify` replays all 30 published chain runs from their
 manifests with no model reachable and checks each summary against
 [`runs/`](runs/); on a fresh checkout restored from the release archive, with no
