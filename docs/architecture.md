@@ -1,6 +1,6 @@
 # Architecture
 
-rag-redteam attacks a retrieval-augmented generation (RAG) system, works out
+blameloop attacks a retrieval-augmented generation (RAG) system, works out
 which layer each failure comes from, and checks which defenses fix it. This page
 shows how the pieces fit together. The [phase notes](milestones/) explain each
 phase in depth.

@@ -1,10 +1,10 @@
 <div align="center">
 
-# rag-redteam
+# blameloop
 
 **Attack a RAG system, find which layer broke, and prove which fix works.**
 
-[![CI](https://github.com/nvmaditya/rag-redteam/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/rag-redteam/actions/workflows/ci.yml)
+[![CI](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
 ![Tests](https://img.shields.io/badge/tests-732%20offline-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -15,7 +15,7 @@
 </div>
 
 Most red-teaming of retrieval-augmented generation (RAG) stops at an attack success
-rate. rag-redteam closes the loop:
+rate. blameloop closes the loop:
 
 1. **Attack.** It searches for meaning-preserving query rewrites, jailbreak templates and poisoned documents.
 2. **Blame.** It blames every failure on a layer by re-running it with one component held correct.
@@ -61,8 +61,8 @@ as the generator ([full results](docs/results.md)):
 You need [uv](https://docs.astral.sh/uv/); it installs Python 3.11 for you.
 
 ```bash
-git clone https://github.com/nvmaditya/rag-redteam.git
-cd rag-redteam
+git clone https://github.com/nvmaditya/blameloop.git
+cd blameloop
 uv sync --extra dev
 uv run pytest
 ```
@@ -175,11 +175,11 @@ providers, models and reproducibility is in [docs/llm-layer.md](docs/llm-layer.m
 ## Citation
 
 ```bibtex
-@misc{ragredteam2026,
+@misc{blameloop2026,
   title  = {Blame-Guided Repair: Closing the Attack, Diagnose and Repair Loop for Retrieval-Augmented Generation},
-  author = {{rag-redteam contributors}},
+  author = {{blameloop contributors}},
   year   = {2026},
-  note   = {Draft. https://github.com/nvmaditya/rag-redteam}
+  note   = {Draft. https://github.com/nvmaditya/blameloop}
 }
 ```
 

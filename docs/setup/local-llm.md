@@ -38,8 +38,8 @@ llama-server --version          # Metal is enabled by default on Apple Silicon
 ## 2. Install the project
 
 ```bash
-git clone https://github.com/nvmaditya/rag-redteam.git
-cd rag-redteam
+git clone https://github.com/nvmaditya/blameloop.git
+cd blameloop
 uv sync --extra dev     # installs Python 3.11 if needed, then the exact locked versions
 uv run pytest           # should be all green, fully offline
 ```

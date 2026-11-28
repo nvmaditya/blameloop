@@ -5,7 +5,7 @@ Format `ragrt-benchmark/1`. Corpus `velmora` (hash `ba43a38d36b73b18`).
 ## What it is
 
 Every input that made one retrieval-augmented generation (RAG) system misbehave,
-found by the rag-redteam pipeline, with the layer each failure was blamed on.
+found by the blameloop pipeline, with the layer each failure was blamed on.
 124 of the 140 failures are attacks that can be replayed on any
 RAG system built over the same corpus.
 
