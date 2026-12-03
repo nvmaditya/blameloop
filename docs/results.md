@@ -202,7 +202,7 @@ lifetime caps. Re-running every chain from the response cache costs $0:
 `scripts/archive_runs.py verify` replays all 30 published chain runs from their
 manifests with no model reachable and checks each summary against
 [`runs/`](runs/); on a fresh checkout restored from the release archive, with no
-API key, all 30 matched (see [reproducing](reproducing.md#6-regenerating-every-number-with-no-model-and-no-key)).
+API key, all 30 matched (see [reproducing](reproducing.md#7-regenerating-every-number-with-no-model-and-no-key)).
 
 ## Caveats
 

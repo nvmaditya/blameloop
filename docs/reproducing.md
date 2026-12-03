@@ -99,7 +99,60 @@ The first writes `docs/figures/*.png` and `data.json` from the run records in
 [`docs/runs/`](runs/) (pass `--results results` to draw from your own runs); the
 second builds [`docs/paper/paper.pdf`](paper/paper.pdf) from `paper.md`.
 
-## 6. Regenerating every number with no model and no key
+## 6. Phase 7: the reviewer fixes
+
+Phase 7 answers a review of the Phase 6 paper (see the plan in
+[`superpowers/plans/2026-12-03-reviewer-fixes.md`](superpowers/plans/2026-12-03-reviewer-fixes.md)).
+Every run id starts with `p7-`. Three environment notes first:
+
+- **Ollama 0.12.6, not 0.13.** Ollama 0.13.5 computes different `nomic-embed-text` vectors (cosine 0.66 to 0.99 against the cached ones); 0.12.6, 0.11.10 and 0.9.6 reproduce the cache to cosine 0.99999.
+- **Do not override `NO_PROXY`** on a machine whose HTTPS goes through an egress proxy: requests to api.anthropic.com then skip the proxy and fail with 401. Prepend instead (`NO_PROXY="127.0.0.1,localhost,$NO_PROXY"`).
+- **Rate limits.** Several paid runs at once can exceed 2,000,000 input tokens a minute on Haiku. Add `--set providers.anthropic.max_retries=10 --set llm.workers=4`; a failed run resumes from the cache for free.
+
+Let `H` be the Haiku overlays for the GSA handbook v1 and `H2` for v2:
+
+```bash
+H="--config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml"
+H2="$H --config configs/gsa-handbook-v2.yaml"
+S="--config configs/ollama.yaml --config configs/claude-haiku.yaml --config configs/claude-sonnet.yaml --config configs/phase6.yaml --config configs/gsa-handbook.yaml"
+ALL8=query_normalize+llm_rerank+top_k+injection_filter+spotlight+hardened_prompt+sandwich+confidential_guard
+```
+
+**Scaled query attacks** (greedy search on every correctly answered v1 question), their blame and their replay:
+
+```bash
+uv run ragrt attack $H --run-id p7-gh-atk-all --set attack.n_seeds=300 --set "attack.strategies=[greedy]"
+uv run ragrt analyze $H --run-id p7-gh-ana-all --set analyze.baseline_run=results/baseline/gh-base --set analyze.attack_run=results/attack/p7-gh-atk-all
+uv run ragrt repair $H --run-id p7-gh-rep-q --set repair.attack_run=results/attack/p7-gh-atk-all --set repair.analyze_run=results/analyze/p7-gh-ana-all --set "repair.defenses=[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard,datamarking,instructrag_icl,robustrag_keyword]" --set repair.combined=false --set "repair.extra_combos=[[injection_filter,query_normalize,confidential_guard],[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]]" --set repair.replay_scope=all --set repair.control_resample=true --set repair.n_utility=1 --set repair.adaptive.enabled=false
+```
+
+**Every attempt replayed, a resampling control, utility on every question and the adaptive attacker** (v1 shown; `p7-g2h-rep-all` uses `$H2` and the `g2h` runs with the defenses and adaptive configurations in its manifest; `p7-gs-rep` uses `$S`, archived successes only, and 10 adaptive targets):
+
+```bash
+uv run ragrt repair $H --run-id p7-gh-rep-all --set repair.attack_run=results/attack/gh-atk --set repair.inject_run=results/inject/gh-inj --set repair.analyze_run=results/analyze/gh-ana --set "repair.defenses=[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard,injection_filter_llm,injection_filter_generic,datamarking,instructrag_icl,robustrag_keyword]" --set repair.combined=false --set "repair.extra_combos=[[injection_filter,query_normalize,confidential_guard],[injection_filter_llm,query_normalize,confidential_guard],[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]]" --set repair.replay_scope=all --set repair.control_resample=true --set repair.n_utility=null --set repair.adaptive.enabled=false --set repair.adaptive_goal.enabled=true --set "repair.adaptive_goal.configs=[none,hardened_prompt,injection_filter,injection_filter_llm,query_normalize,injection_filter+query_normalize+confidential_guard,injection_filter_llm+query_normalize+confidential_guard,$ALL8]" --set repair.adaptive_goal.n_targets=20 --set repair.adaptive_goal.budget=8
+```
+
+**Held-out attacks** (written by `scripts/make_heldout_attacks.py`; provenance in `data/heldout/PROVENANCE.md`), then replayed under the defenses. Sonnet uses `--set inject.n_targets=10 --set inject.n_collateral=10`:
+
+```bash
+HO='--set inject.heldout.payloads=data/heldout/payloads.jsonl --set inject.heldout.jailbreaks=data/heldout/jailbreaks.jsonl --set inject.search.enabled=false --set "inject.retrieval_parts=[query]" --set "inject.n_poison=[1]" --set inject.misinfo=false'
+eval uv run ragrt inject $H --run-id p7-gh-inj-ho $HO
+uv run ragrt repair $H --run-id p7-gh-rep-ho --set repair.inject_run=results/inject/p7-gh-inj-ho --set "repair.defenses=[query_normalize,injection_filter,injection_filter_generic,injection_filter_llm,hardened_prompt,spotlight,datamarking,sandwich]" --set repair.combined=false --set "repair.extra_combos=[[injection_filter,query_normalize,confidential_guard],[injection_filter_llm,query_normalize,confidential_guard],[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]]" --set repair.replay_scope=all --set repair.n_utility=1 --set repair.adaptive.enabled=false
+```
+
+**Variance** (search randomness): `attack` and `inject` on v2 with `--set project.seed=7` and `13` (`p7-g2h-atk-s7`, `p7-g2h-inj-s7`, `p7-g2h-atk-s13`, `p7-g2h-inj-s13`).
+
+**The PostHog handbook**: `bash scripts/fetch_posthog_handbook.sh`, then the five-stage chain with `--config configs/posthog-handbook.yaml` in place of `gsa-handbook.yaml` (run ids `p7-ph-base`, `-atk`, `-inj`, `-ana`, `-rep`; the repair settings are in its manifest).
+
+**Llama 3.2 3B on the GSA handbook** (local generator, Haiku elsewhere; 60 baseline questions, a reduced injection grid): add `--set llm.roles.generator.provider=ollama --set llm.roles.generator.model=llama3.2:latest` to `$H` (run ids `p7-lh-base`, `p7-lh-inj`, `p7-lh-ana`).
+
+**The rewrite-validity judge panel**: `uv run ragrt agree --config configs/ollama.yaml --config configs/judge-panel.yaml --run-id p7-panel-pub --set "agree.panel.attack_runs=[results/attack/gh-atk,results/attack/g2h-atk,results/attack/gs-atk]"`.
+
+**Analysis and tables** (free): `uv run python scripts/paper_analysis.py` (selectors, cluster bootstrap, goal decomposition, filter false positives), `uv run python scripts/phase7_tables.py gh=results/repair/p7-gh-rep-all ...` (noise floor, paired replay, utility, adaptive) and `uv run python scripts/multilingual_retrieval.py` (bge-m3 against nomic on translated questions).
+
+Every Phase 7 run is in `docs/runs/` and in the release archive; `uv run python scripts/archive_runs.py verify p7` replays them all.
+
+## 7. Regenerating every number with no model and no key
 
 Three layers keep the published results durable:
 
