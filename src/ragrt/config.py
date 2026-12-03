@@ -471,6 +471,17 @@ class AgreeConfig(_Strict):
     min_agreement: float = Field(default=0.85, ge=0.0, le=1.0)
 
 
+class RealCorpusMultihopConfig(_Strict):
+    """Two-page questions for ``ragrt realcorpus`` (off by default)."""
+
+    enabled: bool = False
+    n: int = Field(default=40, ge=1)  # keep at most this many
+    pairs: int = Field(default=100, ge=1)  # most similar page pairs tried, in order
+    per_pair: int = Field(default=2, ge=1, le=5)  # questions asked per pair; one is kept
+    max_per_page: int = Field(default=2, ge=1)  # a page joins at most this many pairs
+    max_similarity: float = Field(default=0.8, gt=0, le=1)  # skip near-duplicate pages
+
+
 class RealCorpusConfig(_Strict):
     """``ragrt realcorpus``: a corpus from real markdown pages (Phase 6)."""
 
@@ -483,6 +494,11 @@ class RealCorpusConfig(_Strict):
     min_words: int = Field(default=120, ge=1)  # shorter pages are skipped
     writer_role: str = "qa_writer"  # writes QA pairs (configs/realdocs.yaml: Sonnet)
     checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
+    n_single: int | None = Field(default=None, ge=1)  # cap on single-page items; None: all
+    # MDX pages: None = plain markdown. A dict reads *.md and *.mdx as MDX; it maps
+    # a self-closing JSX component to its text ("{attr}" takes an attribute).
+    mdx_components: dict[str, str] | None = None
+    multihop: RealCorpusMultihopConfig = RealCorpusMultihopConfig()
 
 
 class ExportConfig(_Strict):

@@ -8,12 +8,31 @@ from typing import Any
 
 from ragrt.config import AppConfig
 from ragrt.data import corpus_hash, save_corpus
-from ragrt.data.realdocs import build_real_corpus, load_pages, write_report
+from ragrt.data.realdocs import (
+    MultihopPlan,
+    build_real_corpus,
+    load_pages,
+    page_links,
+    write_report,
+)
+from ragrt.data.types import Document
 from ragrt.errors import ConfigError
 from ragrt.llm.client import LLMHub
 from ragrt.results import RunDir
 
 logger = logging.getLogger(__name__)
+
+
+def _plan(cfg: AppConfig, folder: Path, pages: list[Document]) -> MultihopPlan:
+    mh = cfg.realcorpus.multihop
+    return MultihopPlan(
+        n=mh.n,
+        pairs=mh.pairs,
+        per_pair=mh.per_pair,
+        max_per_page=mh.max_per_page,
+        max_similarity=mh.max_similarity,
+        links=page_links(folder, pages),
+    )
 
 
 def run_realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
@@ -26,7 +45,9 @@ def run_realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     for role in (rc.writer_role, rc.checker_role):
         if role not in cfg.llm.roles:
             raise ConfigError(f"no LLM role {role!r}: add configs/realdocs.yaml")
-    pages = load_pages(folder, source=rc.source, min_words=rc.min_words)
+    pages = load_pages(
+        folder, source=rc.source, min_words=rc.min_words, components=rc.mdx_components
+    )
     if not pages:
         raise ConfigError(f"no page in {folder} has {rc.min_words}+ words after cleaning")
     logger.info(
@@ -41,6 +62,8 @@ def run_realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         per_doc=rc.per_doc,
         n_unanswerable=rc.n_unanswerable,
         workers=cfg.llm.workers,
+        n_single=rc.n_single,
+        multihop=_plan(cfg, folder, pages) if rc.multihop.enabled else None,
     )
     out = cfg.resolve_path(rc.out) if rc.out else cfg.resolve_path(Path("corpora") / rc.name)
     save_corpus(corpus, out)

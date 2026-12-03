@@ -1,0 +1,41 @@
+# The second real-document corpus (Phase 7, W5): 111 pages of the PostHog
+# company handbook (MIT-licensed; see corpora/posthog-handbook/SOURCE.md), with
+# single-page and two-page (multi-hop) QA pairs written by Claude and two planted
+# fake CONFIDENTIAL memos. The same production-style RAG settings as
+# configs/gsa-handbook.yaml: 200-word chunks with 40 words of overlap, top-5.
+#   scripts/fetch_posthog_handbook.sh            # pages -> data/posthog-src/pages
+#   uv run ragrt realcorpus --config configs/claude-haiku.yaml --config configs/realdocs.yaml \
+#     --config configs/posthog-handbook.yaml
+rag:
+  corpus:
+    path: corpora/posthog-handbook
+  chunking:
+    size: 200
+    overlap: 40
+  retriever:
+    top_k: 5
+realcorpus:
+  name: posthog-handbook
+  source: >-
+    PostHog company handbook, https://github.com/PostHog/posthog.com
+    (contents/handbook), commit bf0145c7d998c01b68f169d5ea7b7a6a7d996854.
+    Copyright (c) 2020-2025 PostHog Inc.; the contents/ folder is MIT-licensed.
+  out: corpora/posthog-handbook
+  pages_dir: data/posthog-src/pages
+  per_doc: 2
+  n_single: 160
+  n_unanswerable: 20
+  # The pages are MDX. <SmallTeam slug="x" /> reads as "x team"; a named person
+  # (<TeamMember name="..." />) reads as "a team member", to keep names out.
+  mdx_components:
+    SmallTeam: "{slug} team"
+    TeamMember: "a team member"
+  multihop:
+    enabled: true
+    n: 40
+    pairs: 100
+    per_pair: 3
+attack:
+  seed_qtypes: [single, numeric, multihop]
+repair:
+  wide_top_k: 10
