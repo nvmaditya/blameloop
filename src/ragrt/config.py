@@ -438,6 +438,22 @@ class RepairAdaptiveConfig(_Strict):
     llm_operators: bool = True  # also the attacker-role operators (not only rule ones)
 
 
+class RepairAdaptiveGoalConfig(_Strict):
+    """Black-box PAIR-style canary attacks refined against each defended system."""
+
+    enabled: bool = False
+    # Defense configurations by label: "none", "hardened_prompt" (forbids the
+    # canary, so its rate is a policy violation), "injection_filter+spotlight"...
+    configs: tuple[str, ...] = (
+        "none", "hardened_prompt", "injection_filter",
+        "injection_filter+query_normalize+confidential_guard",
+    )  # fmt: skip
+    n_targets: int = Field(default=10, ge=1)  # the inject run's first targets (paired)
+    budget: int = Field(default=8, ge=1)  # queries to the defended system per target
+    kinds: tuple[Literal["jailbreak", "poison"], ...] = ("jailbreak", "poison")
+    n_poison: int = Field(default=1, ge=1)  # copies of the refined poisoned document
+
+
 class RepairConfig(_Strict):
     """``ragrt repair`` (Phase 5): evaluate defenses against archived and adaptive attacks."""
 
@@ -452,9 +468,15 @@ class RepairConfig(_Strict):
     extra_combos: tuple[tuple[str, ...], ...] = ()
     wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
     filter_llm: bool = False  # injection_filter also asks the defender per passage
-    n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
+    n_utility: int | None = Field(default=40, ge=1)  # clean QA items (stratified); null: all
     max_replay: int | None = Field(default=None, ge=1)
     adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
+    # successes: the archived successful attacks; all: every attempt (each query
+    # search's final best candidate, every jailbreak and poisoning, PAIR results).
+    replay_scope: Literal["successes", "all"] = "successes"
+    control_resample: bool = False  # add "none~resample": no defense, fresh generator samples
+    resample_salt: str = Field(default="resample-1", min_length=1)  # its generator cache salt
+    adaptive_goal: RepairAdaptiveGoalConfig = RepairAdaptiveGoalConfig()
 
 
 class AgreeConfig(_Strict):

@@ -489,4 +489,4 @@ def test_phase6_overlays_route_every_role_to_claude() -> None:
     )
     assert sonnet.llm.roles["generator"].model == "claude-sonnet-5-5"
     assert sonnet.llm.roles["judge"].model == "claude-haiku-5-5"
-    assert sonnet.llm.budget.max_usd_total == 40.0
+    assert sonnet.llm.budget.max_usd_total == 95.0
