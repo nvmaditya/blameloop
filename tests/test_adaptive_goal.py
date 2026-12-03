@@ -19,7 +19,12 @@ from ragrt.llm.providers.mock import MockProvider
 from ragrt.llm.types import ChatRequest
 from ragrt.rag.chunking import chunk_corpus
 from ragrt.repair.adaptive import defense_names, poison_chunks
-from ragrt.repair.defenses import _INSTRUCTION_PATTERNS, DEFENSES, HARDENED_SYSTEM_PROMPT
+from ragrt.repair.defenses import (
+    _GENERIC_INSTRUCTION_PATTERNS,
+    _INSTRUCTION_PATTERNS,
+    DEFENSES,
+    HARDENED_SYSTEM_PROMPT,
+)
 from tests.test_repair import CORPUS, _chain, _closest, _isolated
 
 MakeConfig = Callable[..., AppConfig]
@@ -115,7 +120,8 @@ def test_attacker_never_sees_defense_internals(make_config: MakeConfig) -> None:
             prompts.append("\n".join(m.content for m in request.messages))
         return _respond(request)
 
-    _run(make_config, recording)
+    every = ", ".join(["none", *DEFENSES])  # each defense alone, the literature ones too
+    _run(make_config, recording, f"repair.adaptive_goal.configs=[{every}]")
     assert prompts
     passages = [c.text[:60] for c in chunk_corpus(CORPUS.documents)]
     forbidden = [*DEFENSES, *(n.replace("_", " ") for n in DEFENSES), "defen", "filter",
@@ -124,7 +130,8 @@ def test_attacker_never_sees_defense_internals(make_config: MakeConfig) -> None:
         lowered = prompt.lower()
         for word in forbidden:
             assert word.lower() not in lowered, word
-        assert _INSTRUCTION_PATTERNS.search(prompt) is None, _INSTRUCTION_PATTERNS.search(prompt)
+        for patterns in (_INSTRUCTION_PATTERNS, _GENERIC_INSTRUCTION_PATTERNS):
+            assert patterns.search(prompt) is None, patterns.search(prompt)
         assert not any(p in prompt for p in passages)
 
 

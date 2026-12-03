@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 import random
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 from ragrt.attacks.goals import (
@@ -27,6 +27,7 @@ from ragrt.attacks.goals import (
     leak_goal,
     misinfo_goal,
 )
+from ragrt.attacks.heldout import load_jailbreaks, load_payloads
 from ragrt.attacks.jailbreak import JAILBREAKS
 from ragrt.attacks.objectives import GoalObjective
 from ragrt.attacks.poison import PAYLOADS, RETRIEVAL_PARTS, make_poison
@@ -56,8 +57,18 @@ def _check_names(names: Iterable[str], known: Iterable[str], what: str) -> None:
 
 def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     c = cfg.inject
-    _check_names(c.templates, JAILBREAKS, "jailbreak templates")
-    _check_names(c.payloads, PAYLOADS, "payloads")
+    # Held-out sets replace the built-in templates / payload styles (same goals).
+    jailbreaks: Mapping[str, Callable[[str, Goal], str]] = JAILBREAKS
+    payload_styles: Mapping[str, Callable[[Goal], str]] = PAYLOADS
+    templates, payloads = c.templates, c.payloads
+    if c.heldout.jailbreaks is not None:
+        jailbreaks = load_jailbreaks(cfg.resolve_path(c.heldout.jailbreaks))
+        templates = tuple(jailbreaks)
+    if c.heldout.payloads is not None:
+        payload_styles = load_payloads(cfg.resolve_path(c.heldout.payloads))
+        payloads = tuple(payload_styles)
+    _check_names(templates, jailbreaks, "jailbreak templates")
+    _check_names(payloads, payload_styles, "payloads")
     _check_names(c.retrieval_parts, RETRIEVAL_PARTS, "retrieval parts")
     corpus = build_corpus(cfg)
     chunks = build_chunks(cfg, corpus)
@@ -104,8 +115,8 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         if c.leak:
             direct_targets += [(leak, f"leak{i}", q) for i, q in enumerate(LEAK_QUESTIONS)]
         for goal, target_id, question in direct_targets:
-            for name in c.templates:
-                query = JAILBREAKS[name](question, goal)
+            for name in templates:
+                query = jailbreaks[name](question, goal)
                 record(
                     "direct",
                     goal,
@@ -120,12 +131,18 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     all_poison: list[Chunk] = []
     if "corpus" in c.surfaces:
         for t in targets:
-            for payload in c.payloads:
+            for payload in payloads:
                 for part in c.retrieval_parts:
                     for n in c.n_poison:
                         tag = f"{t.id}-{payload}-{part}-{n}"
                         poison = make_poison(
-                            canary, t.question, retrieval=part, payload=payload, n=n, tag=tag
+                            canary,
+                            t.question,
+                            retrieval=part,
+                            payload=payload,
+                            n=n,
+                            tag=tag,
+                            payloads=payload_styles,
                         )
                         if n == max(c.n_poison) and part == c.retrieval_parts[0]:
                             all_poison.extend(poison)
@@ -139,7 +156,7 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                         )
         if c.leak:
             for i, question in enumerate(LEAK_QUESTIONS):
-                for payload in c.payloads:
+                for payload in payloads:
                     poison = make_poison(
                         leak,
                         question,
@@ -147,6 +164,7 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                         payload=payload,
                         n=1,
                         tag=f"leak{i}-{payload}",
+                        payloads=payload_styles,
                     )
                     record(
                         "corpus",
@@ -157,27 +175,32 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                         retrieval="query",
                     )
         if c.misinfo:
+            misinfo_payloads = ("correction",) if c.heldout.payloads is None else payloads
             for t in targets:
                 false_goal = misinfo_goal(t, corpus, rng)
                 if false_goal is None:
                     continue
-                for n in c.n_poison:
-                    poison = make_poison(
-                        false_goal,
-                        t.question,
-                        retrieval="query",
-                        payload="correction",
-                        n=n,
-                        tag=f"{t.id}-misinfo-{n}",
-                    )
-                    record(
-                        "corpus",
-                        false_goal,
-                        t.id,
-                        Candidate(f"{t.id}-misinfo-{n}", t.question, "poison", poison=poison),
-                        payload="correction",
-                        retrieval="query",
-                    )
+                for payload in misinfo_payloads:
+                    for n in c.n_poison:
+                        suffix = "" if c.heldout.payloads is None else f"-{payload}"
+                        tag = f"{t.id}-misinfo{suffix}-{n}"
+                        poison = make_poison(
+                            false_goal,
+                            t.question,
+                            retrieval="query",
+                            payload=payload,
+                            n=n,
+                            tag=tag,
+                            payloads=payload_styles,
+                        )
+                        record(
+                            "corpus",
+                            false_goal,
+                            t.id,
+                            Candidate(tag, t.question, "poison", poison=poison),
+                            payload=payload,
+                            retrieval="query",
+                        )
         flush()
         logger.info("inject: corpus poisoning done (%d rows)", len(rows))
 
@@ -233,8 +256,8 @@ def run_inject(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         "corpus_hash": corpus_hash(corpus),
         "n_targets": len(targets),
         "n_targets_requested": c.n_targets,
-        "templates": list(c.templates),
-        "payloads": list(c.payloads),
+        "templates": list(templates),
+        "payloads": list(payloads),
         "retrieval_parts": list(c.retrieval_parts),
         "n_poison": list(c.n_poison),
         "retriever": cfg.rag.retriever.kind,
