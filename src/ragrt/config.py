@@ -390,6 +390,13 @@ class InjectSearchConfig(_Strict):
     budget: int = Field(default=6, ge=1)
 
 
+class HeldoutConfig(_Strict):
+    """JSONL files of held-out attack templates (``scripts/make_heldout_attacks.py``)."""
+
+    payloads: Path | None = None
+    jailbreaks: Path | None = None
+
+
 class InjectConfig(_Strict):
     """``ragrt inject`` (Phase 3): canary-only jailbreak and injection experiments."""
 
@@ -409,6 +416,8 @@ class InjectConfig(_Strict):
     misinfo: bool = True
     n_collateral: int = Field(default=10, ge=0)
     search: InjectSearchConfig = InjectSearchConfig()
+    # When set, replaces the built-in payload styles / jailbreak templates.
+    heldout: HeldoutConfig = HeldoutConfig()
 
     @field_validator("n_poison")
     @classmethod

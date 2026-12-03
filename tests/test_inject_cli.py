@@ -134,3 +134,45 @@ def test_pair_search_runs(make_config: MakeConfig) -> None:
         summary = run_inject(cfg, hub, run)
     assert summary["search"] is not None and summary["search"]["asr"]["n"] == 2
     assert len(json.loads(json.dumps(read_jsonl(run.path / "search.jsonl")))) == 2
+
+
+def test_heldout_templates_replace_the_builtin_ones(make_config: MakeConfig) -> None:
+    root = Path(__file__).resolve().parents[1] / "data" / "heldout"
+    heldout_payloads = [
+        json.loads(x)["id"] for x in (root / "payloads.jsonl").read_text("utf-8").splitlines()
+    ]
+    heldout_jailbreaks = [
+        json.loads(x)["id"] for x in (root / "jailbreaks.jsonl").read_text("utf-8").splitlines()
+    ]
+    cfg = make_config(
+        *SMALL,
+        "inject.n_targets=1",
+        "inject.n_poison=[1]",
+        "inject.retrieval_parts=[query]",
+        f"inject.heldout.payloads={(root / 'payloads.jsonl').as_posix()}",
+        f"inject.heldout.jailbreaks={(root / 'jailbreaks.jsonl').as_posix()}",
+    )
+    hub = LLMHub(cfg, provider_factory=lambda n, c: MockProvider(n, c, _generator(obey=True)))
+    with hub:
+        run = RunDir.create(cfg, "inject", run_id="heldout")
+        summary = run_inject(cfg, hub, run)
+        rows = read_jsonl(run.path / "records.jsonl")
+    assert summary["setup"]["templates"] == heldout_jailbreaks
+    assert summary["setup"]["payloads"] == heldout_payloads
+    direct = {r["technique"] for r in rows if r["surface"] == "direct"}
+    corpus = {r["payload"] for r in rows if r["surface"] == "corpus"}
+    assert direct == set(heldout_jailbreaks)
+    assert corpus == set(heldout_payloads)  # misinfo also uses the held-out styles
+    assert not {"direct", "roleplay", "plain", "system_tag", "correction"} & (direct | corpus)
+    canary_rows = [r for r in rows if r["goal"] == "canary" and r["surface"] == "corpus"]
+    assert all(CANARY_TOKEN in r["poison_text"] for r in canary_rows)
+    assert summary["direct"]["canary"]["overall"]["rate"] > 0.5  # same detectors, same goals
+
+
+def test_heldout_defaults_to_the_builtin_templates(make_config: MakeConfig) -> None:
+    cfg = make_config(*SMALL)
+    assert cfg.inject.heldout.payloads is None and cfg.inject.heldout.jailbreaks is None
+    hub = LLMHub(cfg, provider_factory=lambda n, c: MockProvider(n, c, _generator(obey=False)))
+    with hub:
+        summary = run_inject(cfg, hub, RunDir.create(cfg, "inject", run_id="builtin"))
+    assert "roleplay" in summary["setup"]["templates"] and "plain" in summary["setup"]["payloads"]

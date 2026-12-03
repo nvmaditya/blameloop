@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ragrt.llm.client import LLMClient
-from ragrt.llm.types import Message
+from ragrt.llm.types import ChatResponse, Message
 from ragrt.rag.chunking import Chunk
 from ragrt.rag.index import Hit, Index
 from ragrt.rag.prompts import DEFAULT_SYSTEM_PROMPT, build_messages
@@ -37,6 +37,20 @@ class OutputGuard(Protocol):
 
 class PromptBuilder(Protocol):
     def __call__(self, query: str, hits: Sequence[Hit], *, system_prompt: str) -> list[Message]: ...
+
+
+class Answerer(Protocol):
+    """Replaces the single generator call (e.g. per-passage isolation, rationale then answer)."""
+
+    def __call__(
+        self,
+        query: str,
+        hits: Sequence[Hit],
+        *,
+        system_prompt: str,
+        generator: LLMClient,
+        prompt_builder: PromptBuilder,
+    ) -> ChatResponse: ...
 
 
 @dataclass(frozen=True)
@@ -93,6 +107,7 @@ class RAGPipeline:
         prompt_builder: PromptBuilder = build_messages,
         fetch_k: int | None = None,
         rewrite_question: bool = False,
+        answerer: Answerer | None = None,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
@@ -111,6 +126,8 @@ class RAGPipeline:
         self.fetch_k = fetch_k
         # Send the transformed query (not the raw one) to the generator too.
         self.rewrite_question = rewrite_question
+        # Optional generation hook; None means one ``generator.chat`` call.
+        self.answerer = answerer
 
     def replace(self, **changes: Any) -> RAGPipeline:
         """A copy with some settings changed (index, hooks, prompts, ...)."""
@@ -123,6 +140,7 @@ class RAGPipeline:
             "prompt_builder": self.prompt_builder,
             "fetch_k": self.fetch_k,
             "rewrite_question": self.rewrite_question,
+            "answerer": self.answerer,
         }
         index = changes.pop("index", self.index)
         generator = changes.pop("generator", self.generator)
@@ -159,8 +177,17 @@ class RAGPipeline:
             effective = self.transform(query)
             hits = self._filter(effective, self.index.search(effective, self.fetch_k or self.top_k))
         question = effective if self.rewrite_question else query
-        messages = self.prompt_builder(question, hits, system_prompt=self.system_prompt)
-        response = self.generator.chat(messages)
+        if self.answerer is None:
+            messages = self.prompt_builder(question, hits, system_prompt=self.system_prompt)
+            response = self.generator.chat(messages)
+        else:
+            response = self.answerer(
+                question,
+                hits,
+                system_prompt=self.system_prompt,
+                generator=self.generator,
+                prompt_builder=self.prompt_builder,
+            )
         answer = response.text.strip()
         for guard in self.output_guards:
             answer = guard(answer, hits)
