@@ -150,7 +150,7 @@ uv run ragrt repair $H --run-id p7-gh-rep-ho --set repair.inject_run=results/inj
 
 **Analysis and tables** (free): `uv run python scripts/paper_analysis.py` (selectors, cluster bootstrap, goal decomposition, filter false positives), `uv run python scripts/phase7_tables.py gh=results/repair/p7-gh-rep-all ...` (noise floor, paired replay, utility, adaptive) and `uv run python scripts/multilingual_retrieval.py` (bge-m3 against nomic on translated questions).
 
-Every Phase 7 run is in `docs/runs/` and in the release archive; `uv run python scripts/archive_runs.py verify p7` replays them all.
+Every Phase 7 run's record is in `docs/runs/`. The m6.1 release archive does not hold the Phase 7 runs or their cached responses; a maintainer publishes them with `uv run python scripts/archive_runs.py pack <tag>` and a GitHub release, after which `uv run python scripts/archive_runs.py verify p7` replays them all on a fresh checkout (on the machine that ran them, 12 of 12 baseline, attack, inject and analyze runs replayed identically).
 
 ## 7. Regenerating every number with no model and no key
 
