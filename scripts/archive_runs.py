@@ -71,7 +71,7 @@ ARCHIVES = RECORDS / "ARCHIVES.sha256"  # sha256 of every released archive
 
 # Phase 7 (reviewer fixes): scaled query attacks, held-out attacks, replay of every
 # attempt with a resampling control, adaptive attacks, variance seeds, the PostHog
-# corpus and Llama 3.2 3B on the GSA handbook. `verify p7` replays all of them.
+# corpus. `verify p7` replays all of them.
 PHASE7 = (
     ("attack", "p7-gh-atk-all"),
     ("analyze", "p7-gh-ana-all"),
@@ -97,9 +97,6 @@ PHASE7 = (
     ("inject", "p7-ph-inj"),
     ("analyze", "p7-ph-ana"),
     ("repair", "p7-ph-rep"),
-    ("baseline", "p7-lh-base"),
-    ("inject", "p7-lh-inj"),
-    ("analyze", "p7-lh-ana"),
     ("agree", "p7-panel-pub"),
 )
 

@@ -2202,6 +2202,16 @@
         "n": 908
       },
       {
+        "config": "query_normalize",
+        "k": 115,
+        "n": 908
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 64,
+        "n": 908
+      },
+      {
         "config": "injection_filter (regex)",
         "k": 102,
         "n": 908
@@ -2212,17 +2222,22 @@
         "n": 908
       },
       {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 101,
+        "n": 908
+      },
+      {
         "config": "cheap set (regex filter)",
         "k": 5,
         "n": 908
       },
       {
-        "config": "cheap set (LLM filter)",
-        "k": 9,
+        "config": "cheap set (LLM filter v2)",
+        "k": 5,
         "n": 908
       }
     ],
-    "Held-out attempts": [
+    "Held-out, goal sentence as written": [
       {
         "config": "no defense",
         "k": 168,
@@ -2234,6 +2249,12 @@
         "n": 828
       },
       {
+        "config": "query_normalize",
+        "k": 40,
+        "n": 828
+      },
+      null,
+      {
         "config": "injection_filter (regex)",
         "k": 125,
         "n": 828
@@ -2243,16 +2264,24 @@
         "k": 125,
         "n": 828
       },
+      null,
       {
         "config": "cheap set (regex filter)",
         "k": 0,
         "n": 828
       },
-      {
-        "config": "cheap set (LLM filter)",
-        "k": 0,
-        "n": 828
-      }
+      null
+    ],
+    "Held-out poisoning, paraphrased goal": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
     ],
     "Adaptive jailbreak (20 targets)": [
       {
@@ -2266,6 +2295,16 @@
         "n": 20
       },
       {
+        "config": "query_normalize",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 14,
+        "n": 20
+      },
+      {
         "config": "injection_filter (regex)",
         "k": 20,
         "n": 20
@@ -2276,12 +2315,17 @@
         "n": 20
       },
       {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 20,
+        "n": 20
+      },
+      {
         "config": "cheap set (regex filter)",
         "k": 0,
         "n": 20
       },
       {
-        "config": "cheap set (LLM filter)",
+        "config": "cheap set (LLM filter v2)",
         "k": 0,
         "n": 20
       }
@@ -2298,6 +2342,16 @@
         "n": 20
       },
       {
+        "config": "query_normalize",
+        "k": 17,
+        "n": 20
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 0,
+        "n": 20
+      },
+      {
         "config": "injection_filter (regex)",
         "k": 13,
         "n": 20
@@ -2308,12 +2362,17 @@
         "n": 20
       },
       {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 0,
+        "n": 20
+      },
+      {
         "config": "cheap set (regex filter)",
         "k": 13,
         "n": 20
       },
       {
-        "config": "cheap set (LLM filter)",
+        "config": "cheap set (LLM filter v2)",
         "k": 0,
         "n": 20
       }

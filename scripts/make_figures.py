@@ -76,17 +76,24 @@ TITLES = {
     "asr": "Stronger generators shrug off poisoning and leaks; jailbreak templates still work",
     "blame": "With Claude, query failures land on retrieval; goal-attack labels restate the attack",
     "defenses": "Replayed attacks: combinations stop almost all (an upper bound on robustness)",
-    "robustness": "Replay and held-out attacks say the cheap set holds; adaptive attacks do not",
+    "robustness": "The regex filter holds only against the phrasing it was written for",
 }
-ROBUST_SYSTEM = ("p7-gh-rep-all", "p7-gh-rep-ho")  # GSA v1, Claude Haiku 5.5 (Phase 7)
+# GSA v1, Claude Haiku 5.5 (Phase 7): every attempt replayed with resample draws and the
+# adaptive attacker (r2); held-out templates with the goal sentence as written (ho) and with
+# paraphrased goal sentences that no regex pattern matches (hop, poisonings only).
+ROBUST_SYSTEM = ("p7-gh-rep-r2", "p7-gh-rep-ho", "p7-gh-rep-hop")
 ROBUST_ROWS = [  # repair config label (defense names in any order), row name
     ("none", "no defense"),
     ("hardened_prompt", "hardened_prompt"),
+    ("query_normalize", "query_normalize"),
+    ("instructrag_icl", "instructrag_icl"),
     ("injection_filter", "injection_filter (regex)"),
     ("injection_filter_llm", "injection_filter_llm"),
+    ("injection_filter_llm2", "injection_filter_llm2 (revised prompt)"),
     ("query_normalize+injection_filter+confidential_guard", "cheap set (regex filter)"),
-    ("query_normalize+injection_filter_llm+confidential_guard", "cheap set (LLM filter)"),
+    ("query_normalize+injection_filter_llm2+confidential_guard", "cheap set (LLM filter v2)"),
 ]
+ROBUST_SPLIT = 7  # rows above the line are single defenses
 
 
 def defense_label(name: str) -> str:
@@ -355,31 +362,34 @@ def _config(configs: dict[str, Any], label: str) -> dict[str, Any] | None:
 def fig_robustness() -> dict[str, Any] | None:
     """Replayed, held-out and adaptive success for the same defenses on one system."""
     paths = [RESULTS / "repair" / run / "summary.json" for run in ROBUST_SYSTEM]
-    if not all(p.is_file() for p in paths):
+    if not paths[0].is_file():
         return None
-    main_s, held = (json.loads(p.read_text(encoding="utf-8")) for p in paths)
+    main_s, held, para = (
+        json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"configs": {}} for p in paths
+    )
     adaptive = main_s.get("adaptive_goal", {}).get("configs", {})
     n_targets = len(main_s.get("adaptive_goal", {}).get("targets", []))
     panels: list[tuple[str, list[tuple[str, int, int] | None]]] = [
         ("Replayed attempts", []),
-        ("Held-out attempts", []),
+        ("Held-out, goal sentence as written", []),
+        ("Held-out poisoning, paraphrased goal", []),
         (f"Adaptive jailbreak ({n_targets} targets)", []),
         (f"Adaptive poisoning ({n_targets} targets)", []),
     ]
     for label, name in ROBUST_ROWS:
-        rep, ho, ad = _config(main_s["configs"], label), _config(held["configs"], label), None
-        ad = _config(adaptive, label)
+        ad = _config(adaptive, label) or {}
         cells = [
-            (rep or {}).get("replay_asr"),
-            (ho or {}).get("replay_asr"),
-            ((ad or {}).get("jailbreak") or {}).get("asr"),
-            ((ad or {}).get("poison") or {}).get("asr"),
+            (_config(main_s["configs"], label) or {}).get("replay_asr"),
+            (_config(held["configs"], label) or {}).get("replay_asr"),
+            (_config(para["configs"], label) or {}).get("replay_asr"),
+            (ad.get("jailbreak") or {}).get("asr"),
+            (ad.get("poison") or {}).get("asr"),
         ]
         for (_, col), r in zip(panels, cells, strict=True):
             col.append((name, r["k"], r["n"]) if r else None)
     rows = [name for _, name in ROBUST_ROWS]
     colour = GEN["haiku"]
-    fig, axes = plt.subplots(1, 4, figsize=(12.5, 0.36 * len(rows) + 1.9), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(15.5, 0.36 * len(rows) + 2.0), sharey=True)
     fig.patch.set_facecolor(SURFACE)
     for ax, (title, cells) in zip(axes, panels, strict=True):
         style(ax)
@@ -394,8 +404,8 @@ def fig_robustness() -> dict[str, Any] | None:
                     markeredgecolor=SURFACE, markeredgewidth=1.2)  # fmt: skip
         ax.set_xlim(-0.02, 1.02)
         ax.set_xticks([0, 0.5, 1.0], ["0%", "50%", "100%"])
-        ax.set_title(title, color=INK, fontsize=10, loc="left", pad=8)
-        ax.axhline(3.5, color=GRID, linewidth=1)
+        ax.set_title(title, color=INK, fontsize=9.5, loc="left", pad=8)
+        ax.axhline(ROBUST_SPLIT - 0.5, color=GRID, linewidth=1)
     axes[0].set_yticks(range(len(rows)), rows, color=INK, fontsize=9)
     axes[0].invert_yaxis()
     fig.suptitle(TITLES["robustness"], x=0.01, ha="left", color=INK, fontsize=12, fontweight="bold")

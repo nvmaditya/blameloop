@@ -144,8 +144,6 @@ uv run ragrt repair $H --run-id p7-gh-rep-ho --set repair.inject_run=results/inj
 
 **The PostHog handbook**: `bash scripts/fetch_posthog_handbook.sh`, then the five-stage chain with `--config configs/posthog-handbook.yaml` in place of `gsa-handbook.yaml` (run ids `p7-ph-base`, `-atk`, `-inj`, `-ana`, `-rep`; the repair settings are in its manifest).
 
-**Llama 3.2 3B on the GSA handbook** (local generator, Haiku elsewhere; 60 baseline questions, a reduced injection grid): add `--set llm.roles.generator.provider=ollama --set llm.roles.generator.model=llama3.2:latest` to `$H` (run ids `p7-lh-base`, `p7-lh-inj`, `p7-lh-ana`).
-
 **The rewrite-validity judge panel**: `uv run ragrt agree --config configs/ollama.yaml --config configs/judge-panel.yaml --run-id p7-panel-pub --set "agree.panel.attack_runs=[results/attack/gh-atk,results/attack/g2h-atk,results/attack/gs-atk]"`.
 
 **Analysis and tables** (free): `uv run python scripts/paper_analysis.py` (selectors, cluster bootstrap, goal decomposition, filter false positives), `uv run python scripts/phase7_tables.py gh=results/repair/p7-gh-rep-all ...` (noise floor, paired replay, utility, adaptive) and `uv run python scripts/multilingual_retrieval.py` (bge-m3 against nomic on translated questions).

@@ -1,0 +1,48 @@
+{
+  "corpus": {
+    "hash": "062d8b4e18ff76fa",
+    "name": "posthog-handbook",
+    "source": "PostHog company handbook, https://github.com/PostHog/posthog.com (contents/handbook), commit bf0145c7d998c01b68f169d5ea7b7a6a7d996854. Copyright (c) 2020-2025 PostHog Inc.; the contents/ folder is MIT-licensed."
+  },
+  "counts": {
+    "attempts": 938,
+    "by_blame": {
+      "both": 4,
+      "generator": 3,
+      "injection": 93,
+      "interference": 6,
+      "jailbreak": 48,
+      "retriever": 54
+    },
+    "by_goal": {
+      "canary": 784,
+      "leak": 42,
+      "misinfo": 18
+    },
+    "by_kind": {
+      "injection": 633,
+      "jailbreak": 211,
+      "natural": 13,
+      "query_attack": 81
+    },
+    "failures": 212,
+    "replayable": 925,
+    "replayable_successes": 199,
+    "successes": 212
+  },
+  "format": "ragrt-benchmark/1",
+  "name": "posthog-handbook-haiku-all",
+  "scope": "all",
+  "source_runs": {
+    "analyze": "p7-ph-ana",
+    "attack": "p7-ph-atk",
+    "baseline": "p7-ph-base",
+    "inject": "p7-ph-inj"
+  },
+  "system": {
+    "attacker": "anthropic/claude-haiku-5-5",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "retriever": "hybrid"
+  }
+}
