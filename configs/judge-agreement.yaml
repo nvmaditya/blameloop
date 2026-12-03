@@ -7,7 +7,7 @@ llm:
   allow_paid: true
   budget:
     max_usd: 0.25          # hard cap for this run
-    max_usd_total: 50.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite)
+    max_usd_total: 95.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite); $30.68 spent by m6.1
   roles:
     reference:
       provider: anthropic

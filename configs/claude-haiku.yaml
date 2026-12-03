@@ -9,7 +9,7 @@ llm:
   budget:
     max_calls: 100000
     max_usd: 5.00          # hard cap for one run
-    max_usd_total: 40.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite)
+    max_usd_total: 95.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite); $30.68 spent by m6.1
   roles:
     generator:
       provider: anthropic
