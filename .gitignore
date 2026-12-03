@@ -10,7 +10,8 @@
 # Folder patterns are anchored with a leading "/" so they only match at the
 # repo root: src/ragrt/data/ or tests/data/ fixtures must stay tracked.
 # ---------------------------------------------------------------------------
-/data/
+/data/*
+!/data/heldout/
 # Run folders (records, archives) are large and re-creatable from the cache;
 # milestone summaries are copied into docs/milestones/.
 /results/

@@ -44,7 +44,9 @@ flowchart LR
 `RAGPipeline` (`rag/pipeline.py`) exposes these hooks so a defense is a
 function plugged into one of them, never a fork of the pipeline. `replace()`
 returns a copy with different hooks, and `with_index()` a copy over a poisoned
-index (copy-on-write, so the clean index is never touched).
+index (copy-on-write, so the clean index is never touched). An optional
+`answerer` hook replaces the single generator call (used by `instructrag_icl`
+and `robustrag_keyword`); by default there is none.
 
 | Layer | Module | Notes |
 |---|---|---|
@@ -93,7 +95,13 @@ groups failures (k-means++ with c-TF-IDF labels).
 
 `repair/defenses.py` builds eight defenses on the hooks: `query_normalize`,
 `llm_rerank`, `top_k`, `injection_filter`, `spotlight`, `hardened_prompt`,
-`sandwich` and `confidential_guard`. `repair/command.py` evaluates each one alone,
+`sandwich` and `confidential_guard`. Five more are opt-in baselines and ablations:
+`injection_filter_llm` (classifier only), `injection_filter_generic` (the regex
+without its template-derived phrases), `datamarking` (Hines et al. 2024),
+`instructrag_icl` (Wei et al. 2025) and `robustrag_keyword` (Xiang et al.,
+alpha = 0.3; k + 1 generator calls per query). `inject.heldout` swaps the
+built-in payload and jailbreak templates for the LLM-written sets in
+`data/heldout/` (see its `PROVENANCE.md`). `repair/command.py` evaluates each one alone,
 all together, and any extra set (`repair.extra_combos`) by:
 
 1. **Replay**: every archived successful attack, exactly, with a paired exact McNemar test against no defense;
