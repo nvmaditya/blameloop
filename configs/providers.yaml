@@ -167,3 +167,19 @@ providers:
     thinking: between_tools
     timeout_s: 90
     max_retries: 4
+
+  # Claude Opus 5.5, an optional REFERENCE judge (configs/judge-panel.yaml). It
+  # rejects thinking "disabled" (HTTP 400 at every effort level) and has no
+  # temperature: thinking is omitted (adaptive by default) and its depth is set
+  # with output_config.effort. Thinking tokens bill as output at $20/Mtok, so
+  # keep effort low and give the role enough max_tokens for thinking plus reply.
+  anthropic-opus:
+    kind: anthropic
+    cost_tier: paid
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    allowed_models: [claude-opus-5-5]
+    thinking: omit
+    effort: low
+    timeout_s: 120
+    max_retries: 4

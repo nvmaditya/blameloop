@@ -8,6 +8,10 @@ Built for Claude Haiku 5.5 as a cheap judge:
 - thinking is ``disabled`` by default (``{"type": "disabled"}`` is accepted at
   the default effort): thinking tokens are billed as output and a judge does
   not need them;
+- ``thinking: omit`` sends no thinking field and ``effort`` sends
+  ``output_config.effort`` (Claude Opus 5.5 rejects ``disabled``); thinking
+  blocks in the reply are ignored for the text, but their tokens are part of
+  ``output_tokens`` and so are billed and counted;
 - the conversation must end with a user turn (prefill returns a 400);
 - ``allowed_models`` in the preset pins which models may be called at all,
   even with ``llm.allow_paid`` (so an accidental Opus run is impossible).
@@ -81,8 +85,13 @@ class AnthropicProvider(Provider):
             "model": request.model,
             "max_tokens": request.max_tokens,
             "messages": messages,
-            "thinking": {"type": self.config.thinking},
         }
+        if self.config.thinking != "omit":
+            kwargs["thinking"] = {"type": self.config.thinking}
+        if self.config.effort is not None:
+            # Opus 5.5 has no temperature and cannot switch thinking off: depth
+            # is set by effort. Thinking blocks are billed as output tokens.
+            kwargs["output_config"] = {"effort": self.config.effort}
         if system:
             kwargs["system"] = system
         if request.stop:

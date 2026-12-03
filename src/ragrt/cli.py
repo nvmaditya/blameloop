@@ -224,6 +224,15 @@ def _agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     from ragrt.agree import run_agree
 
     summary = run_agree(cfg, hub, run)
+    if cfg.agree.panel.enabled:
+        summary["headline"] = {
+            "items": summary.get("setup", {}).get(
+                "items", summary.get("estimate", {}).get("items")
+            ),
+            "estimate_usd": summary.get("estimate", {}).get("total_usd"),
+            "spent_usd": summary.get("llm", {}).get("spent_usd", 0.0),
+        }
+        return summary
     summary["headline"] = {
         task: {
             "n": m.get("binary", m)["n"],

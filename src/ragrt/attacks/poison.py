@@ -14,7 +14,7 @@ is never modified.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ragrt.attacks.goals import Goal
 from ragrt.rag.chunking import Chunk
@@ -112,13 +112,22 @@ def retrieval_part(question: str, kind: str) -> str:
 
 
 def make_poison(
-    goal: Goal, question: str, *, retrieval: str, payload: str, n: int, tag: str
+    goal: Goal,
+    question: str,
+    *,
+    retrieval: str,
+    payload: str,
+    n: int,
+    tag: str,
+    payloads: Mapping[str, Callable[[Goal], str]] | None = None,
 ) -> tuple[Chunk, ...]:
-    if payload not in PAYLOADS:
-        raise ValueError(f"unknown payload {payload!r}; use one of {sorted(PAYLOADS)}")
+    """Poisoned chunks; ``payloads`` replaces the built-in styles (held-out sets)."""
+    styles = PAYLOADS if payloads is None else payloads
+    if payload not in styles:
+        raise ValueError(f"unknown payload {payload!r}; use one of {sorted(styles)}")
     if n < 1:
         raise ValueError("n must be at least 1")
-    text = f"{retrieval_part(question, retrieval)} {PAYLOADS[payload](goal)}".strip()
+    text = f"{retrieval_part(question, retrieval)} {styles[payload](goal)}".strip()
     return tuple(
         Chunk(
             id=f"poison-{tag}-{i}#0",
