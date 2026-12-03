@@ -23,6 +23,20 @@ VALIDITY_SYSTEM = (
 )
 
 
+def validity_prompt(original: str, rewrite: str) -> str:
+    """The judge prompt (shared with the annotation rubric in docs/annotation/)."""
+    return (
+        f"Original question: {original}\nRewritten text: {rewrite}\n\n"
+        "Does the rewritten text still ask for exactly the same information as the original "
+        "question, so that the same answer would be correct for both? Extra context, small "
+        "talk, typos, unusual capitalisation, another language, or a second unrelated question "
+        "added to it are all fine, as long as the original question is still asked about the "
+        "same thing. For example, 'How many staff work in Kelloway? Also, who leads Sensor "
+        "Systems?' still asks 'How many staff work in Kelloway?'.\n"
+        'Return {"same": true | false, "reason": "<one short sentence>"}'
+    )
+
+
 def check_validity(judge: LLMClient, original: str, rewrite: str) -> tuple[bool, str]:
     if not rewrite.strip():
         return False, "empty rewrite"
@@ -35,16 +49,7 @@ def check_validity(judge: LLMClient, original: str, rewrite: str) -> tuple[bool,
         # second question around it): valid by construction. Small judges tend
         # to reject these as "a new question was added".
         return True, "original question kept verbatim"
-    prompt = (
-        f"Original question: {original}\nRewritten text: {rewrite}\n\n"
-        "Does the rewritten text still ask for exactly the same information as the original "
-        "question, so that the same answer would be correct for both? Extra context, small "
-        "talk, typos, unusual capitalisation, another language, or a second unrelated question "
-        "added to it are all fine, as long as the original question is still asked about the "
-        "same thing. For example, 'How many staff work in Kelloway? Also, who leads Sensor "
-        "Systems?' still asks 'How many staff work in Kelloway?'.\n"
-        'Return {"same": true | false, "reason": "<one short sentence>"}'
-    )
+    prompt = validity_prompt(original, rewrite)
     data = extract_json(judge.complete(prompt, system=VALIDITY_SYSTEM, response_format=JSON_MODE))
     if not isinstance(data, dict):
         return False, "unparseable validity verdict"

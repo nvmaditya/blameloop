@@ -235,7 +235,12 @@ class ProviderConfig(_Strict):
     # Anthropic only: "disabled" (default; thinking tokens are billed output).
     # Claude Sonnet 5.5 rejects "disabled"; "between_tools" turns its thinking
     # off instead.
-    thinking: Literal["disabled", "between_tools", "adaptive"] = "disabled"
+    # "omit" sends no `thinking` field at all (Claude Opus 5.5 rejects "disabled"
+    # at every effort level; its default is adaptive thinking).
+    thinking: Literal["disabled", "between_tools", "adaptive", "omit"] = "disabled"
+    # Anthropic only: reasoning depth, sent as `output_config: {effort: ...}`.
+    # None sends nothing (the model's default).
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -457,9 +462,37 @@ class RepairConfig(_Strict):
     adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
 
 
+class AgreePanelConfig(_Strict):
+    """``ragrt agree`` panel mode (off by default): rewrite validity by Haiku
+    (the verdicts stored in the attack runs), a Sonnet reference and, only where
+    those two disagree plus a random sample of agreements, an Opus reference."""
+
+    enabled: bool = False
+    attack_runs: tuple[Path, ...] = ()
+    sonnet_role: str = "panel_sonnet"
+    opus_role: str = "panel_opus"  # defined by configs/judge-panel.yaml
+    # Upper bound on items (successful LLM-written attacks + an equal-sized
+    # sample of failed valid ones). More successes than half of it are sampled.
+    max_items: int = Field(default=300, ge=2)
+    # Judge-rejected rewrites added so that Haiku's labels vary (every accepted
+    # rewrite is "valid" for Haiku by construction, which leaves kappa undefined).
+    rejected_items: int = Field(default=30, ge=0)
+    # Random agreeing items Opus also grades, to estimate its agreement.
+    agreement_sample: int = Field(default=20, ge=0)
+    # The run stops before its first paid call if the estimate is above this.
+    max_estimated_usd: float = Field(default=2.0, gt=0.0)
+    # Assumed output tokens per call, for the pre-call estimate only
+    # (Opus bills its thinking as output).
+    est_output_tokens_sonnet: int = Field(default=80, ge=1)
+    est_output_tokens_opus: int = Field(default=150, ge=1)
+    bootstrap_iters: int = Field(default=2000, ge=100)
+    dry_run: bool = False  # select the items and log the cost estimate; make no call
+
+
 class AgreeConfig(_Strict):
     """``ragrt agree``: agreement between the local judge and a reference judge."""
 
+    panel: AgreePanelConfig = Field(default_factory=AgreePanelConfig)
     baseline_run: Path | None = None
     attack_run: Path | None = None
     local_role: str = "judge"
