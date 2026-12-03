@@ -33,8 +33,8 @@ abstract: |
   whole corpora are held out. (4) No Claude
   system leaked a planted secret under any attack. We release the pipeline, two
   real-document corpora, held-out attack templates and replayable benchmarks of
-  every attempt with blame labels; every number re-runs from a response cache for
-  $0.
+  every attempt with blame labels; with the response cache we release alongside
+  them, every number re-runs for $0.
 ---
 
 # 1 Introduction
@@ -70,7 +70,7 @@ This paper contributes:
    - every attempt, successful or not, with its exact query and poisoned chunks, and a blame label per failure;
    - held-out attack templates written without sight of our defenses, with their provenance;
    - two real-document corpora (two organisations) with verbatim-evidence questions;
-   - a hash-pinned manifest, so attacks replay only on the documents they were found on, and a response cache that re-runs every number for $0.
+   - a hash-pinned manifest, so attacks replay only on the documents they were found on, and a response cache, released with the benchmark, that re-runs every number for $0.
 2. **A defense measurement protocol** that our own earlier conclusions showed to be necessary: replay of every attempt read against resampled controls, utility on every question, held-out attacks, and a black-box adaptive attacker whose wins are re-run to check that they reproduce.
 3. **Findings on two real handbooks** with Claude Haiku 5.5 and Sonnet 5.5: replay overstates robustness; replay without a noise floor misreads defenses; blame locates query-attack failures in retrieval but adds little to the choice of defense; and an injection filter fitted to known phrasing is both bypassable and, on policy text, costly.
 
@@ -586,7 +586,9 @@ attempt, so that the next defense can be tested the same way.
 
 Every number comes from one command in `docs/reproducing.md`. Run folders record
 the git commit, the config hash, the corpus hash and every model call's cost. The
-response cache replays any run offline for $0.
+response cache, released as an archive of run folders and caches alongside the
+benchmark, replays any run offline for $0; `scripts/archive_runs.py verify`
+checks that every published run replays to an identical summary.
 
 # Appendix B: Velmora, a synthetic control
 
