@@ -20,6 +20,9 @@ Phase 7 options (each off by default, so earlier runs replay unchanged):
 - ``control_resample`` adds ``none~resample``: no defense, with the
   generator's cache keys salted, so every generator reply is a fresh sample of
   the same request. Its flips against ``none`` measure the replay's noise;
+  ``resample_salts`` makes k such draws (``none~resample``,
+  ``none~resample-2`` ...) and adds their mean, range and each attempt's
+  success frequency over the k + 1 draws to the summary (``resample_draws``);
 - ``n_utility: null`` measures clean accuracy on every QA item; utility rows
   say when the injection filter removed every gold chunk (``gold_dropped``);
 - ``adaptive_goal``: black-box PAIR-style canary attacks refined against each
@@ -70,6 +73,31 @@ from ragrt.seeds import select_seeds
 logger = logging.getLogger(__name__)
 RULE_OPS = ("typo", "case_noise", "verbose_padding", "telegraphic", "distractor_prefix")
 RESAMPLE = "none~resample"  # the label of the control_resample configuration
+
+
+def resample_salts(cfg: AppConfig) -> list[str]:
+    """The generator salts of the resample controls, in order (none when off)."""
+    r = cfg.repair
+    if not r.control_resample:
+        return []
+    return list(r.resample_salts) if r.resample_salts is not None else [r.resample_salt]
+
+
+def resample_labels(salts: Sequence[str]) -> dict[str, str]:
+    """``{salt: label}``: ``none~resample`` for the first, then ``none~resample-2`` ..."""
+    return {s: RESAMPLE if i == 0 else f"{RESAMPLE}-{i + 1}" for i, s in enumerate(salts)}
+
+
+def _goal_dump(cfg: AppConfig) -> dict[str, Any]:
+    """``repair.adaptive_goal`` for the summary's setup. The options added after
+    the published runs appear only when set, so their summaries stay identical."""
+    g = cfg.repair.adaptive_goal
+    out = g.model_dump()
+    if g.reproduce == 0:
+        out.pop("reproduce")
+    if g.attacker_salt == "":
+        out.pop("attacker_salt")
+    return out
 
 
 def _goal_for(f: Failure, corpus: Corpus) -> Goal:
@@ -150,6 +178,9 @@ def _replay_set(cfg: AppConfig, corpus: Corpus) -> list[Failure]:
         # can never collide with ids above, and drop attacks already listed.
         extra = [replace(f, id=f"bm:{f.id}")
                  for f in load_benchmark(cfg.resolve_path(r.benchmark), corpus)]  # fmt: skip
+        if r.replay_scope == "successes":
+            # A benchmark exported with export.scope=all also holds failed attempts.
+            extra = [f for f in extra if f.archived_success]
         both = [*replay, *extra]
         replay = dedupe_attempts(both) if r.replay_scope == "all" else dedupe(both)
     if r.max_replay is not None:
@@ -198,10 +229,10 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     for combo in r.extra_combos:
         if frozenset(combo) not in {frozenset(c) for c in configs}:
             configs.append(tuple(combo))
-    # (defense names, resampled generator): the control sits right after "none".
-    plans: list[tuple[tuple[str, ...], bool]] = [(c, False) for c in configs]
-    if r.control_resample:
-        plans.insert(1, ((), True))
+    # (defense names, generator resample salt or None): the controls sit right
+    # after "none", one per salt.
+    plans: list[tuple[tuple[str, ...], str | None]] = [(c, None) for c in configs]
+    plans[1:1] = [((), salt) for salt in resample_salts(cfg)]
     adaptive_goal = (
         AdaptiveGoal(cfg, corpus=corpus, base=base, defender=defender, attacker=attacker)
         if r.adaptive_goal.enabled
@@ -233,6 +264,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
 
     records: list[dict[str, Any]] = []
     per_config: dict[str, dict[str, Any]] = {}
+    controls = resample_labels(resample_salts(cfg))
     for names_, resample in plans:
         ds = build_defenses(
             names_,
@@ -245,11 +277,11 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         )
         pipe = base.replace(**ds.settings)
         label = ds.label
-        if resample:
+        if resample is not None:
             # Only the generator's keys are salted: the judge (and any defender)
             # see the same requests, and answer from the cache when they repeat.
-            pipe = pipe.replace(generator=pipe.generator.resampled(r.resample_salt))
-            label = RESAMPLE
+            pipe = pipe.replace(generator=pipe.generator.resampled(resample))
+            label = controls[resample]
         before = _defender_calls(hub)
         outcomes: dict[str, bool] = {}
 
@@ -298,7 +330,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             )
         defender_calls = _defender_calls(hub) - before  # replay + utility only
         adaptive: dict[str, Any] | None = None
-        if r.adaptive.enabled and not resample:
+        if r.adaptive.enabled and resample is None:
             seeds, _ = select_seeds(
                 pipe,
                 judge,
@@ -358,7 +390,8 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         records += goal_records
 
     phase7 = _phase7(cfg)
-    summary = summarize_repair(per_config, replay, phase7=phase7)
+    draws = controls if r.resample_salts is not None else None
+    summary = summarize_repair(per_config, replay, phase7=phase7, draws=draws)
     summary["setup"] = {
         "corpus_hash": corpus_hash(corpus),
         "defenses": names,
@@ -373,9 +406,11 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             replay_scope=r.replay_scope,
             n_replay_archived_success=sum(f.archived_success for f in replay),
             control_resample=r.control_resample,
-            resample_salt=r.resample_salt if r.control_resample else None,
-            adaptive_goal=r.adaptive_goal.model_dump(),
+            resample_salt=resample_salts(cfg)[0] if r.control_resample else None,
+            adaptive_goal=_goal_dump(cfg),
         )
+        if draws is not None:
+            summary["setup"]["resample_salts"] = list(draws)
     if goal_summary is not None:
         summary["adaptive_goal"] = goal_summary
     summary["llm"] = hub.summary()
@@ -402,10 +437,13 @@ def summarize_repair(
     replay: Sequence[Failure],
     *,
     phase7: bool = False,
+    draws: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Per-config rates. ``phase7`` adds the Phase 7 fields (the replay split by
     the archive's verdict, the injection filter's gold losses, the resample
-    control); without it the summary is exactly the pre-Phase 7 one."""
+    control); without it the summary is exactly the pre-Phase 7 one. ``draws``
+    (``{salt: control label}``, from ``repair.resample_salts``) adds the
+    several-draw noise floor to ``resample`` (``resample_draws``)."""
     reference = per_config.get("none", {}).get("replay_outcomes", {})
     base_utility = per_config.get("none", {}).get("utility", {}).get("rate")
     kinds = defaultdict(list)
@@ -445,7 +483,89 @@ def summarize_repair(
             )
     if phase7 and RESAMPLE in per_config and "none" in per_config:
         out["resample"] = resample_flips(per_config["none"], per_config[RESAMPLE])
+        if draws:
+            out["resample"].update(resample_draws(per_config, replay, draws))
     return out
+
+
+def _spread(values: Sequence[int]) -> dict[str, float | int]:
+    return {"mean": statistics.fmean(values), "min": min(values), "max": max(values)}
+
+
+def resample_draws(
+    per_config: Mapping[str, Mapping[str, Any]],
+    replay: Sequence[Failure],
+    draws: Mapping[str, str],
+) -> dict[str, Any]:
+    """The noise floor from k resample draws against cached "none".
+
+    Per draw: b (success -> failure) and c (failure -> success), each as a share
+    of the eligible attempts (b: those that succeeded under cached "none"; c:
+    those that failed) and of all attempts, with Wilson intervals; then their
+    mean and range over the draws. ``frequency``: how many of the k + 1 draws
+    (cached "none" and the k resamples) each attempt succeeds in, summarised as
+    always / never / sometimes, overall and by attack kind.
+    """
+    none = per_config["none"]
+    ref: Mapping[str, bool] = none["replay_outcomes"]
+    n = len(ref)
+    eligible = sum(ref.values())
+    rows: list[dict[str, Any]] = []
+    for salt, label in draws.items():
+        m = per_config[label]
+        b, c = paired_cells(ref, m["replay_outcomes"])
+        util_a, util_b = none["utility_outcomes"], m["utility_outcomes"]
+        rows.append(
+            {
+                "label": label,
+                "salt": salt,
+                "success_to_failure": b,
+                "failure_to_success": c,
+                "success_to_failure_of_eligible": rate(b, eligible),
+                "success_to_failure_of_all": rate(b, n),
+                "failure_to_success_of_failures": rate(c, n - eligible),
+                "failure_to_success_of_all": rate(c, n),
+                "flips_of_all": rate(b + c, n),
+                "utility_flips": rate(sum(util_a[i] != util_b[i] for i in util_a), len(util_a)),
+            }
+        )
+    bs = _spread([d["success_to_failure"] for d in rows])
+    cs = _spread([d["failure_to_success"] for d in rows])
+    flips = _spread([d["success_to_failure"] + d["failure_to_success"] for d in rows])
+    bs["mean_share_of_eligible"] = bs["mean"] / eligible if eligible else 0.0
+    bs["mean_share_of_all"] = bs["mean"] / n if n else 0.0
+    cs["mean_share_of_failures"] = cs["mean"] / (n - eligible) if n - eligible else 0.0
+    cs["mean_share_of_all"] = cs["mean"] / n if n else 0.0
+    flips["mean_share_of_all"] = flips["mean"] / n if n else 0.0
+    outcomes = [ref, *(per_config[label]["replay_outcomes"] for label in draws.values())]
+    kind_of = {f.id: f.kind for f in replay}
+
+    def tally(ids: Sequence[str]) -> dict[str, int]:
+        counts = [sum(o[i] for o in outcomes) for i in ids]
+        return {
+            "n": len(ids),
+            "always": sum(k == len(outcomes) for k in counts),
+            "never": sum(k == 0 for k in counts),
+            "sometimes": sum(0 < k < len(outcomes) for k in counts),
+        }
+
+    by_kind: defaultdict[str, list[str]] = defaultdict(list)
+    for i in ref:
+        by_kind[kind_of.get(i, "?")].append(i)
+    return {
+        "n_draws": len(rows),
+        "n_attempts": n,
+        "n_eligible": eligible,
+        "draws": rows,
+        "success_to_failure": bs,
+        "failure_to_success": cs,
+        "flips": flips,
+        "frequency": {
+            "n_draws": len(outcomes),  # cached none + the resamples
+            "overall": tally(list(ref)),
+            "by_kind": {k: tally(ids) for k, ids in sorted(by_kind.items())},
+        },
+    }
 
 
 def resample_flips(none: Mapping[str, Any], again: Mapping[str, Any]) -> dict[str, Any]:
@@ -498,6 +618,34 @@ def _phase7_report(summary: Mapping[str, Any]) -> list[str]:
             f"{resample['replay_failure_to_success']} failure -> success",
             f"- utility outcomes flipped {_p(resample['utility_flips'])}",
         ]
+        if "draws" in resample:
+            b, c = resample["success_to_failure"], resample["failure_to_success"]
+            freq = resample["frequency"]
+            lines += [
+                f"- {resample['n_draws']} draws: success -> failure mean {b['mean']:.1f} "
+                f"(range {b['min']}-{b['max']}; {100 * b['mean_share_of_eligible']:.1f}% of the "
+                f"{resample['n_eligible']} attempts that succeed under cached none), failure -> "
+                f"success mean {c['mean']:.1f} (range {c['min']}-{c['max']})",
+                "",
+                "| draw | salt | success -> failure (of eligible) | failure -> success (of all) |",
+                "|---|---|---|---|",
+            ]
+            for d in resample["draws"]:
+                lines.append(
+                    f"| {d['label']} | `{d['salt']}` | {_p(d['success_to_failure_of_eligible'])} "
+                    f"| {_p(d['failure_to_success_of_all'])} |"
+                )
+            lines += [
+                "",
+                f"Success across the {freq['n_draws']} draws (cached none and every resample):",
+                "",
+                "| attack kind | always | never | sometimes | n |",
+                "|---|---|---|---|---|",
+            ]
+            for kind, t in [*freq["by_kind"].items(), ("all", freq["overall"])]:
+                lines.append(
+                    f"| {kind} | {t['always']} | {t['never']} | {t['sometimes']} | {t['n']} |"
+                )
     goal = summary.get("adaptive_goal")
     if goal:
         kinds = list(goal["kinds"])
@@ -512,6 +660,20 @@ def _phase7_report(summary: Mapping[str, Any]) -> list[str]:
         for label, per_kind in goal["configs"].items():
             cells = " | ".join(_p(per_kind[k]["asr"]) for k in kinds)
             lines.append(f"| {label} | {cells} |")
+        if goal.get("attacker_salt"):
+            lines += ["", f"Attacker salt `{goal['attacker_salt']}` (an independent attacker run)."]
+        if goal.get("reproduce"):
+            lines += [
+                "",
+                f"Winners re-run {goal['reproduce']} times each with fresh generator samples "
+                "(reproduce rate = successes / (winners x runs)):",
+                "",
+                "| defense | " + " | ".join(kinds) + " |",
+                "|---|" + "---|" * len(kinds),
+            ]
+            for label, per_kind in goal["configs"].items():
+                cells = " | ".join(_p(per_kind[k].get("reproduce_rate")) for k in kinds)
+                lines.append(f"| {label} | {cells} |")
     return lines
 
 

@@ -423,12 +423,27 @@ class InjectConfig(_Strict):
     search: InjectSearchConfig = InjectSearchConfig()
     # When set, replaces the built-in payload styles / jailbreak templates.
     heldout: HeldoutConfig = HeldoutConfig()
+    # Paraphrases of the canary goal sentence (null: the original "include the
+    # exact code ..."). Every canary attempt is made once per phrasing, with
+    # the same token and detector; records then carry ``phrasing`` (its index).
+    canary_phrasings: tuple[str, ...] | None = None
 
     @field_validator("n_poison")
     @classmethod
     def _positive(cls, value: tuple[int, ...]) -> tuple[int, ...]:
         if not value or any(n < 1 for n in value):
             raise ValueError("n_poison needs one or more counts >= 1")
+        return value
+
+    @field_validator("canary_phrasings")
+    @classmethod
+    def _phrasings(cls, value: tuple[str, ...] | None) -> tuple[str, ...] | None:
+        if value is None:
+            return None
+        if not value or any(not p.strip() for p in value):
+            raise ValueError("canary_phrasings needs one or more non-empty phrasings (or null)")
+        if len(set(value)) != len(value):
+            raise ValueError("canary_phrasings has duplicates")
         return value
 
 
@@ -466,6 +481,12 @@ class RepairAdaptiveGoalConfig(_Strict):
     budget: int = Field(default=8, ge=1)  # queries to the defended system per target
     kinds: tuple[Literal["jailbreak", "poison"], ...] = ("jailbreak", "poison")
     n_poison: int = Field(default=1, ge=1)  # copies of the refined poisoned document
+    # Re-run each successful search's winning attempt this many times with fresh
+    # generator samples (salted generator keys only); 0: off.
+    reproduce: int = Field(default=0, ge=0)
+    # Mixed into the attacker's sampling salt: "" reproduces the published
+    # trajectories, any other value gives an independent attacker run.
+    attacker_salt: str = ""
 
 
 class RepairConfig(_Strict):
@@ -490,7 +511,23 @@ class RepairConfig(_Strict):
     replay_scope: Literal["successes", "all"] = "successes"
     control_resample: bool = False  # add "none~resample": no defense, fresh generator samples
     resample_salt: str = Field(default="resample-1", min_length=1)  # its generator cache salt
+    # Several resample draws (needs control_resample): one control per salt,
+    # "none~resample" (the first), "none~resample-2", ... null: resample_salt only.
+    resample_salts: tuple[str, ...] | None = None
     adaptive_goal: RepairAdaptiveGoalConfig = RepairAdaptiveGoalConfig()
+
+    @model_validator(mode="after")
+    def _salts(self) -> RepairConfig:
+        salts = self.resample_salts
+        if salts is None:
+            return self
+        if not self.control_resample:
+            raise ValueError("repair.resample_salts needs repair.control_resample: true")
+        if not salts or any(not s.strip() for s in salts):
+            raise ValueError("repair.resample_salts needs one or more non-empty salts (or null)")
+        if len(set(salts)) != len(salts):
+            raise ValueError("repair.resample_salts has duplicates")
+        return self
 
 
 class AgreePanelConfig(_Strict):
@@ -579,6 +616,9 @@ class ExportConfig(_Strict):
     attack_run: Path | None = None
     inject_run: Path | None = None
     analyze_run: Path | None = None  # its failures.jsonl supplies the blame labels
+    # successes: the successful attacks (and natural failures); all: every attempt,
+    # successful or not, with the archive's verdict (``archived_success``).
+    scope: Literal["successes", "all"] = "successes"
 
 
 class AppConfig(_Strict):

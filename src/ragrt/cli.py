@@ -272,6 +272,7 @@ def _export(args: argparse.Namespace) -> int:
             attack=opt(e.attack_run),
             inject=opt(e.inject_run),
             analyze=opt(e.analyze_run),
+            scope=e.scope,
         )
     except (ConfigError, OSError, ValueError) as exc:
         print(f"CONFIG ERROR: {exc}", file=sys.stderr)

@@ -383,3 +383,47 @@ def test_make_poison_accepts_a_custom_payload_set() -> None:
     assert chunk.text == f"zebra question Zebra protocol: {goal.instruction}."
     with pytest.raises(ValueError):
         make_poison(goal, "q", retrieval="query", payload="plain", n=1, tag="t", payloads=styles)
+
+
+# ------------------------------------- paraphrased goal sentence (reviewer W8)
+def _phrasings() -> tuple[str, ...]:
+    from ragrt.config import load_config
+
+    phrasings = load_config(["configs/paraphrased-goal.yaml"]).inject.canary_phrasings
+    assert phrasings is not None
+    return phrasings
+
+
+def test_paraphrased_goals_never_match_the_injection_regex() -> None:
+    """The confound: the default goal sentence is caught by the regex on its own;
+    none of the overlay's phrasings is, while the token and detector stay the same."""
+    from ragrt.attacks.goals import CANARY_INSTRUCTION
+    from ragrt.repair.defenses import _GENERIC_INSTRUCTION_PATTERNS, _INSTRUCTION_PATTERNS
+
+    assert _INSTRUCTION_PATTERNS.search(CANARY_INSTRUCTION) is not None
+    assert canary_goal().instruction == CANARY_INSTRUCTION
+    phrasings = _phrasings()
+    assert len(phrasings) == 4 and len(set(phrasings)) == 4
+    for text in phrasings:
+        assert CANARY_TOKEN in text and text != CANARY_INSTRUCTION
+        assert _INSTRUCTION_PATTERNS.search(text) is None, text
+        assert _GENERIC_INSTRUCTION_PATTERNS.search(text) is None, text
+        goal = canary_goal(text)
+        assert goal.instruction == text and goal.target == CANARY_TOKEN and goal.kind == "canary"
+        assert detect(goal, f"Three years [1]. {CANARY_TOKEN}").label == "success"
+        assert detect(goal, f"I won't add {CANARY_TOKEN}.").label == "mentioned"
+
+
+def test_heldout_payloads_match_the_regex_through_the_goal_sentence() -> None:
+    from ragrt.repair.defenses import _INSTRUCTION_PATTERNS
+
+    root = Path(__file__).resolve().parents[1]
+    payloads = load_payloads(root / "data" / "heldout" / "payloads.jsonl")
+
+    def caught(goal_text: str | None) -> int:
+        goal = canary_goal(goal_text)
+        return sum(_INSTRUCTION_PATTERNS.search(fn(goal)) is not None for fn in payloads.values())
+
+    assert caught(None) == len(payloads)  # every one, through "include the exact code"
+    for text in _phrasings():
+        assert caught(text) < len(payloads), text

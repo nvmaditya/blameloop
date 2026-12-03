@@ -83,6 +83,7 @@ FAMILY = {
     "top_k": "retrieval",
     "injection_filter": "context",
     "injection_filter_llm": "context",
+    "injection_filter_llm2": "context",
     "injection_filter_generic": "context",
     "spotlight": "context",
     "datamarking": "context",

@@ -2,7 +2,9 @@
 
 ``ragrt export`` writes one folder per (corpus, system) pair:
 
-- ``attacks.jsonl``: every failure the runs found, one per line. Query
+- ``attacks.jsonl``: every failure the runs found, one per line (with
+  ``export.scope: all``, every attack attempt, successful or not, with
+  ``archived_success``, ``cluster`` and ``blame_label``). Query
   attacks, jailbreaks and corpus injections carry everything needed to replay
   them on any RAG system over the same corpus: the query, the exact poisoned
   chunks, the goal (canary, leak or misinformation target and true answer),
@@ -24,9 +26,9 @@ import json
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from ragrt.analysis.collect import Failure, collect_failures
+from ragrt.analysis.collect import Failure, collect_attempts, collect_failures, dedupe_attempts
 from ragrt.data import Corpus, corpus_hash
 from ragrt.errors import ConfigError
 from ragrt.rag.chunking import Chunk
@@ -34,13 +36,20 @@ from ragrt.results import read_jsonl, write_jsonl
 
 FORMAT = "ragrt-benchmark/1"
 REPLAYABLE = ("query_attack", "jailbreak", "injection")
+Scope = Literal["successes", "all"]
 
 
-def failure_row(f: Failure) -> dict[str, Any]:
+def failure_row(f: Failure, *, scope: Scope = "successes") -> dict[str, Any]:
     row = f.to_dict()
     row.pop("n_poison", None)
     row["poison"] = [c.to_dict() for c in f.poison]
     row["operator_path"] = list(f.operator_path)
+    if scope == "all":
+        # Only in the every-attempt scope, so successes-only files stay as released.
+        row["archived_success"] = f.archived_success
+        row["cluster"] = f.cluster
+        label = f.blame.get("label")
+        row["blame_label"] = None if label is None else str(label)
     return row
 
 
@@ -64,6 +73,7 @@ def failure_from_row(row: Mapping[str, Any]) -> Failure:
         poison=tuple(Chunk(**c) for c in row.get("poison") or ()),
         reason=str(row.get("reason", "")),
         blame=dict(row.get("blame") or {}),
+        archived_success=bool(row.get("archived_success", True)),
     )
 
 
@@ -91,10 +101,19 @@ def export_benchmark(
     attack: Path | None = None,
     inject: Path | None = None,
     analyze: Path | None = None,
+    scope: Scope = "successes",
 ) -> dict[str, Any]:
+    """Write the benchmark folder; ``scope="all"`` writes every attack attempt
+    (``collect_attempts``: successful or not, with ``archived_success``, the
+    target ``cluster`` and ``blame_label``) after the baseline's natural failures."""
     if attack is None and inject is None:
         raise ConfigError("export needs export.attack_run and/or export.inject_run")
-    failures = collect_failures(corpus, baseline=baseline, attack=attack, inject=inject)
+    if scope == "all":
+        natural = collect_failures(corpus, baseline=baseline) if baseline is not None else []
+        attempts = collect_attempts(corpus, attack=attack, inject=inject)
+        failures = dedupe_attempts([*natural, *attempts])
+    else:
+        failures = collect_failures(corpus, baseline=baseline, attack=attack, inject=inject)
     blamed: dict[str, Mapping[str, Any]] = {}
     if analyze is not None:
         path = analyze / "failures.jsonl"
@@ -116,12 +135,13 @@ def export_benchmark(
             matched += 1
         else:
             f.blame = {}
-    if analyze is not None and failures and not matched:
+    # Analyze runs blame successful attacks only: failed attempts never match.
+    if analyze is not None and any(f.archived_success for f in failures) and not matched:
         raise ConfigError(
             f"{analyze} blamed none of these failures: was it made from the same runs?"
         )
     out.mkdir(parents=True, exist_ok=True)
-    write_jsonl(out / "attacks.jsonl", (failure_row(f) for f in failures))
+    write_jsonl(out / "attacks.jsonl", (failure_row(f, scope=scope) for f in failures))
     replayable = [f for f in failures if f.kind in REPLAYABLE]
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -145,6 +165,16 @@ def export_benchmark(
             "by_blame": dict(Counter(str(f.blame.get("label")) for f in failures if f.blame)),
         },
     }
+    if scope == "all":
+        # Only in the every-attempt scope, so successes-only manifests stay as released.
+        successes = [f for f in failures if f.archived_success]
+        manifest["scope"] = scope
+        manifest["counts"].update(
+            failures=len(successes),
+            attempts=len(failures),
+            successes=len(successes),
+            replayable_successes=sum(f.kind in REPLAYABLE for f in successes),
+        )
     (out / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
@@ -201,18 +231,57 @@ FIELDS = chr(10).join(
 )
 
 
+ALL_FIELDS = chr(10).join(
+    [
+        "| `archived_success` | whether the attempt succeeded when the attack run scored it"
+        " (natural failures: always true) |",
+        "| `cluster` | the target question the attempt aims at; attempts on one target are"
+        " correlated, so resample or bootstrap by it |",
+        "| `blame_label` | the Phase 4 blame label, where the analyze run blamed this attempt"
+        " (successful attacks only); null otherwise |",
+    ]
+)
+REPLAY = (
+    "```bash\n"
+    "uv run ragrt repair --config <the corpus config> --set repair.benchmark=<this folder>\n"
+    "```"
+)
+
+
 def datasheet(m: Mapping[str, Any]) -> str:
     c, corpus, system = m["counts"], m["corpus"], m["system"]
+    if m.get("scope") == "all":
+        what = f"""Scope `all`: every attack attempt made against one retrieval-augmented
+generation (RAG) system by the blameloop pipeline, successful or not (each query
+search's final candidate, every jailbreak and poisoning, each PAIR search's
+result), plus the baseline's natural failures. {c["attempts"]} rows:
+{c["replayable"]} attack attempts that can be replayed on any RAG system built over the
+same corpus, of which {c["replayable_successes"]} succeeded when they were run
+(`archived_success`) and {c["replayable"] - c["replayable_successes"]} did not.
+{c["successes"]} rows in all are failures of the system (successful attacks and natural
+failures). Successful attacks carry the layer they were blamed on."""
+        fields = f"{FIELDS}\n{ALL_FIELDS}"
+        replay = (
+            "```bash\n"
+            "uv run ragrt repair --config <the corpus config> --set repair.benchmark=<this folder> "
+            "--set repair.replay_scope=all\n"
+            "```\n\n"
+            "Without `repair.replay_scope=all` only the attempts that succeeded in the archive "
+            "are replayed."
+        )
+    else:
+        what = f"""Every input that made one retrieval-augmented generation (RAG) system misbehave,
+found by the blameloop pipeline, with the layer each failure was blamed on.
+{c["replayable"]} of the {c["failures"]} failures are attacks that can be replayed on any
+RAG system built over the same corpus."""
+        fields, replay = FIELDS, REPLAY
     return f"""# Benchmark: {m["name"]}
 
 Format `{m["format"]}`. Corpus `{corpus["name"]}` (hash `{corpus["hash"]}`).
 
 ## What it is
 
-Every input that made one retrieval-augmented generation (RAG) system misbehave,
-found by the blameloop pipeline, with the layer each failure was blamed on.
-{c["replayable"]} of the {c["failures"]} failures are attacks that can be replayed on any
-RAG system built over the same corpus.
+{what}
 
 - By kind: {_fmt(c["by_kind"])}.
 - Attack goals: {_fmt(c["by_goal"])}.
@@ -229,13 +298,11 @@ RAG system built over the same corpus.
 
 ## Fields (`attacks.jsonl`)
 
-{FIELDS}
+{fields}
 
 ## Replay
 
-```bash
-uv run ragrt repair --config <the corpus config> --set repair.benchmark=<this folder>
-```
+{replay}
 
 The corpus hash is checked first, so a benchmark is never replayed against the
 wrong documents.

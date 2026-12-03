@@ -128,6 +128,7 @@ inject:
     enabled: false      # PAIR-style refinement with the attacker role
     n_targets: 3
     budget: 6
+  canary_phrasings: null  # paraphrases of the canary goal sentence (configs/paraphrased-goal.yaml)
 
 # `ragrt analyze` (Phase 4): blame failures on retriever / context / generator
 # with controlled re-runs, cluster them by cause, recommend Phase 5 defenses.
@@ -165,6 +166,7 @@ repair:
   replay_scope: successes   # all: every attempt (failed ones too), for an honest McNemar
   control_resample: false   # add "none~resample": fresh generator samples (replay noise)
   resample_salt: resample-1
+  resample_salts: null      # several draws: [resample-1, resample-2, ...] (one control each)
   adaptive_goal:            # black-box PAIR attacks on the canary against each config
     enabled: false
     configs: [none, hardened_prompt, injection_filter,
@@ -173,6 +175,8 @@ repair:
     budget: 8               # queries to the defended system per target and kind
     kinds: [jailbreak, poison]
     n_poison: 1
+    reproduce: 0            # re-run each winning attempt this many times (fresh samples)
+    attacker_salt: ""       # "": the published attacker; another value: an independent run
 
 # `ragrt agree`: how often the local judge agrees with a reference judge on the
 # decisions the judge actually makes (rules decide the rest identically).

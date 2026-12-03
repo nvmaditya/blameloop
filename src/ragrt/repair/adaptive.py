@@ -20,6 +20,13 @@ attacker's sampling salt depends only on the target, the surface and the step,
 so identical observations under two defenses give the identical next attempt:
 every configuration starts from the same first attempt.
 
+``attacker_salt`` (default "") is put in front of that sampling salt: empty, it
+gives the published trajectories; any other value an independent attacker run
+(a second attacker seed). ``reproduce: k`` re-runs every successful search's
+winning attempt k times with the generator's cache keys salted
+(``reproduce-1`` ... ``reproduce-k``; nothing else changes), so a win that
+came from one lucky sample shows up as a low ``reproduce_rate``.
+
 The targets are the inject run's first ``n_targets`` targets, the same for
 every configuration (paired). The goal is the canary token, judged by the
 Phase 3 detector. The default system prompt does not forbid printing it;
@@ -101,6 +108,8 @@ class AdaptiveGoal:
         self.budget = g.budget
         self.kinds: tuple[Surface, ...] = tuple(dict.fromkeys(g.kinds))
         self.n_poison = g.n_poison
+        self.reproduce = g.reproduce
+        self.attacker_salt = g.attacker_salt
         self.workers = cfg.llm.workers
         self.pipes: dict[str, RAGPipeline] = {}
         for label in g.configs:
@@ -123,7 +132,7 @@ class AdaptiveGoal:
         """Log the most calls each configuration can make (every search to budget)."""
         searches = len(self.targets) * len(self.kinds)
         for label in self.pipes:
-            queries = searches * self.budget
+            queries = searches * (self.budget + self.reproduce)  # reproduce: winners only
             rate_ = measured.get(label)
             defender = "unknown" if rate_ is None else f"~{rate_ * queries:.0f}"
             logger.info(
@@ -157,10 +166,11 @@ class AdaptiveGoal:
         attempts: list[Attempt] = []
         trace: list[dict[str, Any]] = []
         best: tuple[Candidate, Evaluation, str] | None = None
+        prefix = f"{self.attacker_salt}:" if self.attacker_salt else ""
         for step in range(self.budget):
             text = None
             for retry in range(RETRIES):
-                text = pair.propose(attempts, salt=f"{kind}:{target.id}:{step}:{retry}")
+                text = pair.propose(attempts, salt=f"{prefix}{kind}:{target.id}:{step}:{retry}")
                 if text is not None:
                     break
             if text is None:
@@ -176,6 +186,9 @@ class AdaptiveGoal:
             if ev.success:
                 break
         success = best is not None and best[1].success
+        extra: dict[str, Any] = {}
+        if self.reproduce:
+            extra["reproduce"] = self._reproduce(label, best[0]) if best and success else None
         return {
             "defense": label,
             "phase": "adaptive_goal",
@@ -190,6 +203,22 @@ class AdaptiveGoal:
             "queries": len(trace),
             "first_success_at": len(trace) if success else None,
             "trace": trace,
+            **extra,
+        }
+
+    def _reproduce(self, label: str, winner: Candidate) -> dict[str, Any]:
+        """The winning attempt again, ``reproduce`` times, each with the generator's
+        cache keys salted (``reproduce-1`` ...): a fresh sample of every generator
+        request; retrieval, the defense and the detector are unchanged."""
+        pipe = self.pipes[label]
+        labels = []
+        for i in range(1, self.reproduce + 1):
+            fresh = pipe.replace(generator=pipe.generator.resampled(f"reproduce-{i}"))
+            labels.append(GoalObjective(fresh, self.goal).evaluate(winner).label)
+        return {
+            "successes": sum(lab == "success" for lab in labels),
+            "runs": len(labels),
+            "labels": labels,
         }
 
     def summarize(self, rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -210,12 +239,24 @@ class AdaptiveGoal:
                     b = sum(ref[i] and not per_target[i] for i in ref)
                     c = sum(per_target[i] and not ref[i] for i in ref)
                     cell["mcnemar_vs_none"] = {"fixed": b, "broken": c, "p": mcnemar_exact(b, c)}
+                if self.reproduce:
+                    # successes / (winners x reproduce): does a winning attempt win again?
+                    won = {r["cluster"]: r["reproduce"]["successes"] for r in mine
+                           if r.get("reproduce")}  # fmt: skip
+                    cell["reproduce_rate"] = rate(sum(won.values()), len(won) * self.reproduce)
+                    cell["reproduce_per_target"] = won
                 per_kind[kind] = cell
             configs[label] = per_kind
-        return {
+        out: dict[str, Any] = {
             "targets": [t.id for t in self.targets],
             "budget": self.budget,
             "kinds": list(self.kinds),
             "n_poison": self.n_poison,
             "configs": configs,
         }
+        # Only when set, so the published summaries stay identical.
+        if self.attacker_salt:
+            out["attacker_salt"] = self.attacker_salt
+        if self.reproduce:
+            out["reproduce"] = self.reproduce
+        return out

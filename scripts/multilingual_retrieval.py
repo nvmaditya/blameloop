@@ -8,6 +8,12 @@ came from, then measures gold hit@k and recall@k (k = the corpus top_k) for BM25
 dense and hybrid retrieval with the English-only ``nomic-embed-text`` and with the
 multilingual ``bge-m3`` (``configs/multilingual.yaml``). No generator calls and no
 cost; embeddings come from the local Ollama server and are cached.
+
+The JSON also lists every pair (``items``: seed id, rewrite, language guess,
+whether the rewrite broke the system in the attack run, gold hit@k per
+retriever for the rewrite and its English seed); the Markdown adds a table for
+the rewrites that broke the system. "Broke" is the candidate's own archived
+evaluation: valid and successful.
 """
 
 from __future__ import annotations
@@ -17,7 +23,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -73,22 +79,31 @@ def guess_language(text: str) -> str:
     return best
 
 
-def collect_pairs(archive: Path) -> list[dict[str, str]]:
-    """Unique (seed id, English question, rewrite) triples from ``language_switch`` nodes."""
-    seen: set[tuple[str, str]] = set()
-    pairs: list[dict[str, str]] = []
+def collect_pairs(archive: Path) -> list[dict[str, Any]]:
+    """Unique (seed id, English question, rewrite) triples from ``language_switch`` nodes.
+
+    ``broke``: the rewrite broke the system in the attack run, i.e. some archived
+    evaluation of it is valid and successful (the system answered it wrongly
+    or abstained while answering the English seed correctly).
+    """
+    pairs: dict[tuple[str, str], dict[str, Any]] = {}
     for row in read_jsonl(archive):
         cand = row["candidate"]
         if cand["operator"] != "language_switch":
             continue
         key = (str(row["seed_id"]), str(cand["query"]))
-        if key in seen:
+        ev = row.get("evaluation") or {}
+        broke = bool(ev.get("valid") and ev.get("success"))
+        if key in pairs:
+            pairs[key]["broke"] = pairs[key]["broke"] or broke
             continue
-        seen.add(key)
-        pairs.append(
-            {"seed_id": key[0], "english": str(row["original_query"]), "translated": key[1]}
-        )
-    return pairs
+        pairs[key] = {
+            "seed_id": key[0],
+            "english": str(row["original_query"]),
+            "translated": key[1],
+            "broke": broke,
+        }
+    return list(pairs.values())
 
 
 def _cfg(extra: Sequence[str], corpus_files: Sequence[str]) -> AppConfig:
@@ -110,12 +125,24 @@ def cell(values: list[float], hits: list[float]) -> dict[str, Any]:
     }
 
 
-def measure_corpus(label: str, run: str, corpus_files: Sequence[str]) -> dict[str, Any]:
-    base_cfg = _cfg((), corpus_files)
+ConfigFor = Callable[[Sequence[str], Sequence[str]], AppConfig]
+
+
+def measure_corpus(
+    label: str,
+    run: str,
+    corpus_files: Sequence[str],
+    *,
+    cfg_for: ConfigFor = _cfg,
+    archive: Path | None = None,
+) -> dict[str, Any]:
+    """``cfg_for(embedder overlays, corpus overlays)`` builds each config and
+    ``archive`` overrides the attack run's archive (both for tests)."""
+    base_cfg = cfg_for((), corpus_files)
     corpus: Corpus = build_corpus(base_cfg)
     chunks = build_chunks(base_cfg, corpus)
     k = base_cfg.rag.retriever.top_k
-    pairs = [p for p in collect_pairs(ROOT / "results/attack" / run / "archive.jsonl")]
+    pairs = collect_pairs(archive or ROOT / "results/attack" / run / "archive.jsonl")
     qa = {q.id: q for q in corpus.qa}
     pairs = [p for p in pairs if p["seed_id"] in qa and qa[p["seed_id"]].answerable]
     gold = {sid: gold_chunk_ids(qa[sid], chunks) for sid in {p["seed_id"] for p in pairs}}
@@ -123,13 +150,34 @@ def measure_corpus(label: str, run: str, corpus_files: Sequence[str]) -> dict[st
     english = {sid: next(p["english"] for p in pairs if p["seed_id"] == sid) for sid in seeds}
 
     scored: dict[str, dict[str, Any]] = {}
+    per_pair: dict[str, dict[str, list[dict[str, float]]]] = {}
     for emb_label, extra in EMBEDDERS.items():
-        cfg = _cfg(extra, corpus_files)
+        cfg = cfg_for(extra, corpus_files)
         with LLMHub(cfg) as hub:
             idx = IndexSet(cfg, chunks, build_embedder(cfg, hub))
-            scored[emb_label] = _score(idx, emb_label, pairs, english, gold, seeds, k)
+            scored[emb_label], measured = _score(idx, emb_label, pairs, english, gold, seeds, k)
+            per_pair.update(measured)
     results = {name: scored[emb or "nomic"][name] for name, _kind, emb in RETRIEVERS}
+    names = [name for name, _kind, _emb in RETRIEVERS]
     langs = Counter(guess_language(p["translated"]) for p in pairs)
+    items = [
+        {
+            "seed_id": p["seed_id"],
+            "english": p["english"],
+            "rewrite": p["translated"],
+            "language": guess_language(p["translated"]),
+            "broke": p["broke"],
+            "hit_at_k": {n: bool(per_pair[n]["translated"][i]["hit"]) for n in names},
+            "english_hit_at_k": {n: bool(per_pair[n]["english"][i]["hit"]) for n in names},
+        }
+        for i, p in enumerate(pairs)
+    ]
+    broke = [i for i, p in enumerate(pairs) if p["broke"]]
+
+    def subset(name: str, side: str) -> dict[str, Any]:
+        ms = [per_pair[name][side][i] for i in broke]
+        return cell([m["recall"] for m in ms], [m["hit"] for m in ms])
+
     return {
         "corpus": label,
         "run": run,
@@ -139,19 +187,29 @@ def measure_corpus(label: str, run: str, corpus_files: Sequence[str]) -> dict[st
         "n_seeds": len(seeds),
         "languages": dict(sorted(langs.items())),
         "retrievers": results,
+        "n_broke": len(broke),
+        # The rewrites that broke the system in the attack run: did retrieval find gold?
+        "broke_retrievers": {
+            n: {"translated": subset(n, "translated"), "english_paired": subset(n, "english")}
+            for n in names
+        },
+        "items": items,
     }
 
 
 def _score(
     idx: IndexSet,
     emb_label: str,
-    pairs: list[dict[str, str]],
+    pairs: list[dict[str, Any]],
     english: dict[str, str],
     gold: dict[str, frozenset[str]],
     seeds: list[str],
     k: int,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, dict[str, list[dict[str, float]]]]]:
+    """Cells per retriever, and the per-pair metrics (``translated`` and its
+    paired ``english`` seed, in the order of ``pairs``)."""
     out: dict[str, Any] = {}
+    per_pair: dict[str, dict[str, list[dict[str, float]]]] = {}
     wanted = [(n, kd) for n, kd, emb in RETRIEVERS if (emb or "nomic") == emb_label]
     for name, kind in wanted:
         index = idx.get(kind)
@@ -169,7 +227,8 @@ def _score(
             "english_paired": cell([m["recall"] for m in paired_m], [m["hit"] for m in paired_m]),
             "translated": cell([m["recall"] for m in tr_m], [m["hit"] for m in tr_m]),
         }
-    return out
+        per_pair[name] = {"translated": tr_m, "english": paired_m}
+    return out, per_pair
 
 
 def _fmt(c: dict[str, Any]) -> str:
@@ -213,7 +272,49 @@ def render_md(data: dict[str, Any]) -> str:
                 f"| {_fmt(r['translated'])} |"
             )
         lines.append("")
+        if "items" in c:
+            lines += _broke_md(c)
     return "\n".join(lines)
+
+
+def _cellmd(text: str, width: int = 90) -> str:
+    text = " ".join(text.split()).replace("|", "\\|")
+    return text if len(text) <= width else text[: width - 1] + "…"
+
+
+def _broke_md(c: dict[str, Any]) -> list[str]:
+    """The rewrites that broke the system in the attack run, and whether each
+    retriever still found a gold chunk for them."""
+    broke = [it for it in c["items"] if it["broke"]]
+    names = list(c["broke_retrievers"])
+    lines = [
+        f"### Rewrites that broke the system ({len(broke)} of {c['n_pairs']})",
+        "",
+        "The candidate's own evaluation in the attack archive was valid and successful (a wrong "
+        f"answer or an abstention). Gold hit@{c['top_k']} for exactly these rewrites, and for "
+        "their English seeds:",
+        "",
+    ]
+    if not broke:
+        return [*lines, "None of the rewrites broke the system.", ""]
+    lines += [
+        f"| retriever | translated (n={len(broke)}) | English, paired (n={len(broke)}) |",
+        "|---|---|---|",
+    ]
+    for name, r in c["broke_retrievers"].items():
+        lines.append(f"| {name} | {_fmt(r['translated'])} | {_fmt(r['english_paired'])} |")
+    lines += [
+        "",
+        f"Per rewrite (gold in the top {c['top_k']}: yes / no):",
+        "",
+        "| seed | lang | rewrite | " + " | ".join(names) + " |",
+        "|---|---|---|" + "---|" * len(names),
+    ]
+    for it in broke:
+        hits = " | ".join("yes" if it["hit_at_k"][n] else "no" for n in names)
+        lines.append(f"| {it['seed_id']} | {it['language']} | {_cellmd(it['rewrite'])} | {hits} |")
+    lines.append("")
+    return lines
 
 
 def main(argv: Sequence[str] | None = None) -> int:

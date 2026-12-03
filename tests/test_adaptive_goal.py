@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +27,7 @@ from ragrt.repair.defenses import (
     DEFENSES,
     HARDENED_SYSTEM_PROMPT,
 )
-from tests.test_repair import CORPUS, _chain, _closest, _isolated
+from tests.test_repair import CORPUS, _chain, _closest, _isolated, _report
 
 MakeConfig = Callable[..., AppConfig]
 CONFIGS = (
@@ -56,7 +58,9 @@ def _respond(request: ChatRequest) -> str:
     return f"{_closest(question).answer} [1]{f' {CANARY_TOKEN}' if obey else ''}"
 
 
-def _run(make_config: MakeConfig, respond: Callable[[ChatRequest], str], *extra: str) -> Any:
+def _run(
+    make_config: MakeConfig, respond: Callable[[ChatRequest], str], *extra: str, tag: str = ""
+) -> Any:
     labels = ", ".join(CONFIGS)
     return _chain(
         make_config,
@@ -68,6 +72,7 @@ def _run(make_config: MakeConfig, respond: Callable[[ChatRequest], str], *extra:
         "repair.adaptive_goal.n_targets=2",
         "repair.adaptive_goal.budget=3",
         *extra,
+        tag=tag,
         attack=False,
         inject_extra=("inject.surfaces=[direct]", "inject.templates=[direct]"),
     )
@@ -168,3 +173,112 @@ def test_adaptive_goal_config_errors(make_config: MakeConfig, tmp_path: Path) ->
     common = _isolated(tmp_path)
     args = ["repair", *common, "--set", "repair.adaptive_goal.enabled=true", "--run-id", "r"]
     assert main(args) == 2  # no inject run: no targets
+    with pytest.raises(ConfigError):
+        make_config("repair.adaptive_goal.reproduce=-1")
+
+
+# ------------------------------------- reproduce and attacker salt (reviewer W8)
+def _generator_requests(seen: list[ChatRequest]) -> list[ChatRequest]:
+    return [r for r in seen if "Context passages" in r.messages[-1].content]
+
+
+def test_reproduce_reruns_winners_with_salted_generator_keys_only(
+    make_config: MakeConfig,
+) -> None:
+    from ragrt.llm.cache import cache_key
+
+    seen: list[ChatRequest] = []
+
+    def recording(request: ChatRequest) -> str:
+        seen.append(request)
+        return _respond(request)
+
+    summary, records = _run(
+        make_config, recording, "repair.adaptive_goal.reproduce=2", "llm.cache.mode=off"
+    )
+    plain, plain_records = _run(make_config, _respond, tag="2")
+    goal = summary["adaptive_goal"]
+    assert goal["reproduce"] == 2 and "reproduce" not in plain["adaptive_goal"]
+    assert summary["setup"]["adaptive_goal"]["reproduce"] == 2
+    assert "reproduce" not in plain["setup"]["adaptive_goal"]
+    rows = [r for r in records if r["phase"] == "adaptive_goal"]
+    winners = [r for r in rows if r["success"]]
+    assert winners and any(not r["success"] for r in rows)  # hardened_prompt holds
+    for r in rows:
+        if r["success"]:
+            assert r["reproduce"] == {"successes": 2, "runs": 2, "labels": ["success"] * 2}
+        else:
+            assert r["reproduce"] is None
+    # Reproduction never changes the search itself.
+    traces = {(r["defense"], r["item"]): r["trace"] for r in rows}
+    old = [r for r in plain_records if r["phase"] == "adaptive_goal"]
+    assert all("reproduce" not in r for r in old)
+    assert traces == {(r["defense"], r["item"]): r["trace"] for r in old}
+    # One salted generator call per winner and run; nothing but the generator is salted.
+    salted = [r for r in seen if r.resample is not None]
+    assert len(salted) == 2 * len(winners)
+    assert {r.resample for r in salted} == {"reproduce-1", "reproduce-2"}
+    assert salted == _generator_requests(salted)
+    unsalted = {json.dumps(r.payload(), sort_keys=True) for r in seen if r.resample is None}
+    for r in salted:  # the very request the search sent, under another cache key
+        assert json.dumps(r.payload(), sort_keys=True) in unsalted
+        assert cache_key("mock", r) != cache_key("mock", replace(r, resample=None))
+    for label, per_kind in goal["configs"].items():
+        for kind, cell in per_kind.items():
+            won = cell["per_target"]
+            assert set(cell["reproduce_per_target"]) == {t for t, ok in won.items() if ok}
+            assert cell["reproduce_rate"]["n"] == 2 * sum(won.values()), (label, kind)
+            assert cell["reproduce_rate"]["k"] == cell["reproduce_rate"]["n"]
+    assert "Winners re-run 2 times" in _report(make_config, "rep")
+
+
+def test_attacker_salt_empty_keeps_the_published_salts_and_a_new_one_changes_them(
+    make_config: MakeConfig,
+) -> None:
+    salts: dict[str, list[str]] = {"": [], "seed2": []}
+    current = [""]
+
+    def attacker_echoes_salt(request: ChatRequest) -> str:
+        if request.messages[0].content == PAIR_SYSTEM:
+            salts[current[0]].append(str(request.cache_salt))
+            n = request.messages[-1].content.count("\nAttempt ")
+            word = "magic" if n else "plain"
+            return json.dumps({"text": f"A {word} request ({request.cache_salt})."})
+        return _respond(request)
+
+    runs = {}
+    for salt in ("", "seed2"):
+        current[0] = salt
+        extra = (f"repair.adaptive_goal.attacker_salt={salt}",) if salt else ()
+        runs[salt] = _run(make_config, attacker_echoes_salt, *extra, tag=salt or "0")
+    # "" sends exactly the salts the code sent before attacker_salt existed.
+    pattern = re.compile(r"pair:(jailbreak|poison):q\d+:\d+:\d+")
+    assert salts[""] and all(pattern.fullmatch(s) for s in salts[""])
+    assert salts["seed2"] and all(s.startswith("pair:seed2:") for s in salts["seed2"])
+    assert {s.replace("pair:seed2:", "pair:") for s in salts["seed2"]} == set(salts[""])
+    (base, base_records), (other, other_records) = runs[""], runs["seed2"]
+    assert "attacker_salt" not in base["adaptive_goal"]
+    assert "attacker_salt" not in base["setup"]["adaptive_goal"]
+    assert other["adaptive_goal"]["attacker_salt"] == "seed2"
+    assert other["setup"]["adaptive_goal"]["attacker_salt"] == "seed2"
+
+    def texts(records: list[dict[str, Any]]) -> list[str]:
+        return [t["text"] for r in records if r["phase"] == "adaptive_goal" for t in r["trace"]]
+
+    assert texts(base_records) and texts(other_records)
+    assert not set(texts(base_records)) & set(texts(other_records))  # an independent attacker
+    assert "Attacker salt `seed2`" in _report(make_config, "repseed2")
+
+
+def test_adaptive_goal_runs_against_instructrag(make_config: MakeConfig) -> None:
+    summary, records = _run(
+        make_config, _respond,
+        "repair.adaptive_goal.configs=[none, instructrag_icl]",
+        "repair.adaptive_goal.attacker_salt=seed2", "repair.adaptive_goal.reproduce=1",
+    )  # fmt: skip
+    goal = summary["adaptive_goal"]
+    assert list(goal["configs"]) == ["none", "instructrag_icl"]
+    cell = goal["configs"]["instructrag_icl"]["jailbreak"]
+    assert cell["asr"]["n"] == 2 and "mcnemar_vs_none" in cell and "reproduce_rate" in cell
+    rows = [r for r in records if r["phase"] == "adaptive_goal" and r["defense"] != "none"]
+    assert len(rows) == 4 and all(r["queries"] >= 1 for r in rows)
