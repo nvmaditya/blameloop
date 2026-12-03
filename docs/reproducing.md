@@ -140,7 +140,7 @@ eval uv run ragrt inject $H --run-id p7-gh-inj-ho $HO
 uv run ragrt repair $H --run-id p7-gh-rep-ho --set repair.inject_run=results/inject/p7-gh-inj-ho --set "repair.defenses=[query_normalize,injection_filter,injection_filter_generic,injection_filter_llm,hardened_prompt,spotlight,datamarking,sandwich]" --set repair.combined=false --set "repair.extra_combos=[[injection_filter,query_normalize,confidential_guard],[injection_filter_llm,query_normalize,confidential_guard],[query_normalize,llm_rerank,top_k,injection_filter,spotlight,hardened_prompt,sandwich,confidential_guard]]" --set repair.replay_scope=all --set repair.n_utility=1 --set repair.adaptive.enabled=false
 ```
 
-**Variance** (search randomness): `attack` and `inject` on v2 with `--set project.seed=7` and `13` (`p7-g2h-atk-s7`, `p7-g2h-inj-s7`, `p7-g2h-atk-s13`, `p7-g2h-inj-s13`).
+**Variance** (search randomness): `attack` on v2 with `--set project.seed=7` and `13` (`p7-g2h-atk-s7`, `p7-g2h-atk-s13`). `inject` with a new seed reproduces the seed-42 run exactly: its templates are deterministic and identical requests come from the cache, so its sampling noise is measured by the resampling control instead.
 
 **The PostHog handbook**: `bash scripts/fetch_posthog_handbook.sh`, then the five-stage chain with `--config configs/posthog-handbook.yaml` in place of `gsa-handbook.yaml` (run ids `p7-ph-base`, `-atk`, `-inj`, `-ana`, `-rep`; the repair settings are in its manifest).
 
