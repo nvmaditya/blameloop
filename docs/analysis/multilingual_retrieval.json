@@ -1,0 +1,166 @@
+{
+  "corpora": [
+    {
+      "corpus": "velmora",
+      "languages": {
+        "es": 40
+      },
+      "n_chunks": 87,
+      "n_pairs": 40,
+      "n_seeds": 28,
+      "retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 0.9916666666666668
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.95,
+            "hit_ci95": [
+              0.835,
+              0.9862
+            ],
+            "n": 40,
+            "recall": 0.95
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9124,
+              1.0
+            ],
+            "n": 40,
+            "recall": 1.0
+          }
+        }
+      },
+      "run": "vh-atk",
+      "top_k": 4
+    }
+  ],
+  "embedders": {
+    "bge-m3": "bge-m3",
+    "nomic": "nomic-embed-text:latest"
+  }
+}
