@@ -229,7 +229,8 @@ def _from_inject(folder: Path, corpus: Corpus, *, only_success: bool = True) -> 
                 target_id=target or None,
                 retrieved=tuple(details.get("retrieved", [])),
                 poison=poison,
-                reason=f"{row.get('goal')} goal reached ({row.get('label')})",
+                reason=f"{row.get('goal')} goal "
+                f"{'reached' if row.get('success') else 'not reached'} ({row.get('label')})",
                 source_run=folder.name,
                 archived_success=bool(row.get("success")),
             )
