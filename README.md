@@ -43,7 +43,7 @@ pages of the PostHog company handbook) with **Claude Haiku 5.5** and **Claude So
 ([full results](docs/results.md), [paper draft](docs/paper/paper.md)). Phase 7
 re-examined our own earlier conclusions after a review; several did not hold:
 
-- **Replay is not robustness.** A cheap set of three defenses leaves under 2% of replayed attempts working, yet an attacker that only sees the system's answers gets a canary through its regex injection filter for 13 to 15 of 20 targets on every corpus. An LLM injection classifier stopped every adaptive poisoning in our runs.
+- **Replay is not robustness.** A cheap set of three defenses leaves under 2% of replayed attempts working, yet an attacker that only sees the system's answers gets a canary through its regex injection filter for 13 to 15 of 20 targets on both handbooks (GSA v1, its rebuild, PostHog). An LLM injection classifier stopped every adaptive poisoning in our runs.
 - **Our first held-out test was confounded.** The goal sentence inside every held-out payload was itself one of the regex's patterns; see the paper for the re-run with paraphrased goal sentences.
 - **Replay needs a noise floor.** The generators sample at the API's default settings; on a fresh sample about one in five previously successful attacks fails. "No defense made anything worse" was untestable when only successes were replayed.
 - **Utility depends on the corpus and the prompt.** The regex filter costs 9 of 232 clean questions on GSA (its policy pages say "you must") and none on PostHog; the first LLM-classifier prompt cost 16 and 20, a revised prompt 3 and 3.

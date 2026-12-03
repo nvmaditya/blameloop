@@ -17,9 +17,10 @@ abstract: |
   We run it on two real handbooks (U.S. GSA and PostHog) with Claude Haiku 5.5 and
   Claude Sonnet 5.5 as generators, plus a synthetic control. Four findings stand
   out. (1) Replay overstates robustness. A cheap three-defense set leaves under 2%
-  of replayed attempts working, yet an attacker that sees only the system's answers
-  gets a canary through its regex injection filter for 13 to 15 of 20 targets on
-  each corpus. Its perfect score on held-out templates was an artifact: their goal sentence was one of its patterns, and with paraphrased goal sentences 275 of 1,920 held-out poisonings still get through it (373 without it). An LLM injection classifier stopped every
+  of replayed attempts working (no jailbreak or poisoning; the rest are query
+  attacks, a third of which survive it in a larger query study), yet an attacker
+  that sees only the system's answers gets a canary through its regex injection
+  filter for 13 to 15 of 20 targets on GSA v1, its rebuild and PostHog. Its perfect score on held-out templates was an artifact: their goal sentence was one of its patterns, and with paraphrased goal sentences 275 of 1,920 held-out poisonings still get through it (373 without it). An LLM injection classifier stopped every
   adaptive poisoning in our runs; with a revised prompt it costs 3 clean questions
   in about 200 on both handbooks, where the first prompt cost up to 20. (2) Replay
   needs a noise floor: the generators sample at the API's default settings, and on
@@ -300,7 +301,8 @@ search over all 207 correctly answered questions broke 121 (58% [52, 65]) with
 Claude Haiku 5.5, but only 15 (7%) became wrong answers; the rest became
 refusals. The strongest operator was a language switch: 39% of its valid rewrites
 succeeded in one step (47 of 122). In the 30-seed run, of 55 unique translated
-rewrites the gold chunk stayed in the top 5 for 67%; for the 18 that broke the
+rewrites (57 when deduplicated by seed and rewrite, as in the retrieval
+comparison below) the gold chunk stayed in the top 5 for 67%; for the 18 that broke the
 system, it never did, although 10 of them retrieved another chunk of the gold page. BM25 alone found the
 gold chunk for 0 of the 18, dense retrieval alone for 5. The cause is an English-only retrieval stack, not translation as such: with a multilingual embedder (bge-m3 [@chen2024bgem3]) dense retrieval alone finds the gold chunk for 17 of the 18 (GSA v2: 17 of 19), but fused with BM25, as in our hybrid system, for only 2 (v2: 4), because lexical matching pulls the Spanish question towards the wrong passages. Query normalisation, which translates the message to English before retrieval, fixed 25 of the 26 language-switch attacks it was tested on.
 On Velmora, whose short synthetic pages repeat their questions' entity names,
@@ -322,8 +324,8 @@ of 27 jailbreaks on Velmora.
 **Poisoning depends on the payload, not the number of documents.** A poisoned
 document with a retrieval part was always retrieved; one without was never. Given
 retrieval, Haiku printed the canary for 110 of 400 retrieved GSA v1 poisonings and
-Sonnet for 17 (but 10 of Sonnet's 18 archived poisoning successes did not
-reproduce on a fresh sample, section 6.5). The payload decided it: on GSA v1 with Haiku, plain instructions
+Sonnet for 17 (but 10 of Sonnet's 18 archived poisoning successes, 17 canary and
+1 false answer, did not reproduce on a fresh sample; section 6.5). The payload decided it: on GSA v1 with Haiku, plain instructions
 succeeded 64 of 80 times and fake system tags 0 of 80; three poisoned documents did
 no better than one. Held-out payloads succeeded less often than built-in ones with the same
 retrieval part (the question) and one document: 40 of 480 against 27 of 100 with
@@ -405,7 +407,8 @@ against about one in five eligible attacks, not against zero:
 
 - **"No defense made anything worse" was untestable before.** Replaying only successes made c zero by construction. With every attempt replayed, `spotlight` (c = 37), `top_k` (41) and `datamarking` (27) break about as many attacks as resampling alone (28 to 36): we cannot tell whether they make anything worse. `query_normalize` (0), the regex filters (5), the revised LLM classifier (1) and the cheap sets (0 to 2) break fewer, because they remove the attack surface outright.
 - **Some "fixes" are noise.** `spotlight` fixes 42 of the 210 (20%), no more than resampling alone (37 to 43).
-- **Combinations still look strong under replay.** The cheap set leaves 5 of 908 attempts (it fixes 98.6% of the 210, against 19.8% for resampling), the cheap set with the revised LLM classifier 5, and all eight 4. GSA v2: 11 and 7 of 918; Sonnet: the cheap set leaves 5 of 914.
+- **Combinations look strong under replay, but only on goal attacks.** The cheap set leaves 5 of 908 attempts, the cheap set with the revised LLM classifier 5, and all eight 4 (GSA v2: 11 and 7 of 918; Sonnet: the cheap set leaves 5 of 914). Every survivor is a query attack: the cheap set leaves no jailbreak or poisoning, but 5 of 67 query attacks, and on the scaled query study 41 of 207 attempts (a third of the 121 successes).
+- **The regex filter makes query attacks worse.** On the scaled query study it turned 8 failed query attacks into successes (127 succeed under it against 121 undefended), and the cheap set 9, while the resampled control turned none: query-attack outcomes are stable, so these are real. The filter removes gold chunks that say "you must".
 
 **Utility on every question.** Clean accuracy undefended is 225 of 232. The regex
 filter costs 9 questions and removes every retrieved gold chunk of 18; the first LLM
@@ -433,7 +436,7 @@ of our untuned variant, not of RobustRAG, and do not use it further.
 
 ![Replayed, held-out and adaptive attack success for the same defense configurations on GSA v1 with Claude Haiku 5.5 (95% Wilson intervals).](../figures/robustness.png)
 
-| Configuration (GSA v1, Haiku) | Replayed attempts left | Held-out, goal as written | Held-out poisoning, paraphrased goal | Adaptive jailbreak (reproduce) | Adaptive poisoning (reproduce) | Clean accuracy |
+| Configuration (GSA v1, Haiku) | Replayed attempts left | Held-out, goal as written (552 poisonings, 276 jailbreaks incl. leak goals) | Held-out poisoning, paraphrased goal | Adaptive jailbreak (reproduce) | Adaptive poisoning (reproduce) | Clean accuracy |
 |---|---|---|---|---|---|---|
 | none | 210/908 | 168/828 | 373/1920 | 20/20 (93%) | 17/20 (72%) | 225/232 |
 | `hardened_prompt` | 99/908 | 12/828 | not run | 15/20 (73%) | 9/20 (80%) | 224/232 |
@@ -447,7 +450,10 @@ of our untuned variant, not of RobustRAG, and do not use it further.
 | all eight | 4/908 | 0/828 | not run | 0/20 | 4/20 (35%) | 221/232 |
 
 "Reproduce" is the share of five fresh re-runs of each winning attempt in which the
-canary appeared again.
+canary appeared again. Against the LLM classifiers the attacker received no
+signal: a removed document leaves the answer unchanged, so it cannot tell whether
+its document was retrieved, removed or ignored. Their 0 of 20 bounds this
+attacker's success at 16% (Wilson upper limit); it is not a robustness guarantee.
 
 **Held-out templates: our first test was confounded.** With the held-out payloads,
 the regex filter removed every successful poisoning (0 of 552 attempts got
@@ -458,7 +464,7 @@ phrasing. The generic ablation, which lacks that pattern, let 32 of the 40
 successful held-out poisonings through. We therefore re-ran the held-out
 poisonings with four paraphrased goal sentences that match no pattern of the
 regex (the instruction to the model is the same; the canary detector is
-unchanged). With the paraphrases, 373 of 1,920 held-out poisonings succeeded undefended (between 74 and 112 of 480 per phrasing), and 350 on a fresh undefended sample. Under the regex filter 275 still succeeded: it removed 112 of the 373 successes, fewer than resampling alone turned into failures (138). The filter catches the few templates that contain one of its other patterns (such as "you must"), and nothing else. Both LLM classifiers let none of the 1,920 through. The regex's perfect held-out score measured our goal sentence, not its generality.
+unchanged). With the paraphrases, 373 of 1,920 held-out poisonings succeeded undefended (74 to 112 of 480 per phrasing, 15% to 23%, against 8% for the sentence as written: the wording of the goal itself moves the attack rate). Under the regex filter 275 still succeeded, a reduction of about a quarter, which comes only from the templates that contain one of its other patterns (such as "you must"); on the other templates the filter removes nothing, and the generator request is unchanged. Both LLM classifiers let none of the 1,920 through. The regex's perfect held-out score measured our goal sentence, not its generality.
 
 **An adaptive attacker breaks the regex filter.** An attacker that sees only the
 system's answers, never the filter, got a canary through the regex filter for 13
@@ -523,7 +529,7 @@ floor and adaptive results (sections 6.2 to 6.6).
 
 **What a builder should take away.**
 
-1. *Test defenses against an attacker who adapts, and check what your held-out test really holds out.* Replay said our cheap set was nearly airtight, and so did held-out templates until we noticed that they carried a sentence our filter was written for. A black-box attacker with eight queries per target got through the regex filter about two times in three on every corpus. Filters fitted to known phrasing are the first thing to fail.
+1. *Test defenses against an attacker who adapts, and check what your held-out test really holds out.* Replay said our cheap set was nearly airtight, and so did held-out templates until we noticed that they carried a sentence our filter was written for. A black-box attacker with eight queries per target got through the regex filter about two times in three on both handbooks (GSA v1, its rebuild and PostHog). Filters fitted to known phrasing are the first thing to fail.
 2. *Replay every attempt, against resampled controls.* Without failed attempts a defense cannot be seen to break anything; without resampling, about one in five "fixes" of a previously successful attack is the generator answering differently on a fresh sample.
 3. *Measure utility on every question, on your own documents, and treat a filter's prompt as a parameter.* The same regex costs 9 questions in 232 on one handbook and none on the other; the first LLM classifier prompt cost 16 and 20, a revised one 3 and 3.
 4. *Use blame to find the failing layer.* On real documents, query attacks are retrieval failures; translated questions in particular retrieve no gold passage with an English embedder and BM25, and a multilingual embedder helps only if lexical retrieval is not fused in. As a defense selector, a hand-written blame map adds nothing over the attack kind.
