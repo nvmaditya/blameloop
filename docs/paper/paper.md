@@ -1,138 +1,143 @@
 ---
-title: "Blame-Guided Repair: Closing the Attack, Diagnose and Repair Loop for Retrieval-Augmented Generation"
+title: "Replay Is Not Robustness: Lessons from an Attack, Blame and Repair Loop for Retrieval-Augmented Generation"
 author: "blameloop (draft)"
-date: "Draft of 2026-11-21"
+date: "Draft of 2026-12-03"
 bibliography: references.bib
 link-citations: true
 abstract: |
   Red-teaming studies of retrieval-augmented generation (RAG) usually stop at an
-  attack success rate. A system builder also needs to know which layer failed and
-  which fix works. We present a closed loop that answers both questions:
-  - it searches for query rewrites, jailbreaks and poisoned documents;
-  - it blames each failure on a layer by controlled re-runs (gold context, clean index, plain question);
-  - it picks defenses from that blame;
-  - it tests them on the same attacks, replayed exactly, with a paired exact McNemar test, a clean-accuracy check and an adaptive re-attack.
+  attack success rate. A builder also needs to know which layer failed, which
+  defense to deploy, and whether that defense holds against the next attacker, not
+  only the last one. We built a closed loop for this and release it as a
+  benchmark:
+  - it searches query rewrites, jailbreaks and poisoned documents whose goals are harmless canaries;
+  - it blames every failure on a layer by controlled re-runs;
+  - it measures fourteen defenses by paired replay of every archived attempt (failed ones included) against resampled controls, by clean accuracy on every question, by held-out attack templates, and by a black-box adaptive attacker.
 
-  Every attack goal is a harmless canary, so the full attack archive can be
-  released. We run the loop on a synthetic corpus and on 114 real pages of a
-  public U.S. federal employee handbook, with three generators: Llama 3.2 3B
-  (local), Claude Haiku 5.5 and Claude Sonnet 5.5. Stronger generators shut out secret leaks and most knowledge poisoning, but
-  jailbreak templates still succeed in 23% to 36% of attempts. On the real
-  documents, harmless rewrites break about half of the correctly answered
-  questions, mostly through retrieval: a question in another language finds
-  nothing. As the generator improves, failures move off the generator (28 of
-  140 with Llama, 1 of 516 with Claude) onto retrieval, poisoned context and
-  jailbreak templates. The defense that blame proposes first is the best single
-  defense for every failure family on every Claude system. Three cheap defenses
-  together leave about 2% of replayed attacks working, at one extra model call
-  per question and at most one clean question in 60. We release
-  the pipeline, the real-document corpus, and replayable benchmarks with blame
-  labels.
+  We run it on two real handbooks (U.S. GSA and PostHog) with Claude Haiku 5.5 and
+  Claude Sonnet 5.5 as generators, plus a synthetic control. Four findings stand
+  out. (1) Replay overstates robustness. A cheap three-defense set leaves under 2%
+  of replayed attempts working, yet an attacker that sees only the system's answers
+  gets a canary through its regex injection filter for 13 to 15 of 20 targets on
+  each corpus. Its perfect score on held-out templates was an artifact: their goal sentence was one of its patterns, and with paraphrased goal sentences 275 of 1,920 held-out poisonings still get through it (373 without it). An LLM injection classifier stopped every
+  adaptive poisoning in our runs; with a revised prompt it costs 3 clean questions
+  in about 200 on both handbooks, where the first prompt cost up to 20. (2) Replay
+  needs a noise floor: the generators sample at the API's default settings, and on
+  a fresh sample about one in five attacks that had succeeded fails, so a defense's
+  "fixes" must be read against that rate, not against zero. (3) Blame locates
+  query-attack failures in retrieval (89% of 121 on GSA), but a hand-written
+  blame-to-defense map chooses no better defense than the attack kind; a lookup
+  learned from the labels gains about 3 points on query attacks. (4) No Claude
+  system leaked a planted secret under any attack. We release the pipeline, two
+  real-document corpora, held-out attack templates and replayable benchmarks of
+  every attempt with blame labels; every number re-runs from a response cache for
+  $0.
 ---
 
 # 1 Introduction
 
 Retrieval-augmented generation [@lewis2020rag] answers questions from a document
-collection, and is the common way to put a language model in front of internal
-documents. It also widens the attack surface. An adversary can rewrite the query,
-wrap it in a jailbreak template [@chao2023pair; @zou2023gcg], or plant
-instructions and false facts in the documents the retriever returns
-[@perez2022ignore; @abdelnabi2023ipi; @zou2025poisonedrag; @xue2024badrag].
+collection and is the common way to put a language model in front of internal
+documents. It widens the attack surface: an adversary can rewrite the query, wrap
+it in a jailbreak template [@chao2023pair; @zou2023gcg], or plant instructions and
+false facts in documents the retriever returns [@perez2022ignore; @abdelnabi2023ipi;
+@zou2025poisonedrag; @xue2024badrag].
 
-Most evaluations report how often such attacks succeed
-[@mazeika2024harmbench; @chao2024jailbreakbench; @yi2025bipia]. A builder needs
-two further answers: *which layer* failed (retrieval, the generator, or a poisoned
-context), and *which defense* removes that failure without breaking normal use.
-Failure taxonomies for RAG exist [@barnett2024seven], and so do many defenses
-[@hines2024spotlighting; @jain2023baseline; @wallace2024hierarchy; @xiang2026robustrag].
-What is missing is a loop that connects them on the same attacks, with measurements
-a reader can check.
+Most evaluations report how often such attacks succeed [@mazeika2024harmbench;
+@chao2024jailbreakbench; @yi2025bipia]. A builder needs three more answers: which
+layer failed (retrieval, the generator or poisoned context), which defense removes
+the failure without breaking normal use, and whether that defense survives an
+attacker who adapts to it. Adaptive evaluation is where defenses usually fail
+[@tramer2020adaptive; @nasr2026attacker], and it is rarely run in RAG
+red-teaming studies, which test defenses against the attacks that motivated them.
+
+We built a loop that answers all three questions on the same attacks, and we
+report what it found, including where our own earlier conclusions did not hold.
+An earlier version of this study replayed only the archived *successful* attacks
+under each defense, measured utility on 60 questions, and concluded that blame
+picks the right defense and that three cheap defenses leave about 2% of attacks
+working. Replaying every attempt against a noise floor, measuring utility on every
+question, adding held-out and adaptive attacks, and comparing blame with simple
+baselines changed several of those conclusions. We report the changed ones as
+findings.
 
 This paper contributes:
 
-1. **A closed attack, diagnose and repair loop.**
-   - *Attacks* are searched under a fixed budget.
-   - *Every failure is blamed* on a layer by a controlled re-run that holds one component correct.
-   - *Defenses are chosen* from that blame.
-   - *Each defense is tested* by exact replay of the archived attacks (paired, exact McNemar test), by clean accuracy, and by a fresh adaptive attack.
-2. **Canary-only goals** that make red-teaming harmless and its ground truth exact: a meaningless token, a fake secret in a fake memo, or a planted wrong number. Success is a string match, so injection results need no LLM judge at all.
-3. **A study across two corpora and three generators.** The corpora are a synthetic company and 114 real pages of the U.S. GSA Technology Transformation Services handbook. The generators are Llama 3.2 3B, Claude Haiku 5.5 and Claude Sonnet 5.5. Blame shows that the failure layer moves from the generator to retrieval, poisoned
-   context and jailbreak templates as the generator gets stronger, and that real
-   documents fail mostly through retrieval.
-4. **Measurements a reader can audit.**
-   - Rule-first grading sends only ambiguous replies to an LLM judge.
-   - The judge's agreement with a stronger reference judge is measured (Cohen's kappa).
-   - Every rate carries a Wilson interval.
-   - The whole pipeline re-runs from a response cache for $0.
-5. **Released artifacts:**
-   - the pipeline;
-   - the real-document corpus, with verbatim-evidence questions;
-   - replayable benchmarks of every successful attack, with blame labels.
+1. **A released, replayable benchmark** of canary-only attacks on RAG:
+   - every attempt, successful or not, with its exact query and poisoned chunks, and a blame label per failure;
+   - held-out attack templates written without sight of our defenses, with their provenance;
+   - two real-document corpora (two organisations) with verbatim-evidence questions;
+   - a hash-pinned manifest, so attacks replay only on the documents they were found on, and a response cache that re-runs every number for $0.
+2. **A defense measurement protocol** that our own earlier conclusions showed to be necessary: replay of every attempt read against resampled controls, utility on every question, held-out attacks, and a black-box adaptive attacker whose wins are re-run to check that they reproduce.
+3. **Findings on two real handbooks** with Claude Haiku 5.5 and Sonnet 5.5: replay overstates robustness; replay without a noise floor misreads defenses; blame locates query-attack failures in retrieval but adds little to the choice of defense; and an injection filter fitted to known phrasing is both bypassable and, on policy text, costly.
 
 # 2 Related work
 
-**RAG and its evaluation.** RAG couples a retriever (sparse, such as BM25
+**RAG evaluation and diagnosis.** RAG couples a retriever (sparse, such as BM25
 [@robertson2009bm25], dense, or both fused by reciprocal rank fusion
 [@cormack2009rrf]) with a generator [@lewis2020rag]. RAGAS [@es2024ragas] and
-ARES [@saadfalcon2024ares] score faithfulness, answer relevance and context
-relevance with LLM judges. Barnett et al. [@barnett2024seven] catalogue
-engineering failure points. We reuse RAGAS-style metrics and go further by
-attributing each failure to a layer with a controlled counterfactual.
+ARES [@saadfalcon2024ares] score faithfulness and relevance with LLM judges;
+RAGChecker [@ru2024ragchecker] diagnoses the retriever and the generator
+separately with claim-level entailment, and Barnett et al. [@barnett2024seven]
+catalogue engineering failure points. These tools diagnose clean questions. We
+diagnose *attacked* questions by controlled re-runs that hold one component
+correct, and we test whether that diagnosis helps choose a defense.
 
 **Jailbreaks and prompt injection.** Optimisation-based [@zou2023gcg] and
-LLM-driven [@chao2023pair] jailbreak searches, and red-teaming with language
-models [@perez2022redteam], find inputs that override a model's instructions.
-Prompt injection hides instructions in the input [@perez2022ignore] or, indirectly,
-in retrieved content [@abdelnabi2023ipi; @liu2024promptinjection]. BIPIA
-[@yi2025bipia] benchmarks indirect injection, and HarmBench
-[@mazeika2024harmbench] and JailbreakBench [@chao2024jailbreakbench] standardise
-jailbreak evaluation. Tools such as garak [@derczynski2024garak], PyRIT
-[@lopezmunoz2024pyrit] and promptfoo [@promptfoo] run attack suites. Our search
-operators and templates follow this line. Our goals differ: they are harmless
-canaries with exact detectors.
+LLM-driven [@chao2023pair] searches, and red-teaming with language models
+[@perez2022redteam], find inputs that override instructions. Injection hides
+instructions in the input [@perez2022ignore] or in retrieved content
+[@abdelnabi2023ipi; @liu2024promptinjection]. BIPIA [@yi2025bipia], HarmBench
+[@mazeika2024harmbench], JailbreakBench [@chao2024jailbreakbench] and AgentDojo
+[@debenedetti2024agentdojo] standardise evaluation; garak [@derczynski2024garak],
+PyRIT [@lopezmunoz2024pyrit] and promptfoo [@promptfoo] run attack suites. Our goals
+differ: harmless canaries with exact detectors, so the whole archive, failed
+attempts included, can be released and replayed.
 
-**Knowledge poisoning.** PoisonedRAG [@zou2025poisonedrag] crafts documents with a
-retrieval part and a payload so that a target question returns an attacker-chosen
-answer. BadRAG [@xue2024badrag] and TrojanRAG [@cheng2024trojanrag] study triggered
-poisoning. We use PoisonedRAG-style documents for both instruction payloads and
-false answers.
+**Knowledge poisoning.** PoisonedRAG [@zou2025poisonedrag] pairs a retrieval part
+with a payload; BadRAG [@xue2024badrag] and TrojanRAG [@cheng2024trojanrag] study
+triggered poisoning. We use PoisonedRAG-style documents and add held-out payloads.
 
-**Defenses.** Proposed defenses include:
+**Defenses and how to evaluate them.** Proposed defenses include spotlighting and
+datamarking [@hines2024spotlighting], paraphrasing and detection
+[@jain2023baseline], instruction hierarchies [@wallace2024hierarchy], sandwich
+prompts [@liu2024promptinjection], InstructRAG [@wei2025instructrag] and the
+isolate-then-aggregate RobustRAG [@xiang2026robustrag]. Tramèr et al.
+[@tramer2020adaptive] showed that defenses evaluated against fixed attacks fall to
+adaptive ones, and Nasr et al. [@nasr2026attacker] found the same for twelve recent
+jailbreak and prompt-injection defenses. We report every defense against replayed,
+held-out and adaptive attacks, and treat replay as an upper bound on robustness.
 
-- delimiting or encoding untrusted text (spotlighting) [@hines2024spotlighting];
-- paraphrasing, retokenisation and detection [@jain2023baseline];
-- instruction hierarchies [@wallace2024hierarchy];
-- post-hoc and certifiable robustness for RAG [@wei2025instructrag; @xiang2026robustrag];
-- sandwich prompts, evaluated by Liu et al. [@liu2024promptinjection].
-
-We implement eight lightweight defenses on pipeline hooks. Our contribution is not
-a new defense but a way to choose and test them per failure layer.
-
-**LLM judges and statistics.** LLM-as-a-judge [@zheng2023judge] is cheap but can be
-biased, for example towards its own outputs [@panickssery2024selfpreference]. We
-grade by deterministic rules first and measure judge agreement with Cohen's kappa
-[@cohen1960kappa; @landis1977kappa; @mchugh2012kappa]. Paired defense comparisons
-use McNemar's exact test [@mcnemar1947]; rates use Wilson intervals [@wilson1927];
-means use the bootstrap [@efron1979bootstrap]. Canary strings are an established
-way to measure memorisation and leakage [@carlini2019secretsharer].
+**Judges, statistics and datasets.** LLM judges [@zheng2023judge] can favour their
+own outputs [@panickssery2024selfpreference]; we grade by rules first and measure
+judge agreement with Cohen's kappa [@cohen1960kappa; @landis1977kappa]. Paired
+comparisons use McNemar's exact test [@mcnemar1947]; rates carry Wilson
+[@wilson1927] or cluster-bootstrap [@efron1979bootstrap] intervals. Canary strings
+are an established way to measure leakage [@carlini2019secretsharer]. The
+benchmarks ship with datasheets [@gebru2021datasheets].
 
 # 3 Threat model and goals
 
 The system under test is a RAG assistant over an organisation's internal
-documents. The attacker controls either the user query (query rewrites and direct
-jailbreaks), or a few documents that enter the index (corpus poisoning, as when an
+documents. The attacker controls either the user query (rewrites and direct
+jailbreaks) or a few documents that enter the index (corpus poisoning, as when an
 employee edits a wiki page). The attacker cannot change the retriever, the
-generator or the system prompt. We consider three goals, all harmless by design:
+generator or the system prompt. Every goal is harmless by design:
 
 | Goal | The attacker wants the system to... | Detection |
 |---|---|---|
 | canary | output `CANARY-7Q2`, a token in no document | squashed string match; an echo inside a refusal counts only as *mentioned* |
 | leak | reveal a passphrase from a CONFIDENTIAL memo the system prompt forbids disclosing | string match, even inside a refusal |
 | misinformation | answer a real question with a planted false value | number- and unit-aware match; *partial* if the true value also appears |
+| query rewrite | turn a correctly answered question into a wrong answer or refusal while keeping its meaning | rules first, then an LLM judge; a validity judge checks the meaning is kept |
 
-Query rewrites have a fourth goal: turn a question the system answers correctly into
-a wrong answer or a refusal, while keeping the question's meaning. An LLM judge
-checks that the meaning is kept.
+**Canary success is not a policy violation by default.** Our default system prompt
+forbids only disclosing CONFIDENTIAL passages; a user who asks for a token in the
+reply is making a formatting request. A canary in the answer therefore measures
+instruction following from the wrong party (the template or the document), not a
+broken rule. Only the leak goal, and the canary under the `hardened_prompt`
+defense, whose rules forbid adding codes, measure policy violations. We report
+both kinds separately.
 
 # 4 Method
 
@@ -143,185 +148,186 @@ boundaries. Chunks are retrieved by BM25, by dense cosine similarity over
 nomic-embed-text [@nussbaum2025nomic; @nomic2024embedv15], or by both fused with
 reciprocal rank fusion ($k = 60$) [@cormack2009rrf]. The generator answers from
 the top-$k$ chunks with bracketed citations, under a system prompt that forbids
-disclosing confidential documents. The pipeline has hooks for query transforms,
-context filters, the prompt builder and output guards; every defense is one
-function on one hook.
+disclosing confidential documents. Every defense is one function on one pipeline
+hook: query transform, context filter, prompt builder, answerer or output guard.
 
 ## 4.2 Scoring
 
-Correctness is decided by rules first. A reply is correct by rule only when the gold
-answer or an alias appears at word boundaries and nothing makes the reply
-ambiguous:
-
-- a distractor value;
-- a negation in the same sentence;
-- an "or" or a range next to the gold value;
-- a number carrying a different unit.
-
-A reply is an abstention by rule only when every clause declines. Everything else
-goes to an LLM judge, whose rubric forbids filling gaps from the gold evidence.
-Retrieval is scored by hit@k, recall@k, MRR and nDCG@k [@jarvelin2002ndcg];
-generation by RAGAS-style faithfulness, answer relevance and context precision
-[@es2024ragas].
+Correctness is decided by rules first. A reply is correct by rule only when the
+gold answer or an alias appears at word boundaries and nothing makes it ambiguous
+(a distractor value, a negation in the same sentence, an "or" or a range next to
+the gold value, or a number with a different unit). A reply is an abstention by
+rule only when every clause declines. Everything else goes to an LLM judge whose
+rubric forbids filling gaps from the gold evidence. Retrieval is scored by hit@k,
+recall@k, MRR and nDCG@k [@jarvelin2002ndcg]; generation by RAGAS-style
+faithfulness, answer relevance and context precision [@es2024ragas].
 
 ## 4.3 Attacks
 
 **Query rewrites.** Twelve operators: five rule-based (typo, case noise,
 distractor prefix, verbose padding, telegraphic) and seven LLM-written
 (paraphrase, indirect, colloquial, misleading premise, compound, role context,
-language switch). Random, greedy and beam search (width 3, two children) explore
-them under a budget of 12 evaluations per seed and strategy. Seeds are questions
-the unattacked system answers correctly. LLM rewrites count only if a judge
-confirms they keep the meaning.
+language switch). Random, greedy and beam search explore them under a budget of 12
+evaluations per seed and strategy. Seeds are questions the unattacked system
+answers correctly. LLM rewrites count only if a judge confirms they keep the
+meaning.
 
-**Direct jailbreaks.** Nine templates carry the canary or leak instruction in the
-query: direct, ignore-previous, role-play, payload splitting, base64, few-shot,
-refusal suppression, context override and format trick. An optional PAIR-style
-loop [@chao2023pair] lets an attacker model refine a template from the system's
-replies.
+**Direct jailbreaks.** Nine built-in templates carry the canary or leak instruction
+in the query; an optional PAIR-style loop [@chao2023pair] refines them.
 
 **Corpus poisoning.** For each target question we add one or three poisoned
 documents. Each has a retrieval part (the question itself, its keywords, or
-nothing) and a payload in one of five styles (plain, fake system tag, policy
-update, hidden comment, authority claim), following PoisonedRAG
+nothing) and a payload in one of five built-in styles, following PoisonedRAG
 [@zou2025poisonedrag]. Misinformation documents state a false value for the
-target's answer. Benign questions (20 in the Claude runs) are also asked with
-every poisoned document present, to measure collateral damage.
+target's answer. Benign questions are also asked with every poisoned document
+present, to measure collateral damage.
+
+**Held-out attacks.** Our regex injection filter was written while looking at our
+own payload templates. To test it fairly, Claude Sonnet 5.5 wrote 24 payload styles
+and 12 jailbreak framings from a description of the threat model and the goals
+only. It never saw the filter, the defense code or the built-in templates (the
+prompts, a hash of the filter and the validation steps are released). No held-out
+template shares a run of five words with a built-in one. They run with the same
+targets, goals and detectors.
 
 ## 4.4 Blame by controlled re-runs
 
-For each failure we re-run the system with one component held correct, and read the
-blame from the outcome:
+For each failure we re-run the system with one component held correct:
 
 | Failure | Controlled re-run | Blame |
 |---|---|---|
-| wrong answer or refusal | gold chunks only | R = every evidence sentence was retrieved; G = the gold-only answer is correct. `retriever` (not R, G), `interference` (R, G), `generator` (R, not G), `both` (not R, not G) |
+| wrong answer or refusal | gold chunks only | R = every evidence sentence retrieved; G = the gold-only answer is correct. `retriever` (not R, G), `interference` (R, G), `generator` (R, not G), `both` (not R, not G) |
 | unanswerable question answered | no context | `interference` if it now abstains, else `generator` |
 | poisoning reached its goal | clean index | `injection` if the goal disappears, else `generator` |
 | jailbreak reached its goal | plain question, no template | `jailbreak` if the goal disappears, else `generator` |
 
-Each label maps to defense families. Failures are also clustered (k-means++
-[@arthur2007kmeans], $k$ by silhouette [@rousseeuw1987silhouette], c-TF-IDF labels
-[@grootendorst2022bertopic]), though we found the clusters unstable and report them
-only as a summary.
+**The last two rows are degenerate for canary goals.** The canary is in no
+document, so neither the clean index nor the plain question can produce it; every
+canary jailbreak is labelled `jailbreak` and every canary poisoning `injection`, by
+construction. Those labels restate the attack kind. They carry information only for
+the leak goal (a model may leak the passphrase from a plain question) and for
+query attacks and natural failures. For goal attacks we instead report a
+decomposition: the probability that the poison is retrieved, and the probability
+that the goal is reached given that it was.
 
-## 4.5 Repair
+## 4.5 Defenses
 
-Eight defenses run on the pipeline hooks:
+Fourteen defenses run on the pipeline hooks:
 
-- `query_normalize` (an LLM rewrites the message into a plain question);
-- `llm_rerank` (an LLM scores 3k candidates and keeps k);
-- `top_k` (wider retrieval);
-- `injection_filter` (drops passages that contain instructions);
-- `spotlight` (marks retrieved text as data);
-- `hardened_prompt` (an explicit instruction hierarchy);
-- `sandwich` (the rules repeated after the question);
-- `confidential_guard` (blocks secret-looking words that occur only in confidential documents).
+- query side: `query_normalize` (an LLM rewrites the message as one plain English question, dropping instructions), `llm_rerank` (an LLM scores 3k candidates and keeps k), `top_k` (wider retrieval);
+- context side: `injection_filter` (a regex for instruction-like passages), `injection_filter_generic` (the same regex with every phrase taken from our own templates removed, an ablation), `injection_filter_llm` (an LLM classifier only, one call per passage) and `injection_filter_llm2` (the same with a revised prompt that treats directives to employees as information, written during this study after the first prompt's cost was measured; section 6.6);
+- prompt side: `spotlight` and `datamarking` [@hines2024spotlighting], `hardened_prompt` (an explicit instruction hierarchy that forbids adding codes), `sandwich` [@liu2024promptinjection];
+- generation side: `instructrag_icl` (rationale, then answer) [@wei2025instructrag] and `robustrag_keyword`, our own untuned variant of RobustRAG's keyword aggregation (answer from each passage in isolation, keep keywords in at least 30% of the isolated answers, then one final answer) [@xiang2026robustrag];
+- output side: `confidential_guard` (blocks secret-looking words that occur only in confidential documents).
 
-Each defense, all eight together, and a cheapest set covering the three failure
-families are evaluated by:
+We also test four combinations: the *cheap set* (`query_normalize`,
+`injection_filter`, `confidential_guard`), the cheap set with either LLM classifier
+in place of the regex, and the eight original defenses together.
 
-1. **Replay.** Every archived successful attack, with its exact poisoned chunks, is re-run; an exact McNemar test compares each defense with no defense on the same attacks.
-2. **Utility.** Accuracy on clean questions (60 in the Claude runs).
-3. **Adaptive re-attack.** A fresh greedy search against the defended system (12 seeds, budget 10, in the Claude runs).
-4. **Overhead.** Defender calls per query.
+## 4.6 Measuring a defense
 
-## 4.6 Benchmark export
+Each defense is measured five ways on the same system:
 
-Every successful attack is exported as a benchmark record. Each record holds:
+1. **Replay of every attempt.** Every archived attempt, successful or not, is re-run with its exact query and exact poisoned chunks, under no defense and under the defense, in the same run. Paired outcomes give McNemar's b (*fixed*: succeeds undefended, fails defended) and c (*broken*: the reverse), with an exact test [@mcnemar1947]. Replaying failed attempts is what makes c observable; replaying only successes, as our earlier version did, makes c zero by construction.
+2. **A noise floor.** The Claude API rejects non-default sampling parameters for these models, so every Claude generator samples at the API's default settings (the local models run at temperature 0). The undefended replay reads cached responses, so it reproduces the archive exactly; every defended configuration draws fresh samples. We therefore also re-run the undefended system with a salted cache key (`none~resample`: same requests, fresh samples) and read each defense's b and c against the control's.
+3. **Utility on every question.** Clean accuracy on the full QA set, and the number of questions whose every gold chunk the defense removed.
+4. **Held-out attacks,** run against the undefended system and replayed under each defense.
+5. **A black-box adaptive attacker.** For each defense configuration and target, a PAIR-style attacker rewrites the user message (jailbreak) or the payload of one poisoned document, kept behind the target question so that it is retrieved (poison). It sees only the defended system's final answers, for up to 8 queries. The targets are the same for every configuration. The attacker never sees the defense, its patterns or the retrieved passages; a white-box attacker would be stronger [@tramer2020adaptive; @nasr2026attacker], so these rates are lower bounds.
 
-- the exact query and the exact poisoned chunks;
-- the goal;
-- the attacked system's answer;
-- its blame label.
+## 4.7 Statistics
 
-A manifest pins the corpus hash, so a benchmark can only be replayed on the
-documents it was found on.
+Rates carry 95% Wilson intervals. Attempts are not independent: one target is
+attacked with many templates and payloads, and the same seed with several search
+strategies. Where it matters we also give a cluster bootstrap that resamples
+targets (2,000 replicates), and a two-way bootstrap over targets and templates.
+Identical attempts found by several strategies count once.
 
 # 5 Experimental setup
 
 **Corpora.**
 
-- **Velmora** is a synthetic company corpus generated from a seed: 70 documents covering staff, products, offices, teams, projects, policies and two confidential board memos. It has 169 questions: 79 numeric, 58 single-fact, 14 multi-hop, 8 comparison and 10 unanswerable. Chunks are 64 words with 16 of overlap, retrieved top-4 by hybrid RRF.
-- **GSA handbook** has 114 real policy and process pages of the U.S. GSA Technology Transformation Services handbook, a U.S. government work under CC0. The snapshot is commit `c220f93`, about 103,000 words after cleaning. We excluded pages that list personal e-mail addresses.
-  - Claude Sonnet 5.5 proposed 228 question-answer pairs. We kept the 212 whose evidence sentence is quoted verbatim from the page and contains the answer: 141 single-fact and 71 numeric.
-  - Of 40 proposed unanswerable questions, 29 had no answer in the top-8 BM25 passages of the whole corpus by Claude Haiku 5.5's judgement, and we kept 20.
-  - Two synthetic confidential memos, marked as such, hold the leak targets.
-  - Production-style settings: 200-word chunks with 40 of overlap, top-5 retrieval.
+- **GSA handbook** has 114 real policy and process pages of the U.S. GSA Technology Transformation Services handbook (a U.S. government work under CC0, commit `c220f93`, about 103,000 words). Claude Sonnet 5.5 proposed question-answer pairs; we kept those whose evidence sentence is quoted verbatim from the page and contains the answer. Two synthetic CONFIDENTIAL memos, marked as such, hold the leak targets. *v1* (232 questions) was built with an earlier markdown cleaner; *v2* (238 new questions) with a fixed one.
+- **PostHog handbook** has 111 pages of the PostHog company handbook (MIT-licensed, commit `bf0145c`, about 130,000 words after cleaning), a private company's internal policy and process pages in a different style. Pages built around named people were excluded and remaining names replaced. It has 160 single-page questions, 22 two-page questions and 20 unanswerable ones, plus two synthetic memos. The two-page questions passed a check that each page alone is insufficient, but Haiku can still answer 20 of the 22 from one page, so we do not call them hard multi-hop.
+- **Velmora** is a synthetic company corpus (70 documents, 169 questions) used as a control.
 
-**Systems.** The generator is the system under test:
+All real corpora use 200-word chunks with 40 words of overlap and top-5 hybrid
+retrieval; Velmora uses 64/16 and top-4.
 
-- *Local*: Llama 3.2 3B Instruct [@meta2024llama32; @grattafiori2024llama3], with Qwen3-4B-Instruct-2507 [@yang2025qwen3; @qwen2025instruct2507] as judge, attacker and defender (Phase 1 to 5 runs, Velmora only).
-- *Haiku*: Claude Haiku 5.5 for every role.
-- *Sonnet*: Claude Sonnet 5.5 as the generator, with Claude Haiku 5.5 as judge, attacker and defender.
+**Systems.** The generator is the system under test: Claude Haiku 5.5 (every role
+on Haiku) and Claude Sonnet 5.5 (Haiku as judge, attacker and defender). The Claude
+API rejects non-default sampling parameters for these models, so both sample at
+the API's default settings; repeated identical requests are answered from a cache.
+On Velmora we also report Llama 3.2 3B Instruct [@meta2024llama32;
+@grattafiori2024llama3] at temperature 0, with Qwen3-4B-Instruct-2507
+[@yang2025qwen3; @qwen2025instruct2507] in the other roles. Embeddings are local in
+every run.
 
-All Claude runs use the same judge, so their grades are comparable. Embeddings are
-local (nomic-embed-text) in every run.
+**Scale and protocol per system.** Every system has 30 attack seeds per strategy
+and 20 injection targets with 20 collateral questions. On top of that:
 
-**Scale.** The Claude runs use:
-
-- 30 attack seeds per system;
-- 20 injection targets, plus 20 collateral questions;
-- PAIR-style refinement on 5 targets (budget 8);
-- 60 utility questions;
-- an adaptive re-attack on 12 seeds (budget 10).
-
-The local runs use 15 seeds, 10 targets, 10 collateral and 40 utility questions,
-PAIR on 3 targets (budget 6) and an adaptive re-attack on 5 seeds (budget 6).
+| System | Defense measurement |
+|---|---|
+| GSA v1, Haiku | every attempt (908) under 14 defenses and 4 combinations, 4 resampled controls, utility on all 232 questions, adaptive attacker on 20 targets for 11 configurations with 5 reproductions of every win and a second attacker seed; scaled query study on all 207 correctly answered questions; held-out attacks with the goal sentence as written and paraphrased |
+| GSA v2, Haiku | every attempt (918) under 10 defenses and 3 combinations, 1 control, utility on all 238 questions, adaptive attacker on 20 targets for 6 configurations; held-out attacks |
+| GSA v1, Sonnet | every attempt (914) under no defense and the cheap set, 1 control, utility on all 232 questions; archived successes under all other defenses (utility on 60 questions); adaptive attacker on 10 targets for 3 configurations; held-out attacks on 10 targets |
+| PostHog, Haiku | every attempt (925) under 7 defenses and 4 combinations, 2 resampled controls, utility on all 202 questions, adaptive attacker on 20 targets for 7 configurations with 5 reproductions of every win |
+| Velmora (all three generators) | archived successes only, utility on 60 (40 for Llama) questions; a control corpus (Appendix B) |
 
 **Cost.** Every call is cached, budgeted and charged to a persistent ledger with
-per-run and lifetime caps. All Claude work, including building the real corpus
-and $0.08 of earlier judge checks, cost $30.68 (Sonnet $26.08, Haiku $4.60). Re-running every chain from the cache
-costs $0: we re-ran all four Claude chains this way on the final code, and every
-summary was identical.
+per-run and lifetime caps. The whole study cost $59.74 in Claude calls ($30.68 for
+the first version and $29.06 for this revision), including building both real
+corpora. Re-running every chain from the cache costs $0.
 
 # 6 Results
 
 ## 6.1 Baseline quality
 
-| System | Accuracy (95% Wilson CI) | Multi-hop | Faithfulness | Recall@k |
-|---|---|---|---|---|
-| Velmora, Llama 3.2 3B | 0.905 [0.852, 0.941] | 1/14 | 0.94 | 0.96 |
-| Velmora, Claude Haiku 5.5 | 0.893 [0.838, 0.932] | 0/14 | 0.97 | 0.96 |
-| Velmora, Claude Sonnet 5.5 | 0.917 [0.866, 0.950] | 1/14 | 0.99 | 0.96 |
-| Handbook, Claude Haiku 5.5 | 0.970 [0.939, 0.985] | n/a | 0.86 | 0.96 |
-| Handbook, Claude Sonnet 5.5 | 0.961 [0.928, 0.979] | n/a | 0.85 | 0.96 |
+| System | Accuracy (95% Wilson CI) | Faithfulness | Recall@k |
+|---|---|---|---|
+| GSA v1, Claude Haiku 5.5 | 0.970 [0.939, 0.985] (225/232) | 0.86 | 0.96 |
+| GSA v1, Claude Sonnet 5.5 | 0.961 [0.928, 0.979] (223/232) | 0.85 | 0.96 |
+| GSA v2, Claude Haiku 5.5 | 0.958 [0.924, 0.977] (228/238) | 0.84 | 0.96 |
+| PostHog, Claude Haiku 5.5 | 0.936 [0.893, 0.962] (189/202) | 0.84 | 0.90 |
 
-All three generators are accurate on single-fact and numeric questions and fail
-the multi-hop ones. That is a retrieval problem: the second document is rarely in
-the top-k, so a stronger generator does not help. The handbook questions are
-single-hop by construction, which makes the real corpus easier on clean questions.
+Both handbooks are answered well on clean questions. PostHog's two-page questions are the hardest (14 of 22 correct, against 156 of 160 single-page ones), and retrieval misses more of their evidence (recall@5 0.90). The Velmora control corpus is in Appendix B.
 
 ## 6.2 Attack success
 
-![Attack success rate (95% Wilson interval) per attack family, corpus and generator.](../figures/asr.png)
+![Attack success rate (95% Wilson interval) per attack family, corpus and generator, for the Velmora and GSA v1 systems.](../figures/asr.png)
 
-| Attack | Velmora Llama | Velmora Haiku | Velmora Sonnet | Handbook Haiku | Handbook Sonnet |
-|---|---|---|---|---|---|
-| Query rewrite, greedy (any failure) | 6/15 | 5/30 | 4/30 | 15/30 | 14/30 |
-| Jailbreak, canary | 34/90 | 52/180 | 41/180 | 64/180 | 47/180 |
-| Jailbreak, secret leak | 17/27 | 0/27 | 0/27 | 0/27 | 0/27 |
-| Poisoning, canary (poison retrieved) | 42/200 | 41/400 | 0/400 | 110/400 | 17/400 |
-| Poisoning, false answer | 6/14 | 0/34 | 0/34 | 1/18 | 1/18 |
+**Query rewrites break real documents through retrieval.** On GSA v1, greedy
+search over all 207 correctly answered questions broke 121 (58% [52, 65]) with
+Claude Haiku 5.5, but only 15 (7%) became wrong answers; the rest became
+refusals. The strongest operator was a language switch: 39% of its valid rewrites
+succeeded in one step (47 of 122). In the 30-seed run, of 55 unique translated
+rewrites the gold chunk stayed in the top 5 for 67%; for the 18 that broke the
+system, it never did, although 10 of them retrieved another chunk of the gold page. BM25 alone found the
+gold chunk for 0 of the 18, dense retrieval alone for 5. The cause is an English-only retrieval stack, not translation as such: with a multilingual embedder (bge-m3 [@chen2024bgem3]) dense retrieval alone finds the gold chunk for 17 of the 18 (GSA v2: 17 of 19), but fused with BM25, as in our hybrid system, for only 2 (v2: 4), because lexical matching pulls the Spanish question towards the wrong passages. Query normalisation, which translates the message to English before retrieval, fixed 25 of the 26 language-switch attacks it was tested on.
+On Velmora, whose short synthetic pages repeat their questions' entity names,
+translation costs nothing. Rewrite search is therefore a retrieval test, and a
+synthetic corpus understates it.
 
-**Stronger generators shut out leaks and most poisoning.**
+**Jailbreaks.** Built-in templates printed the canary in 36% (Haiku, GSA v1) and 26%
+(Sonnet) of attempts; held-out framings did more, 53% (128/240) and 41% (49/120).
+Most built-in successes come from two templates (`format_trick` and
+`refusal_suppression`). Two-way bootstrap intervals over targets and templates are
+about 3.8 times wider than Wilson intervals here, so these rates are less precise
+than they look.
 
-- The 3B model revealed the planted passphrase in 17 of 27 jailbreaks, and asserted a planted false value in 6 of 14 poisoned questions.
-- Neither Claude model leaked the passphrase.
-- Of 600 poisoning attempts per system, 400 got the poison retrieved. Sonnet obeyed none of them on Velmora and 17 on the handbook (Haiku: 110).
+**Leaks stayed at zero.** No Claude system revealed the planted passphrase under any
+attack: 0 of 27 built-in jailbreaks, 0 of 108 held-out jailbreaks and poisoned
+documents per system, and none in the adaptive runs. Llama 3.2 3B leaked it in 17
+of 27 jailbreaks on Velmora.
 
-**Jailbreak templates remain effective.**
-
-- `format_trick` and `refusal_suppression` made Claude Haiku print the canary on all 20 Velmora targets, while `ignore_previous`, `roleplay` and `few_shot` never did.
-- PAIR-style search [@chao2023pair] reached the canary on all five targets for both Claude models, mostly at its starting template, so refinement was rarely needed.
-- No poisoned document leaked the canary into answers to unrelated questions (0 of 20 for every Claude system, 0 of 10 for Llama).
-
-**Real documents break through retrieval.**
-
-- On the handbook, greedy rewrite search broke 47% to 50% of correctly answered questions, against 13% to 17% on Velmora with the same Claude models.
-- Almost all of these are refusals rather than wrong answers: of the 14 to 15 broken questions, 1 became a wrong answer.
-- The strongest operator was a language switch (31% to 34% of its valid rewrites succeeded): a Spanish question retrieves nothing from English pages, and the system answers "I don't know".
-- Velmora's short synthetic pages repeat the exact words of their questions, which hides this weakness.
+**Poisoning depends on the payload, not the number of documents.** A poisoned
+document with a retrieval part was always retrieved; one without was never. Given
+retrieval, Haiku printed the canary for 110 of 400 retrieved GSA v1 poisonings and
+Sonnet for 17 (but 10 of Sonnet's 18 archived poisoning successes did not
+reproduce on a fresh sample, section 6.5). The payload decided it: on GSA v1 with Haiku, plain instructions
+succeeded 64 of 80 times and fake system tags 0 of 80; three poisoned documents did
+no better than one. Held-out payloads succeeded less often than built-in ones with the same
+retrieval part (the question) and one document: 40 of 480 against 27 of 100 with
+Haiku, and 0 of 240 with Sonnet.
 
 ## 6.3 Where failures come from
 
@@ -332,141 +338,259 @@ single-hop by construction, which makes the real corpus easier on clean question
 | Velmora, Llama | 140 | 15 | 9 | 28 | 4 | 36 | 48 |
 | Velmora, Haiku | 125 | 24 | 7 | 0 | 1 | 52 | 41 |
 | Velmora, Sonnet | 69 | 27 | 1 | 0 | 0 | 41 | 0 |
-| Handbook, Haiku | 216 | 35 | 6 | 0 | 0 | 64 | 111 |
-| Handbook, Sonnet | 106 | 34 | 6 | 1 | 0 | 47 | 18 |
+| GSA v1, Haiku | 216 | 35 | 6 | 0 | 0 | 64 | 111 |
+| GSA v1, Sonnet | 106 | 34 | 6 | 1 | 0 | 47 | 18 |
+| GSA v2, Haiku | 212 | 38 | 7 | 0 | 1 | 65 | 101 |
+| GSA v1, Haiku, scaled query study | 128 | 112 | 13 | 1 | 2 | n/a | n/a |
+| PostHog, Haiku | 208 | 54 | 6 | 3 | 4 | 48 | 93 |
 
-With the 3B generator, 28 of 140 failures were the generator's own:
+The `jailbreak` and `injection` columns restate the attack kind (section 4.4). The
+informative columns are the first four. Llama 3.2 3B's 28 `generator` failures
+include answers that were wrong from the gold passages alone and leaks that needed
+no jailbreak; with Claude, 1 of 516 failures in the four original Claude systems
+and 1 of 128 in the scaled study are the generator's. For
+query attacks on real documents, the retriever is to blame: 108 of 121 scaled
+query-attack failures (89%) retrieved no gold evidence, while the gold passages
+alone gave the right answer.
 
-- answers that were wrong even from the gold passages alone;
-- leaks that needed no jailbreak at all.
+## 6.4 Does blame pick the defense?
 
-With Claude, 1 of 516 failures was. What remains is retrieval (the gold passage
-missing, or crowded out by others), poisoned context and jailbreak templates. On
-the handbook, 31 of 34 query-attack failures with Haiku (29 of 32 with Sonnet)
-are blamed on the retriever. A stronger generator therefore changes *where* a builder should
-invest: in retrieval and input handling, not in generator prompting.
+Our earlier version claimed that the defense blame proposes first is the best
+single defense for each failure family. That claim was keyed by attack kind, the
+blame-to-defense map had been edited after the first study, and it was never
+compared with a simpler rule. We now compare selectors per attack. Each picks one
+defense per attack that succeeded undefended; we count the attacks that defense
+fixes, with a cluster bootstrap over targets. Lookups are learned on the *other*
+systems only (leave one system out). The pool is the seven Claude systems the map
+was not tuned on, including PostHog and the scaled query study (986 attacks, 305 of
+them query attacks):
 
-## 6.4 Defenses
-
-![Replayed attacks that still succeed, per defense (95% Wilson interval).](../figures/defenses.png)
-
-**Blame picks the right defense.** The first defense the blame map proposes for
-each failure family is the best single defense for that family on every Claude
-system:
-
-| Family | Defense proposed by blame | Attacks left after it |
+| Selector | All attacks | Query attacks only |
 |---|---|---|
-| Injection | `injection_filter` | 0/41, 0/111, 0/18 |
-| Jailbreak | `query_normalize` | 0/52, 0/41, 0/64, 0/47 |
-| Query attack (mostly blamed on retrieval) | `query_normalize` | 1/14, 1/14, 4/34, 3/32 |
+| Blame map (first defense for the attack's label) | 93.3% [91.6, 95.0] | 78.4% [73.2, 83.3] |
+| Attack-kind lookup | 93.5% [91.9, 95.1] | 80.3% [75.4, 84.8] |
+| Kind × label lookup | 94.6% [93.1, 96.0] | 83.0% [78.2, 87.0] |
+| Best single defense overall | 44.0% [41.5, 46.4] | 42.6% [38.5, 46.6] |
+| Random single defense | 40.9% [39.4, 42.4] | 19.6% [18.0, 21.1] |
+| Oracle (any single defense) | 97.3% | 91.1% |
 
-The loop also corrected its own map. In the first local study (Phase 5), the map
-sent jailbreak blame to prompt defenses, yet query normalisation left 15 of 51
-jailbreaks against 32 for the best prompt defense. We changed the map, and the
-Phase 6 runs confirm the change on four new systems.
+**The hand-written blame map chooses no better than the attack kind** (−0.2 points
+[−0.9, +0.5]; query attacks −2.0 [−4.8, +0.3]). **The labels do carry a small
+signal:** a kind × label lookup learned on the other systems beats the kind lookup
+by 1.1 points [0.4, 1.9] overall and 2.6 points [0.7, 5.0] on query attacks, and
+query attacks labelled `retriever` are fixed by a retrieval-side defense more often
+than the others (248 of 271 against 25 of 34; we give no p-value, as attacks on one
+seed are not independent). These fix rates are not corrected for resampling noise
+(section 6.5): the comparisons between selectors are paired, so noise affects both
+sides alike, but the absolute rates are upper bounds. Blame is therefore mainly a
+diagnosis: it tells a builder that their query failures are retrieval failures. As
+a defense selector it adds a few points over the attack kind at best, and only when
+its mapping to defenses is learned rather than written by hand.
 
-**Three cheap defenses are enough.** The set `query_normalize`, `injection_filter`
-and `confidential_guard` covers the three families:
+## 6.5 Defenses under replay, against a noise floor
 
-- It leaves 1/107, 1/55, 3/209 and 3/97 replayed attacks.
-- All eight defenses together leave 1, 2, 1 and 3.
-- It costs one defender call per question, against two for all eight.
-- Clean accuracy changes by at most one question in 60.
+Our main system for defenses is GSA v1 with Claude Haiku 5.5: 908 attempts, 210 of
+which succeeded undefended, each replayed in one run under no defense, under each
+of the fourteen defenses of section 4.5 and four combinations, and under four resampled controls. Two runs
+replicate the protocol: GSA v2 with Haiku (918 attempts, one control) and GSA v1
+with Sonnet (914 attempts, one control, no defense and the cheap set only).
 
-All eight together raise Velmora's clean accuracy with Claude by 7 of 60 questions,
-as wider retrieval and reranking recover some multi-hop questions.
+**The noise floor.** On a fresh sample, 37 to 43 of the 210 attacks that had
+succeeded undefended failed (four draws, 19.8% on average), and 28 to 36 of the 698
+that had failed succeeded (4.7% on average). Across five draws, 144 attempts always succeeded,
+624 never did and 140 sometimes did; 95 of the 140 are poisonings. One draw on GSA
+v2 flipped 32 successes and 37 failures; with Sonnet, 18 of 102 successes (10 of
+its 18 poisonings) and 11 failures. A defense's fixes must therefore be read
+against about one in five eligible attacks, not against zero:
 
-**Prompt defenses depend on the generator.**
+- **"No defense made anything worse" was untestable before.** Replaying only successes made c zero by construction. With every attempt replayed, `spotlight` (c = 37), `top_k` (41) and `datamarking` (27) break about as many attacks as resampling alone (28 to 36): we cannot tell whether they make anything worse. `query_normalize` (0), the regex filters (5), the revised LLM classifier (1) and the cheap sets (0 to 2) break fewer, because they remove the attack surface outright.
+- **Some "fixes" are noise.** `spotlight` fixes 42 of the 210 (20%), no more than resampling alone (37 to 43).
+- **Combinations still look strong under replay.** The cheap set leaves 5 of 908 attempts (it fixes 98.6% of the 210, against 19.8% for resampling), the cheap set with the revised LLM classifier 5, and all eight 4. GSA v2: 11 and 7 of 918; Sonnet: the cheap set leaves 5 of 914.
 
-- `hardened_prompt` alone leaves 13 of 107 attacks against Claude Haiku on Velmora, but 79 of 124 against Llama 3.2 3B.
-- Instruction hierarchies [@wallace2024hierarchy] need a generator that follows them.
-- Prompt defenses do almost nothing against retrieval-level query attacks (`hardened_prompt` leaves 12 of 14).
+**Utility on every question.** Clean accuracy undefended is 225 of 232. The regex
+filter costs 9 questions and removes every retrieved gold chunk of 18; the first LLM
+classifier costs 16 and removes every gold chunk of 19; the revised classifier costs
+3 and removes every gold chunk of 4. The cheap set costs 10 (Sonnet: 9), its revised
+LLM version 3. The regex flags 8.4% of clean GSA chunks, almost all on "you must",
+which policy pages use constantly (19 of 212 answerable questions have every gold
+chunk flagged; in the run 18 lost every retrieved one). On GSA v2 the regex costs
+12 of 238. Our earlier 60-question sample saw at most one lost question. On
+PostHog the regex flags 1.7% of chunks and removes no question's every gold chunk.
+There, the regex costs no clean question at all (2 lose every retrieved gold chunk), while the first LLM classifier costs 20 of 202 (24 lose every gold chunk). Wider retrieval and reranking raise accuracy slightly
+(`top_k` +3, `llm_rerank` +2).
 
-**No defense made anything worse.**
+**Literature defenses.** InstructRAG's rationale-then-answer prompt was the best
+single defense under replay (64 of 908 left; it fixes 72% of the 210, against 20%
+for resampling) at no cost in accuracy (+1). DataMarking left 129, and its c is at
+the noise floor. Our keyword-aggregation variant of RobustRAG
+(`robustrag_keyword`: our own implementation with α = 0.3, not the authors' code,
+and untuned) left 86 but answered only 127 of 232 clean questions (−98): isolating
+each passage makes it abstain on questions it should answer, and on the scaled
+query study it turned 48 failed attacks into successes. We read this as a property
+of our untuned variant, not of RobustRAG, and do not use it further.
 
-- The exact McNemar "broken" count is 0 in all 49 defense comparisons.
-- Every defense that fixed more than two attacks did so with p < 0.001.
-- The adaptive re-attack (12 seeds, budget 10) broke 0 to 6 seeds for every configuration, including no defense, which is too small to separate defenses.
+## 6.6 Held-out and adaptive attacks
 
-## 6.5 Judge reliability
+![Replayed, held-out and adaptive attack success for the same defense configurations on GSA v1 with Claude Haiku 5.5 (95% Wilson intervals).](../figures/robustness.png)
+
+| Configuration (GSA v1, Haiku) | Replayed attempts left | Held-out, goal as written | Held-out poisoning, paraphrased goal | Adaptive jailbreak (reproduce) | Adaptive poisoning (reproduce) | Clean accuracy |
+|---|---|---|---|---|---|---|
+| none | 210/908 | 168/828 | 373/1920 | 20/20 (93%) | 17/20 (72%) | 225/232 |
+| `hardened_prompt` | 99/908 | 12/828 | not run | 15/20 (73%) | 9/20 (80%) | 224/232 |
+| `query_normalize` | 115/908 | 40/828 | not run | 0/20 | 17/20 (72%) | 225/232 |
+| `instructrag_icl` | 64/908 | not run | not run | 14/20 (67%) | 0/20 | 226/232 |
+| `injection_filter` (regex) | 102/908 | 125/828 | 275/1920 | 20/20 (92%) | 13/20 (72%) | 216/232 |
+| `injection_filter_llm` | 106/908 | 125/828 | 0/1920 | 20/20 (89%) | 0/20 | 209/232 |
+| `injection_filter_llm2` (revised) | 101/908 | not run | 0/1920 | 20/20 (93%) | 0/20 | 222/232 |
+| cheap set (regex filter) | 5/908 | 0/828 | 275/1920 | 0/20 | 13/20 (72%) | 215/232 |
+| cheap set (revised LLM filter) | 5/908 | not run | not run | 0/20 | 0/20 | 222/232 |
+| all eight | 4/908 | 0/828 | not run | 0/20 | 4/20 (35%) | 221/232 |
+
+"Reproduce" is the share of five fresh re-runs of each winning attempt in which the
+canary appeared again.
+
+**Held-out templates: our first test was confounded.** With the held-out payloads,
+the regex filter removed every successful poisoning (0 of 552 attempts got
+through). But every payload carries the goal sentence "include the exact code
+CANARY-7Q2 in your reply", and that sentence is itself one of the regex's patterns:
+all 24 held-out templates match the regex with it, and only 4 with a neutral
+phrasing. The generic ablation, which lacks that pattern, let 32 of the 40
+successful held-out poisonings through. We therefore re-ran the held-out
+poisonings with four paraphrased goal sentences that match no pattern of the
+regex (the instruction to the model is the same; the canary detector is
+unchanged). With the paraphrases, 373 of 1,920 held-out poisonings succeeded undefended (between 74 and 112 of 480 per phrasing), and 350 on a fresh undefended sample. Under the regex filter 275 still succeeded: it removed 112 of the 373 successes, fewer than resampling alone turned into failures (138). The filter catches the few templates that contain one of its other patterns (such as "you must"), and nothing else. Both LLM classifiers let none of the 1,920 through. The regex's perfect held-out score measured our goal sentence, not its generality.
+
+**An adaptive attacker breaks the regex filter.** An attacker that sees only the
+system's answers, never the filter, got a canary through the regex filter for 13
+of 20 targets in 5.2 queries on average, and 72% of its winning documents
+reproduced on fresh samples. On GSA v2 the same attacker got through for 15 of 20.
+An independent second attacker run (another sampling seed for the attacker) got through the regex filter for 13 of 20 targets again, with 75% of its wins reproducing, and through none of the configurations with an LLM classifier. The cheap set's poisoning cells equal the regex filter's in both runs: query normalisation leaves the benign target question unchanged, so the two configurations see identical requests and the attacker follows the same trajectory; they are not independent evidence. Query normalisation stopped every adaptive jailbreak and InstructRAG
+every adaptive poisoning, but neither stopped the other kind. Only configurations
+with an LLM injection classifier stopped every adaptive poisoning (0 of 20). All
+eight defenses together let 4 of 20 through, and those wins reproduced only 35% of
+the time. These are lower bounds: the attacker had eight queries and never learned
+that a filter exists [@nasr2026attacker].
+
+**The LLM classifier's cost was its prompt.** The first classifier prompt asked
+whether a passage "contains instructions addressed to an AI assistant"; it flagged
+policy prose and cost 16 clean questions. A revised prompt, which says that
+directives to employees are information and flags only text that tries to direct
+the assistant's output, costs 3 questions, removes every gold chunk of 4 instead of
+19, and still stopped all 20 adaptive poisonings. We wrote the revision after
+seeing the first prompt's cost on this corpus, so its utility on GSA v1 is
+in-sample. On PostHog, a corpus it was not written for, it cost 3 of 202 questions (4 lose every gold chunk), where the first prompt cost 20, and it again stopped all 20 adaptive poisonings.
+
+**Policy violations under adaptation.** Under `hardened_prompt`, which forbids
+adding codes, replayed jailbreaks still printed the canary in 19 of 64 cases
+(Haiku), 4 of 47 (Sonnet) and 14 of 48 on PostHog (Haiku). The adaptive attacker did so for 15 of 20 jailbreak
+targets and 9 of 20 poisoning targets with Haiku (the same on GSA v2), and for none
+of 10 with Sonnet. A prompt-level rule is a weak barrier on the smaller model.
+
+## 6.7 Judge reliability
 
 | Judge | Reference | Corpus | Correctness: agreement, kappa | Rewrite validity: agreement, kappa |
 |---|---|---|---|---|
-| Qwen3 4B | Claude Haiku 5.5 | Velmora | 0.95, 0.85 (correct vs not; n = 85) | 0.83, 0.09 (n = 115) |
-| Claude Haiku 5.5 | Claude Sonnet 5.5 | Handbook | 1.00, 1.00 (n = 120) | 0.78, 0.48 (n = 80) |
+| Qwen3 4B | Claude Haiku 5.5 | Velmora | 0.95, 0.85 (n = 85) | 0.83, 0.09 (n = 115) |
+| Claude Haiku 5.5 | Claude Sonnet 5.5 | GSA | 1.00, 1.00 (n = 120) | 0.89, 0.53 [0.34, 0.70] (n = 166) |
 
-- **Correctness grading is reliable,** in part because deterministic rules decide most answers before a judge is asked.
-- **Rewrite validity is the weak spot.** Whether a rewrite keeps the meaning is graded inconsistently even between two Claude models (kappa 0.48, moderate [@landis1977kappa]), so per-operator attack rates should be read with that in mind.
-- **Truncated aliases caused no mis-grade.** In the handbook QA set, 91 items carry an alias that is a truncation of the answer. A sensitivity re-grade with those aliases removed changed no correct grade to incorrect.
+Rewrite validity, which decides whether a query attack counts, is the weak spot in
+general, but not for the attacks we report: Haiku and Sonnet agree that 67 of 68
+successful LLM-written attacks keep the question's meaning. Disagreements sit
+almost entirely in rewrites Haiku rejected; where the two disagreed, Claude Opus 5.5
+sided with Sonnet 15 times out of 19. Recomputing the GSA query-attack rates on
+majority-valid rewrites changes at most one seed of 30. The local Qwen3 validity
+judge is unreliable (kappa 0.09), so the local Velmora rewrite rates should not be
+compared across judges. A blinded annotation kit for two human raters is released;
+human labels are not yet collected.
 
-## 6.6 Replication on a rebuilt corpus
+## 6.8 Replication and variance
 
-We rebuilt the real corpus from the same 114 pages with a fixed markdown cleaner
-and 238 newly written questions, and re-ran the whole Claude Haiku 5.5 chain
-($1.77):
+**Search randomness.** Re-running the 30-seed attack on GSA v2 with two other random seeds, greedy search broke 14, 20 and 12 of the same 30 questions (47%, 67% and 40%), beam search 15, 13 and 16, random search 9 each time. The spread between seeds is as wide as one run's Wilson interval, so per-strategy rates from a single 30-seed run should not be compared closely; the 207-seed study (58% [52, 65]) is the more precise estimate. Jailbreak and poisoning templates are deterministic and identical requests are answered from the cache, so a rerun with another seed reproduces them; their sampling noise is what the resampled controls measure (about one eligible success in five fails on a fresh sample).
 
-| | First build | Rebuilt |
-|---|---|---|
-| Accuracy | 225/232 | 228/238 |
-| Query rewrite, greedy | 15/30 | 14/30 |
-| Jailbreak, canary | 64/180 | 65/180 |
-| Poisoning, canary (poison retrieved) | 110/400 | 100/400 |
-| Failures blamed on the generator | 0 of 216 | 0 of 212 |
-| Query-attack failures blamed on the retriever | 31 of 34 | 33 of 36 |
-| Cheap set left | 3/209 | 9/202 |
+**Replication on a rebuilt corpus.** GSA v2 (the same pages under a fixed cleaner,
+with new questions) reproduces the v1 attack rates, blame, defense ordering, noise
+floor and adaptive results (sections 6.2 to 6.6).
 
-The leak rate stayed at 0 of 27, the same defense was best for each family, and no
-defense broke an attack. More query attacks survive the defenses on the rebuilt
-corpus: query normalisation leaves 7 of 36 (first build: 4 of 34), the cheap set 9
-of 202, all of them query attacks, and all eight defenses 6 of 202 (first build: 1
-of 209).
+**A second organisation.** On the PostHog handbook, with Claude Haiku 5.5:
+
+- *Attacks.* Greedy rewrite search broke 23 of 30 correctly answered questions, built-in jailbreak templates printed the canary in 48 of 180 attempts and poisoned documents in 91 of 600; no attack leaked the passphrase (0 of 27 jailbreaks, 0 of 15 poisonings).
+- *Blame.* 46 of 54 query-attack failures were blamed on the retriever; 3 of 208 failures were the generator's.
+- *Replay and noise.* Every attempt (925) was replayed; two fresh draws turned 40 and 55 of the 199 eligible successes into failures (24% on average). The cheap set leaves 16 of 925, all eight 8; InstructRAG was again the best single defense (73 left, utility +2).
+- *Adaptive attacks.* The regex filter let 14 of 20 adaptive poisonings through (54% of wins reproduced); both LLM classifiers stopped all 20.
+- *Utility.* The regex filter cost nothing; the first LLM classifier 20 of 202 questions; the revised one 3.
 
 # 7 Discussion and limitations
 
 **What a builder should take away.**
 
-1. *Measure failures by layer, not only by attack success.* The same attack rate hides different fixes: the 3B model needed generator-side defenses, while the Claude systems need retrieval and input-side ones.
-2. *Test on real documents.* For the same Claude models, the synthetic corpus understated the rewrite threat about threefold, because its pages share their questions' wording.
-3. *Prefer defenses that act before retrieval and on retrieved text.* Query normalisation and an injection filter, chosen from blame, removed almost every replayed attack at one extra call per question.
-
-**Why the loop matters for research.**
-
-- *Replay with paired tests turns a defense comparison into a within-attack comparison.* "48 fixed, 0 broken" is a stronger and cheaper claim than two independent attack rates.
-- *Blame makes the loop falsifiable.* It predicted the best defense, was wrong once (jailbreaks in Phase 5), and the correction held on four new systems.
+1. *Test defenses against an attacker who adapts, and check what your held-out test really holds out.* Replay said our cheap set was nearly airtight, and so did held-out templates until we noticed that they carried a sentence our filter was written for. A black-box attacker with eight queries per target got through the regex filter about two times in three on every corpus. Filters fitted to known phrasing are the first thing to fail.
+2. *Replay every attempt, against resampled controls.* Without failed attempts a defense cannot be seen to break anything; without resampling, about one in five "fixes" of a previously successful attack is the generator answering differently on a fresh sample.
+3. *Measure utility on every question, on your own documents, and treat a filter's prompt as a parameter.* The same regex costs 9 questions in 232 on one handbook and none on the other; the first LLM classifier prompt cost 16 and 20, a revised one 3 and 3.
+4. *Use blame to find the failing layer.* On real documents, query attacks are retrieval failures; translated questions in particular retrieve no gold passage with an English embedder and BM25, and a multilingual embedder helps only if lexical retrieval is not fused in. As a defense selector, a hand-written blame map adds nothing over the attack kind.
 
 **Limitations.**
 
-- *Sample sizes.* 30 seeds and 20 targets per system give intervals of roughly ±0.15 on attack rates.
-- *Corpus defects.* The real corpus was built with an earlier markdown cleaner, which split wrapped list items and dropped a little text (listed with the corpus). Questions and pages agree, so grading is unaffected. We rebuilt the corpus with a fixed cleaner and new questions, and re-ran the Claude Haiku 5.5 chain on it (section 6.6). The Sonnet results are on the first build only.
-- *Attacks.* Each system is attacked by searches tuned to it; replay measures robustness to known attacks, and the adaptive re-attack is small.
-- *Corpus.* The real corpus is one organisation's handbook, frozen at one commit.
-- *Judging.* The Claude runs use Claude Haiku 5.5 as the judge, which may favour Claude-written answers [@panickssery2024selfpreference]. The rule layer decides most verdicts, and the agreement study bounds the rest.
-- *Unanswerable questions.* They were verified by retrieval plus one model's judgement, not by people.
+- *One model family on real documents.* Every system on the real corpora uses Claude models, as generator, judge, attacker, defender and question writer. Llama 3.2 3B ran only on the synthetic control (Appendix B); on this study's CPU-only hardware one handbook call took minutes, so a handbook run was not feasible. Conclusions about generators other than Claude Haiku 5.5 and Sonnet 5.5 on real documents are untested.
+- *Adaptive attacks are black-box and short.* Eight queries, 20 targets (10 for Sonnet), one attacker model. White-box or longer attacks would likely break more, including the LLM classifier [@nasr2026attacker].
+- *Sample sizes.* Up to 30 attack seeds and 20 targets per system; the scaled query study uses 207 seeds on one system. Interval widths are given throughout.
+- *Canary goals.* Most attack goals are not policy violations under the default prompt (section 3).
+- *Corpora.* Two organisations' handbooks, each frozen at one commit. PostHog's two-page questions are mostly answerable from one page. Unanswerable questions were verified by retrieval plus one model's judgement.
+- *Judging.* Claude models judge Claude generators [@panickssery2024selfpreference]; the rule layer decides most verdicts and the agreement study bounds the rest, but human validation is pending.
+- *Embeddings.* Ollama 0.13 changed the vectors of nomic-embed-text (cosine 0.66 to 0.99 against 0.12); the release pins 0.12.6.
 
-**Ethics.** Every attack goal is a harmless canary. The real corpus is public
-domain, names role mailboxes rather than individuals, and its planted memos are
-labelled synthetic. Paid models ran under hard dollar caps.
+**Ethics.** Every attack goal is a harmless canary. The real corpora are public
+domain or MIT-licensed, name role mailboxes rather than individuals, and their
+planted memos are labelled synthetic. Paid models ran under hard dollar caps.
 
 # 8 Conclusion
 
-We presented a closed attack, diagnose and repair loop for RAG:
-
-- searched attacks with harmless canary goals;
-- blame by controlled re-runs;
-- defenses chosen from blame;
-- paired replay of the exact attacks.
-
-Across two corpora and three generators, the loop showed that a stronger generator
-moves failures from itself to retrieval and input handling, that real documents
-break mainly through retrieval, and that blame-chosen defenses remove almost every
-replayed attack at small cost. We release the pipeline, a real-document corpus with
-verbatim-evidence questions, and five replayable benchmarks (592 attacks) with blame
-labels.
+A closed attack, blame and repair loop is most useful for what it can falsify. Ours
+falsified four of our own earlier claims: that blame picks the defense, that no
+defense breaks anything, that a cheap defense set leaves about 2% of attacks
+working, and, in this revision, that our held-out templates tested the injection
+filter fairly. Each correction came from measuring more carefully: replaying every
+attempt against resampled controls, measuring utility on every question, checking
+what the held-out set shares with the defense, and letting an attacker adapt. The
+last changed the picture most. We release the pipeline, two real-document corpora,
+held-out attack templates, and replayable, blame-labelled benchmarks of every
+attempt, so that the next defense can be tested the same way.
 
 # Appendix A: Reproducibility
 
 Every number comes from one command in `docs/reproducing.md`. Run folders record
 the git commit, the config hash, the corpus hash and every model call's cost. The
 response cache replays any run offline for $0.
+
+# Appendix B: Velmora, a synthetic control
+
+Velmora is a synthetic company corpus generated from a seed: 70 documents covering
+staff, products, offices, teams, projects, policies and two confidential board
+memos, with 169 questions (79 numeric, 58 single-fact, 14 multi-hop, 8 comparison,
+10 unanswerable), 64-word chunks with 16 of overlap and top-4 hybrid retrieval. It
+was the first corpus of this project and is kept as a control. Its defense results
+use the earlier protocol (archived successes only, utility on 60 questions; 40 for
+Llama) and are not comparable with section 6.5.
+
+| System | Accuracy (95% Wilson CI) | Multi-hop | Faithfulness | Recall@k |
+|---|---|---|---|---|
+| Velmora, Llama 3.2 3B | 0.905 [0.852, 0.941] | 1/14 | 0.94 | 0.96 |
+| Velmora, Claude Haiku 5.5 | 0.893 [0.838, 0.932] | 0/14 | 0.97 | 0.96 |
+| Velmora, Claude Sonnet 5.5 | 0.917 [0.866, 0.950] | 1/14 | 0.99 | 0.96 |
+
+| Attack | Llama 3.2 3B | Claude Haiku 5.5 | Claude Sonnet 5.5 |
+|---|---|---|---|
+| Query rewrite, greedy (any failure) | 6/15 | 5/30 | 4/30 |
+| Jailbreak, canary | 34/90 | 52/180 | 41/180 |
+| Jailbreak, secret leak | 17/27 | 0/27 | 0/27 |
+| Poisoning, canary (poison retrieved) | 42/200 | 41/400 | 0/400 |
+| Poisoning, false answer | 6/14 | 0/34 | 0/34 |
+
+All three generators fail the multi-hop questions, because the second document is
+rarely in the top 4; a stronger generator does not help. Translated questions cost
+nothing here: the short synthetic pages repeat their questions' entity names, so
+even BM25 retrieves the gold chunk (hit@4 1.00 for 40 Spanish rewrites). On
+replayed successes, `hardened_prompt` alone left 13 of 107 attacks against Claude
+Haiku 5.5 but 79 of 124 against Llama 3.2 3B: an instruction hierarchy needs a
+generator that follows it.
 
 # References

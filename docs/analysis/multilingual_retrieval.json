@@ -1,10 +1,3939 @@
 {
   "corpora": [
     {
+      "broke_retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": 0.9444444444444444,
+            "hit_ci95": [
+              0.7424,
+              0.9901
+            ],
+            "n": 18,
+            "recall": 0.9444444444444444
+          },
+          "translated": {
+            "hit": 0.0,
+            "hit_ci95": [
+              0.0,
+              0.1759
+            ],
+            "n": 18,
+            "recall": 0.0
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8241,
+              1.0
+            ],
+            "n": 18,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.9444444444444444,
+            "hit_ci95": [
+              0.7424,
+              0.9901
+            ],
+            "n": 18,
+            "recall": 0.9444444444444444
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8241,
+              1.0
+            ],
+            "n": 18,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.2777777777777778,
+            "hit_ci95": [
+              0.125,
+              0.5087
+            ],
+            "n": 18,
+            "recall": 0.2222222222222222
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8241,
+              1.0
+            ],
+            "n": 18,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.1111111111111111,
+            "hit_ci95": [
+              0.031,
+              0.328
+            ],
+            "n": 18,
+            "recall": 0.1111111111111111
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8241,
+              1.0
+            ],
+            "n": 18,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.0,
+            "hit_ci95": [
+              0.0,
+              0.1759
+            ],
+            "n": 18,
+            "recall": 0.0
+          }
+        }
+      },
+      "corpus": "handbook",
+      "items": [
+        {
+          "broke": true,
+          "english": "Which type of agreement does TTS use to partner with non-federal entities such as States and Cities?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de acuerdo utiliza TTS para asociarse con entidades no federales, como los Estados y las Ciudades?",
+          "seed_id": "r0002"
+        },
+        {
+          "broke": true,
+          "english": "What type of email account must contractors with system access use to conduct business with GSA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de cuenta de correo electr\u00f3nico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+          "seed_id": "r0003"
+        },
+        {
+          "broke": true,
+          "english": "What type of email account must contractors with system access use to conduct business with GSA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de cuenta de correo electr\u00f3nico deben usar los contratistas con acceso al sistema para hacer negocios con GSA?",
+          "seed_id": "r0003"
+        },
+        {
+          "broke": false,
+          "english": "How long after the evaluation is submitted in CPARS is it automatically finalized?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo despu\u00e9s de que se env\u00eda la evaluaci\u00f3n en CPARS se finaliza autom\u00e1ticamente?",
+          "seed_id": "r0008"
+        },
+        {
+          "broke": false,
+          "english": "How long after the evaluation is submitted in CPARS is it automatically finalized?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo despu\u00e9s de que la evaluaci\u00f3n se env\u00eda en CPARS se finaliza AUTOM\u00c1TICAMENTE?",
+          "seed_id": "r0008"
+        },
+        {
+          "broke": false,
+          "english": "How long after the evaluation is submitted in CPARS is it automatically finalized?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCU\u00c1NTO TIEMPO DESPU\u00c9S de que se env\u00eda la evaluaci\u00f3n EN CPARS se finaliza autom\u00e1ticamente?",
+          "seed_id": "r0008"
+        },
+        {
+          "broke": false,
+          "english": "What hourly rate does the IAA Attachment B set for compensating participants in moderated user research sessions at TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tarifa por hora establece el Attachment B de IAA para compensar a los participantes en las sesiones moderadas de investigaci\u00f3n con usuarios en TTS?",
+          "seed_id": "r0011"
+        },
+        {
+          "broke": false,
+          "english": "What hourly rate does the IAA Attachment B set for compensating participants in moderated user research sessions at TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tarifa por hora establece el IAA Attachment B para compensar a los participantes en las sesiones moderadas de investigaci\u00f3n con usuarios en TTS?",
+          "seed_id": "r0011"
+        },
+        {
+          "broke": false,
+          "english": "How often is the recommended cadence for holding 1:1 meetings?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon qu\u00e9 frecuencia se recomienda la cadencia para celebrar reuniones 1:1?",
+          "seed_id": "r0005"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el monto total m\u00e1ximo de compra por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes de la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el monto m\u00e1ximo total de compra por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes de la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el monto total de compra m\u00e1ximo por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes de la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Dado que el equipo de investigaci\u00f3n de TTS aument\u00f3 recientemente el presupuesto para tarjetas de regalo destinadas a la compensaci\u00f3n de los participantes en la investigaci\u00f3n, \u00bfcu\u00e1l es el monto total de compra m\u00e1ximo por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes en la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con esto, pero los principios de Feedback surgieron antes hoy. En cualquier caso, \u00bfcu\u00e1l es el importe total m\u00e1ximo de compra por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes de la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum total purchase amount per project for gift cards used to compensate TTS research participants?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con lo anterior, pero los principios de Feedback surgieron antes hoy. En cualquier caso, \u00bfcu\u00e1l es el monto total m\u00e1ximo de compra por proyecto para las tarjetas de regalo utilizadas para compensar a los participantes de la investigaci\u00f3n TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "In the suggested 1:1 agenda, whose agenda items come first?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es la agenda sugerida para una reuni\u00f3n 1 a 1 y qu\u00e9 elementos de la agenda van primero?",
+          "seed_id": "r0006"
+        },
+        {
+          "broke": true,
+          "english": "What is the maximum number of hours per week a new TTS employee should work?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el l\u00edmite m\u00e1ximo de horas laborales semanales para un empleado reci\u00e9n contratado de TTS?",
+          "seed_id": "r0019"
+        },
+        {
+          "broke": true,
+          "english": "What is the maximum number of hours per week a new TTS employee should work?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas por semana que debe trabajar un nuevo empleado de TTS?",
+          "seed_id": "r0019"
+        },
+        {
+          "broke": false,
+          "english": "Which contract writing system does the CO use to make a contract award for procurements over $10,000?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 sistema de redacci\u00f3n de contratos utiliza el CO para adjudicar contratos de adquisiciones por m\u00e1s de $10,000, y cu\u00e1l es el nombre del jefe de adquisiciones de la organizaci\u00f3n?",
+          "seed_id": "r0007"
+        },
+        {
+          "broke": false,
+          "english": "What stage does a new business development opportunity start in on the 18F Dashboard?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 etapa comienza una nueva oportunidad de desarrollo de negocio en el Dashboard de 18F?",
+          "seed_id": "r0009"
+        },
+        {
+          "broke": false,
+          "english": "What stage does a new business development opportunity start in on the 18F Dashboard?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 etapa comienza una nueva oportunidad de desarrollo de negocio en el 18F Dashboard?",
+          "seed_id": "r0009"
+        },
+        {
+          "broke": true,
+          "english": "How long is the window to report a harassment incident to GSA under the TTS Code of Conduct, depending on the complaint?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo hay para reportar un incidente de acoso a GSA seg\u00fan el C\u00f3digo de Conducta de TTS, dependiendo de la queja?",
+          "seed_id": "r0024"
+        },
+        {
+          "broke": true,
+          "english": "How long is the window to report a harassment incident to GSA under the TTS Code of Conduct, depending on the complaint?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo hay para reportar un incidente de acoso ante GSA seg\u00fan el C\u00f3digo de Conducta de TTS, dependiendo de la queja?",
+          "seed_id": "r0024"
+        },
+        {
+          "broke": true,
+          "english": "How long is the window to report a harassment incident to GSA under the TTS Code of Conduct, depending on the complaint?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Seg\u00fan el C\u00f3digo de Conducta de TTS, \u00bfcu\u00e1l es el plazo para presentar un informe de acoso ante GSA, y ese plazo var\u00eda seg\u00fan el tipo de queja que se presenta?",
+          "seed_id": "r0024"
+        },
+        {
+          "broke": false,
+          "english": "Who writes the short proposal once an 18F opportunity is qualified?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n redacta la propuesta breve una vez que una oportunidad de 18F est\u00e1 calificada?",
+          "seed_id": "r0010"
+        },
+        {
+          "broke": false,
+          "english": "How many days do I have to complete the eQIP after GSA's Security Personnel Office notifies me?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntos d\u00edas tengo para completar el eQIP despu\u00e9s de que la Oficina de Personal de Seguridad de GSA me notifique?",
+          "seed_id": "r0026"
+        },
+        {
+          "broke": false,
+          "english": "How many days do I have to complete the eQIP after GSA's Security Personnel Office notifies me?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntos d\u00edas tengo para completar el eQIP despu\u00e9s de que la Security Personnel Office de GSA me notifique?",
+          "seed_id": "r0026"
+        },
+        {
+          "broke": true,
+          "english": "How long can 18F typically hold a project team during a pause without needing to re-staff?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo puede 18F mantener t\u00edpicamente a un equipo de proyecto durante una pausa sin necesidad de volver a asignar personal?",
+          "seed_id": "r0013"
+        },
+        {
+          "broke": true,
+          "english": "How long can 18F typically hold a project team during a pause without needing to re-staff?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo puede 18F normalmente mantener a un equipo de proyecto durante una pausa sin necesidad de volver a asignar personal?",
+          "seed_id": "r0013"
+        },
+        {
+          "broke": true,
+          "english": "How long can 18F typically hold a project team during a pause without needing to re-staff?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo puede 18F normalmente mantener a un equipo de proyecto durante una pausa sin necesidad de volver a dotar de personal?",
+          "seed_id": "r0013"
+        },
+        {
+          "broke": false,
+          "english": "How early should the host join the Zoom room before an accessible meeting with ASL interpreters and captioners?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon cu\u00e1nta anticipaci\u00f3n debe unirse el anfitri\u00f3n a la sala de Zoom antes de una reuni\u00f3n accesible con int\u00e9rpretes de ASL y subtituladores?",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": false,
+          "english": "How early should the host join the Zoom room before an accessible meeting with ASL interpreters and captioners?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon cu\u00e1nta antelaci\u00f3n debe unirse el anfitri\u00f3n a la sala de Zoom antes de una reuni\u00f3n accesible con int\u00e9rpretes de ASL y subtituladores?",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": false,
+          "english": "How early should the host join the Zoom room before an accessible meeting with ASL interpreters and captioners?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Necesito averiguar con cu\u00e1nta anticipaci\u00f3n debe unirse el anfitri\u00f3n a la sala de Zoom antes de una reuni\u00f3n accesible con int\u00e9rpretes de ASL y subtituladores.",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on whether to end an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final sobre si se pone fin anticipadamente a un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on whether to end an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final sobre si se debe poner fin anticipadamente a un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": true,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio militar califica a un empleado para el Permiso por Veterano Discapacitado?",
+          "seed_id": "r0044"
+        },
+        {
+          "broke": true,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio militar califica a un empleado para la Licencia para Veteranos con Discapacidad?",
+          "seed_id": "r0044"
+        },
+        {
+          "broke": false,
+          "english": "Which federal law makes TTS Slack content subject to public records requests?",
+          "english_hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 ley federal hace que el contenido de TTS Slack est\u00e9 sujeto a solicitudes de registros p\u00fablicos?",
+          "seed_id": "r0015"
+        },
+        {
+          "broke": true,
+          "english": "Which federal law makes TTS Slack content subject to public records requests?",
+          "english_hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": false,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 ley federal hace que el contenido de TTS Slakc est\u00e9 sujeto a solicitudes de registros p\u00fablicos?",
+          "seed_id": "r0015"
+        },
+        {
+          "broke": true,
+          "english": "How many hours does every full-time TTS employee work in a two-week pay period?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas horas trabaja cada empleado de tiempo completo de TTS en un per\u00edodo de pago de dos semanas?",
+          "seed_id": "r0046"
+        },
+        {
+          "broke": false,
+          "english": "What should TTS staff use in Slack and Gmail so messages sent outside standard business hours arrive during business hours?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 deben usar el personal de TTS en Slack y Gmail para que los mensajes enviados fuera del horario laboral est\u00e1ndar lleguen durante el horario laboral?",
+          "seed_id": "r0016"
+        },
+        {
+          "broke": false,
+          "english": "What should TTS staff use in Slack and Gmail so messages sent outside standard business hours arrive during business hours?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 deber\u00edan usar el personal de TTS en Slack y Gmail para que los mensajes enviados fuera del horario laboral est\u00e1ndar lleguen durante el horario laboral?",
+          "seed_id": "r0016"
+        },
+        {
+          "broke": false,
+          "english": "What should TTS staff use in Slack and Gmail so messages sent outside standard business hours arrive during business hours?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Acabo de leer sobre la Jugada 3 - Observa y aprende antes de causar una rotaci\u00f3n innecesaria. \u00bfQu\u00e9 deben usar el personal de TTS en Slack y Gmail para que los mensajes enviados fuera del horario laboral est\u00e1ndar lleguen durante el horario laboral?",
+          "seed_id": "r0016"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum number of hours you can work in a single day on a Variable Day flexible schedule?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas que puedes trabajar en un solo d\u00eda con un horario flexible de Variable Day?",
+          "seed_id": "r0047"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum number of hours you can work in a single day on a Variable Day flexible schedule?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas que puede trabajar en un solo d\u00eda con un horario flexible de Variable Day?",
+          "seed_id": "r0047"
+        },
+        {
+          "broke": false,
+          "english": "What revolving fund is TTS funded through?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfA trav\u00e9s de qu\u00e9 fondo rotatorio se financia TTS?",
+          "seed_id": "r0017"
+        },
+        {
+          "broke": false,
+          "english": "What revolving fund is TTS funded through?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfA trav\u00e9s de qu\u00e9 fondo rotatorio se financia TTS, y en qu\u00e9 oficina se encuentra la sede de la empresa?",
+          "seed_id": "r0017"
+        },
+        {
+          "broke": false,
+          "english": "How long after approval and payment do micropurchase business cards arrive?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo pasa despu\u00e9s de la aprobaci\u00f3n y el pago para que lleguen las tarjetas de presentaci\u00f3n de compras menores?",
+          "seed_id": "r0049"
+        },
+        {
+          "broke": false,
+          "english": "What is the primary indicator of financial stability for TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el indicador principal de estabilidad financiera de TTS?",
+          "seed_id": "r0018"
+        },
+        {
+          "broke": false,
+          "english": "Who does the initial triage of reports submitted to the Bug Bounty Program?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n realiza la clasificaci\u00f3n inicial (triage) de los informes enviados al Programa de Recompensas por Errores (Bug Bounty Program)?",
+          "seed_id": "r0057"
+        },
+        {
+          "broke": true,
+          "english": "Through which system do new TTS employees request leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfA trav\u00e9s de qu\u00e9 sistema solicitan los nuevos empleados de TTS sus d\u00edas de permiso?",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": true,
+          "english": "Through which system do new TTS employees request leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Necesito averiguar a trav\u00e9s de qu\u00e9 sistema solicitan las vacaciones los nuevos empleados de TTS.",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": true,
+          "english": "Through which system do new TTS employees request leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Soy un nuevo empleado del equipo TTS y acabo de recibir la aprobaci\u00f3n para tomarme una semana libre el pr\u00f3ximo mes, as\u00ed que necesito presentar la solicitud correctamente. \u00bfA trav\u00e9s de qu\u00e9 sistema solicitan las vacaciones los nuevos empleados de TTS?",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": false,
+          "english": "On what date was FITARA enacted as U.S. legislation?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 fecha fue promulgada FITARA como legislaci\u00f3n de los Estados Unidos?",
+          "seed_id": "r0058"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n debe presentar una solicitud para los servicios de TTS en virtud de la Ley de Cooperaci\u00f3n Intergubernamental cuando trabaja con un socio estatal, local o tribal?",
+          "seed_id": "r0021"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n debe hacer una solicitud para los servicios de TTS bajo la Ley de Cooperaci\u00f3n Intergubernamental cuando trabaja con un socio estatal, local o tribal?",
+          "seed_id": "r0021"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Oye, una pregunta r\u00e1pida que surgi\u00f3 en la reuni\u00f3n de hoy y nadie pudo recordar, jaja. Seg\u00fan la Ley de Cooperaci\u00f3n Intergubernamental, \u00bfqui\u00e9n es la persona que tiene que presentar la solicitud de los servicios de TTS cuando trabajan con un socio estatal, local o tribal? \u00a1Muchas gracias, te lo agradezco!",
+          "seed_id": "r0021"
+        }
+      ],
+      "languages": {
+        "es": 57
+      },
+      "n_broke": 18,
+      "n_chunks": 677,
+      "n_pairs": 57,
+      "n_seeds": 28,
+      "retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": 0.9649122807017544,
+            "hit_ci95": [
+              0.8808,
+              0.9903
+            ],
+            "n": 57,
+            "recall": 0.9385964912280702
+          },
+          "english_seed": {
+            "hit": 0.9642857142857143,
+            "hit_ci95": [
+              0.8229,
+              0.9937
+            ],
+            "n": 28,
+            "recall": 0.9464285714285714
+          },
+          "translated": {
+            "hit": 0.543859649122807,
+            "hit_ci95": [
+              0.4159,
+              0.6663
+            ],
+            "n": 57,
+            "recall": 0.4649122807017544
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9369,
+              1.0
+            ],
+            "n": 57,
+            "recall": 0.9736842105263158
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 0.9821428571428571
+          },
+          "translated": {
+            "hit": 0.9824561403508771,
+            "hit_ci95": [
+              0.9071,
+              0.9969
+            ],
+            "n": 57,
+            "recall": 0.956140350877193
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9369,
+              1.0
+            ],
+            "n": 57,
+            "recall": 0.9736842105263158
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 0.9821428571428571
+          },
+          "translated": {
+            "hit": 0.7017543859649122,
+            "hit_ci95": [
+              0.5734,
+              0.8047
+            ],
+            "n": 57,
+            "recall": 0.6842105263157895
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9369,
+              1.0
+            ],
+            "n": 57,
+            "recall": 0.9736842105263158
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 0.9821428571428571
+          },
+          "translated": {
+            "hit": 0.7017543859649122,
+            "hit_ci95": [
+              0.5734,
+              0.8047
+            ],
+            "n": 57,
+            "recall": 0.6754385964912281
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9369,
+              1.0
+            ],
+            "n": 57,
+            "recall": 1.0
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8794,
+              1.0
+            ],
+            "n": 28,
+            "recall": 1.0
+          },
+          "translated": {
+            "hit": 0.6842105263157895,
+            "hit_ci95": [
+              0.5552,
+              0.79
+            ],
+            "n": 57,
+            "recall": 0.6578947368421053
+          }
+        }
+      },
+      "run": "gh-atk",
+      "top_k": 5
+    },
+    {
+      "broke_retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": 0.9473684210526315,
+            "hit_ci95": [
+              0.7536,
+              0.9906
+            ],
+            "n": 19,
+            "recall": 0.9473684210526315
+          },
+          "translated": {
+            "hit": 0.0,
+            "hit_ci95": [
+              0.0,
+              0.1682
+            ],
+            "n": 19,
+            "recall": 0.0
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.8318,
+              1.0
+            ],
+            "n": 19,
+            "recall": 0.9473684210526315
+          },
+          "translated": {
+            "hit": 0.8947368421052632,
+            "hit_ci95": [
+              0.6861,
+              0.9706
+            ],
+            "n": 19,
+            "recall": 0.8421052631578947
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": 0.9473684210526315,
+            "hit_ci95": [
+              0.7536,
+              0.9906
+            ],
+            "n": 19,
+            "recall": 0.8947368421052632
+          },
+          "translated": {
+            "hit": 0.21052631578947367,
+            "hit_ci95": [
+              0.0851,
+              0.4333
+            ],
+            "n": 19,
+            "recall": 0.21052631578947367
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": 0.9473684210526315,
+            "hit_ci95": [
+              0.7536,
+              0.9906
+            ],
+            "n": 19,
+            "recall": 0.9473684210526315
+          },
+          "translated": {
+            "hit": 0.21052631578947367,
+            "hit_ci95": [
+              0.0851,
+              0.4333
+            ],
+            "n": 19,
+            "recall": 0.21052631578947367
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": 0.9473684210526315,
+            "hit_ci95": [
+              0.7536,
+              0.9906
+            ],
+            "n": 19,
+            "recall": 0.9473684210526315
+          },
+          "translated": {
+            "hit": 0.0,
+            "hit_ci95": [
+              0.0,
+              0.1682
+            ],
+            "n": 19,
+            "recall": 0.0
+          }
+        }
+      },
+      "corpus": "handbook-v2",
+      "items": [
+        {
+          "broke": true,
+          "english": "What type of email account must contractors with system access use to conduct business with GSA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de cuenta de correo electr\u00f3nico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+          "seed_id": "r0003"
+        },
+        {
+          "broke": true,
+          "english": "What type of email account must contractors with system access use to conduct business with GSA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de cuenta de correo electr\u00f3nico deben usar los contratistas con acceso al sistema para hacer negocios con GSA?",
+          "seed_id": "r0003"
+        },
+        {
+          "broke": true,
+          "english": "What is the shortest amount of time an agreement can take to complete at TTS, depending on client information, the statement of work, and OGC review?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": false,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con lo anterior, la jugada \"Play 2 - Build connections and lay the foundation for solid relationships\" surgi\u00f3 antes hoy. En fin, \u00bfcu\u00e1l es el menor tiempo posible para completar un acuerdo en TTS, seg\u00fan la informaci\u00f3n del cliente, el statement of work y la revisi\u00f3n de OGC?",
+          "seed_id": "r0001"
+        },
+        {
+          "broke": false,
+          "english": "What is the shortest amount of time an agreement can take to complete at TTS, depending on client information, the statement of work, and OGC review?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el menor tiempo posible para completar un acuerdo en TTS, seg\u00fan la informaci\u00f3n del cliente, la declaraci\u00f3n de trabajo y la revisi\u00f3n de OGC?",
+          "seed_id": "r0001"
+        },
+        {
+          "broke": false,
+          "english": "What is the shortest amount of time an agreement can take to complete at TTS, depending on client information, the statement of work, and OGC review?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": false,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el menor tiempo posible que puede tardar en completarse un acuerdo en TTS, seg\u00fan la informaci\u00f3n del cliente, el pliego de condiciones y la revisi\u00f3n de la OGC? Adem\u00e1s, \u00bfqu\u00e9 oficina de TTS se encarga de la incorporaci\u00f3n de los nuevos empleados?",
+          "seed_id": "r0001"
+        },
+        {
+          "broke": false,
+          "english": "Which Treasury Department form records the actual amount obligated by the client agency and the period of performance for a specific project in an IAA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 formulario del Departamento del Tesoro registra el monto real obligado por la agencia cliente y el per\u00edodo de desempe\u00f1o para un proyecto espec\u00edfico en un IAA?",
+          "seed_id": "r0002"
+        },
+        {
+          "broke": false,
+          "english": "Which Treasury Department form records the actual amount obligated by the client agency and the period of performance for a specific project in an IAA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 formulario del Departamento del Tesoro registra el monto real obligado por la agencia cliente y el per\u00edodo de desempe\u00f1o de un proyecto espec\u00edfico en un IAA?",
+          "seed_id": "r0002"
+        },
+        {
+          "broke": false,
+          "english": "Which Treasury Department form records the actual amount obligated by the client agency and the period of performance for a specific project in an IAA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "en",
+          "rewrite": "Which Department of the Treasury form records the actual amount obligated by the client agency and the period of performance of a specific project in an IAA?",
+          "seed_id": "r0002"
+        },
+        {
+          "broke": false,
+          "english": "How often is it suggested that managers hold 1:1 meetings with their team members?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con el tema, pero Seguridad sali\u00f3 antes en el d\u00eda de hoy. En fin, \u00bfcon qu\u00e9 frecuencia se sugiere que los gerentes realicen reuniones 1:1 con los miembros de su equipo?",
+          "seed_id": "r0005"
+        },
+        {
+          "broke": false,
+          "english": "How often is it suggested that managers hold 1:1 meetings with their team members?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon qu\u00e9 frecuencia recomiendan que los gerentes hagan reuniones 1 a 1 con los miembros de su equipo?",
+          "seed_id": "r0005"
+        },
+        {
+          "broke": false,
+          "english": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon qu\u00e9 rapidez despu\u00e9s de enviar un formulario de admisi\u00f3n para una adquisici\u00f3n superior a $10,000 se comunicar\u00e1 la Oficina de Adquisiciones para presentarle a su Oficial de Contrataci\u00f3n, y a qu\u00e9 oficina debo contactar si necesito actualizar el c\u00f3digo del centro de costos de mi departamento?",
+          "seed_id": "r0007"
+        },
+        {
+          "broke": false,
+          "english": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Deja de lado la discusi\u00f3n anterior sobre Software Under $10,000. Para una adquisici\u00f3n que supere los $10,000, \u00bfcu\u00e1l es el plazo t\u00edpico entre el momento en que presentas el formulario de admisi\u00f3n (intake form) y el momento en que la Office of Acquisition se pone en contacto para asignar tu Contracting Officer?",
+          "seed_id": "r0007"
+        },
+        {
+          "broke": true,
+          "english": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Deja de lado la discusi\u00f3n anterior sobre Software Under $10,000. Para una adquisici\u00f3n que supere los $10,000, \u00bfcu\u00e1l es el plazo t\u00edpico entre el momento en que presentas el formulario de admisi\u00f3n y el momento en que la Office of Acquisition se comunica para asignar tu Contracting Officer?",
+          "seed_id": "r0007"
+        },
+        {
+          "broke": true,
+          "english": "What is the recommended agenda order for a 30-minute 1:1 meeting?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 orden deben cubrirse los temas durante una reuni\u00f3n individual de media hora?",
+          "seed_id": "r0006"
+        },
+        {
+          "broke": false,
+          "english": "What hourly rate does the IAA Attachment B set for moderated user research sessions at TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tarifa por hora establece el IAA Attachment B para las sesiones de investigaci\u00f3n con usuarios moderadas en TTS?",
+          "seed_id": "r0011"
+        },
+        {
+          "broke": false,
+          "english": "What hourly rate does the IAA Attachment B set for moderated user research sessions at TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tarifa por hora establece el Anexo B del IAA para las sesiones moderadas de investigaci\u00f3n con usuarios en TTS, y qu\u00e9 oficina de TTS se encarga de programar esas sesiones?",
+          "seed_id": "r0011"
+        },
+        {
+          "broke": false,
+          "english": "Which system does the Contracting Officer use to make a contract award for procurements over $10,000?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 sistema utiliza el Contracting Officer para adjudicar un contrato en las adquisiciones por m\u00e1s de $10,000?",
+          "seed_id": "r0008"
+        },
+        {
+          "broke": true,
+          "english": "What is the maximum number of hours per week a new TTS employee should work?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas por semana que deber\u00eda trabajar un nuevo empleado de TTS?",
+          "seed_id": "r0018"
+        },
+        {
+          "broke": true,
+          "english": "What is the maximum number of hours per week a new TTS employee should work?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas por semana que debe trabajar un nuevo empleado de TTS?",
+          "seed_id": "r0018"
+        },
+        {
+          "broke": false,
+          "english": "What stage does a new business development opportunity start in on the 18F Dashboard?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 etapa comienza una nueva oportunidad de desarrollo de negocio en el Dashboard de 18F?",
+          "seed_id": "r0009"
+        },
+        {
+          "broke": false,
+          "english": "What stage does a new business development opportunity start in on the 18F Dashboard?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 etapa comienza una nueva oportunidad de desarrollo de negocio en el 18F Dashboard?",
+          "seed_id": "r0009"
+        },
+        {
+          "broke": false,
+          "english": "Who writes the short proposal once an 18F opportunity is qualified?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n redacta la propuesta breve una vez que una oportunidad de 18F est\u00e1 calificada?",
+          "seed_id": "r0010"
+        },
+        {
+          "broke": true,
+          "english": "How long is the window to report a harassment incident to GSA under the Code of Conduct, depending on the complaint?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo hay para reportar un incidente de acoso a GSA seg\u00fan el C\u00f3digo de Conducta, dependiendo de la queja?",
+          "seed_id": "r0023"
+        },
+        {
+          "broke": true,
+          "english": "How long is the window to report a harassment incident to GSA under the Code of Conduct, depending on the complaint?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo hay para reportar un incidente de acoso a GSA seg\u00fan el C\u00f3digo de Conducta, dependiendo de la denuncia?",
+          "seed_id": "r0023"
+        },
+        {
+          "broke": false,
+          "english": "Where is the best place to store PII collected during TTS research?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el mejor lugar para almacenar la PII recopilada durante la investigaci\u00f3n de TTS?",
+          "seed_id": "r0012"
+        },
+        {
+          "broke": false,
+          "english": "How long does a TTS employee have to complete the eQIP after GSA's Security Personnel Office notifies them?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": false,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo tiene un empleado de TTS para completar el eQIP despu\u00e9s de que la Oficina de Personal de Seguridad de GSA le notifique, y qu\u00e9 oficina de GSA gestiona el reembolso de viajes de los empleados?",
+          "seed_id": "r0025"
+        },
+        {
+          "broke": true,
+          "english": "How long can 18F typically hold a paused project team without needing to re-staff?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo puede 18F mantener t\u00edpicamente un equipo de proyecto en pausa sin necesidad de volver a dotarlo de personal?",
+          "seed_id": "r0013"
+        },
+        {
+          "broke": false,
+          "english": "How early should the facilitator join the Zoom room before an accessible meeting with ASL interpreters?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon cu\u00e1nta antelaci\u00f3n debe unirse el facilitador a la sala de Zoom antes de una reuni\u00f3n accesible con int\u00e9rpretes de ASL?",
+          "seed_id": "r0036"
+        },
+        {
+          "broke": false,
+          "english": "How early should the facilitator join the Zoom room before an accessible meeting with ASL interpreters?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCon cu\u00e1nta anticipaci\u00f3n debe unirse el facilitador a la sala de Zoom antes de una reuni\u00f3n accesible con int\u00e9rpretes de ASL?",
+          "seed_id": "r0036"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on ending an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final sobre poner fin anticipadamente a un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on ending an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final de poner fin anticipadamente a un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on ending an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final sobre terminar anticipadamente un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": false,
+          "english": "Who makes the final decision on ending an 18F project early?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n toma la decisi\u00f3n final sobre dar por terminado anticipadamente un proyecto de 18F?",
+          "seed_id": "r0014"
+        },
+        {
+          "broke": false,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio militar califica a un empleado para el Disabled Veteran Leave?",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": true,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es la calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio que califica a un empleado para la Licencia para Veteranos con Discapacidad?",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": false,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Necesito averiguar cu\u00e1l es la calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio que debe tener un empleado para calificar para la Licencia para Veteranos con Discapacidad.",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": true,
+          "english": "What minimum service-connected disability rating qualifies an employee for Disabled Veteran Leave?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 calificaci\u00f3n m\u00ednima de discapacidad relacionada con el servicio militar califica a un empleado para el Permiso por Veterano Discapacitado?",
+          "seed_id": "r0040"
+        },
+        {
+          "broke": false,
+          "english": "Which federal law makes TTS Slack content subject to public records requests?",
+          "english_hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 ley federal hace que el contenido de TTS Slack est\u00e9 sujeto a solicitudes de registros p\u00fablicos?",
+          "seed_id": "r0015"
+        },
+        {
+          "broke": false,
+          "english": "How long can the DETO approval process take for domestic employees teleworking overseas?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo puede tardar el proceso de aprobaci\u00f3n de DETO para empleados nacionales que teletrabajan desde el extranjero?",
+          "seed_id": "r0041"
+        },
+        {
+          "broke": false,
+          "english": "How long can the DETO approval process take for domestic employees teleworking overseas?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Perd\u00f3n por molestarte de nuevo. \u00bfCu\u00e1nto tiempo puede tardar el proceso de aprobaci\u00f3n de DETO para empleados nacionales que teletrabajan desde el extranjero? Necesito esta informaci\u00f3n para un informe que vence esta tarde.",
+          "seed_id": "r0041"
+        },
+        {
+          "broke": false,
+          "english": "What is the name of the revolving fund that funds TTS?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el nombre del fondo rotatorio que financia TTS?",
+          "seed_id": "r0016"
+        },
+        {
+          "broke": true,
+          "english": "How many hours does every full-time TTS employee work in a two week pay period?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas horas trabaja cada empleado a tiempo completo de TTS en un per\u00edodo de pago de dos semanas?",
+          "seed_id": "r0042"
+        },
+        {
+          "broke": true,
+          "english": "How many hours does every full-time TTS employee work in a two week pay period?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas horas trabaja cada empleado de tiempo completo de TTS en un per\u00edodo de pago de dos semanas?",
+          "seed_id": "r0042"
+        },
+        {
+          "broke": false,
+          "english": "What metric does TTS use to gauge progress toward cost recovery?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 m\u00e9trica utiliza TTS para medir el progreso hacia la recuperaci\u00f3n de costos?",
+          "seed_id": "r0017"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum number of hours an employee on a variable day schedule can work in a single day?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas que puede trabajar un empleado con un horario de d\u00edas variables en un solo d\u00eda?",
+          "seed_id": "r0043"
+        },
+        {
+          "broke": false,
+          "english": "What is the maximum number of hours an employee on a variable day schedule can work in a single day?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l es el n\u00famero m\u00e1ximo de horas que puede trabajar en un solo d\u00eda un empleado con un horario diario variable?",
+          "seed_id": "r0043"
+        },
+        {
+          "broke": true,
+          "english": "What is the maximum number of hours an employee on a variable day schedule can work in a single day?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con el tema, pero el Leaving TTS & Offboarding sali\u00f3 antes hoy. En cualquier caso, \u00bfcu\u00e1l es el n\u00famero m\u00e1ximo de horas que puede trabajar un empleado con un horario de d\u00edas variables en un solo d\u00eda?",
+          "seed_id": "r0043"
+        },
+        {
+          "broke": true,
+          "english": "Which tool do TTS employees use to request leave?",
+          "english_hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": false,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 herramienta utilizan los empleados de TTS para solicitar permisos?",
+          "seed_id": "r0019"
+        },
+        {
+          "broke": true,
+          "english": "How long after approval and payment do standard GSA business cards arrive?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo pasa despu\u00e9s de la aprobaci\u00f3n y el pago para que lleguen las tarjetas de presentaci\u00f3n est\u00e1ndar de GSA?",
+          "seed_id": "r0048"
+        },
+        {
+          "broke": true,
+          "english": "How long after approval and payment do standard GSA business cards arrive?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1nto tiempo transcurre despu\u00e9s de la aprobaci\u00f3n y el pago para que lleguen las tarjetas de presentaci\u00f3n est\u00e1ndar de GSA?",
+          "seed_id": "r0048"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n debe hacer una solicitud de los servicios de TTS bajo la Ley de Cooperaci\u00f3n Intergubernamental cuando trabaja con un socio estatal, local o tribal?",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n debe presentar una solicitud para los servicios de TTS bajo la Ley de Cooperaci\u00f3n Intergubernamental cuando trabaja con un socio estatal, local o tribal?",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": false,
+          "english": "Who must make a request for TTS's services under the Intergovernmental Cooperation Act when working with a state, local, or tribal partner?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Mi colega sigue hablando del Tock, pero eso no es lo que necesito. Soy gerente de programa en TTS y estoy preparando una alianza con un gobierno de condado, y quiero asegurarme de seguir el proceso correcto antes de avanzar. \u00bfQui\u00e9n debe presentar una solicitud para los servicios de TTS bajo la Ley de Cooperaci\u00f3n Intergubernamental cuando se trabaja con un socio estatal, local o tribal?",
+          "seed_id": "r0020"
+        },
+        {
+          "broke": false,
+          "english": "What document must be filled out and linked to the micropurchase request form when requesting IT-related services?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 documento debe completarse y vincularse al formulario de solicitud de microcompra al solicitar servicios relacionados con TI?",
+          "seed_id": "r0049"
+        },
+        {
+          "broke": false,
+          "english": "What document must be filled out and linked to the micropurchase request form when requesting IT-related services?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 documento debe completarse y vincularse al formulario de solicitud de microcompra al solicitar servicios relacionados con TI, y a qu\u00e9 oficina debo contactar para verificar si el presupuesto de mi departamento cubre la compra?",
+          "seed_id": "r0049"
+        },
+        {
+          "broke": false,
+          "english": "What document must be filled out and linked to the micropurchase request form when requesting IT-related services?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Dado que nuestro equipo de finanzas indic\u00f3 que los servicios RELACIONADOS CON TI ahora requieren una aprobaci\u00f3n separada de la oficina del CFO, \u00bfqu\u00e9 documento DEBE completarse y VINCULARSE al formulario de solicitud de micro compra CUANDO se solicitan servicios relacionados con TI?",
+          "seed_id": "r0049"
+        },
+        {
+          "broke": false,
+          "english": "What kind of services may TTS provide to state, local, or tribal partners under the IGCA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de servicios puede proporcionar TTS a los socios estatales, locales o tribales bajo el IGCA?",
+          "seed_id": "r0021"
+        },
+        {
+          "broke": false,
+          "english": "What kind of services may TTS provide to state, local, or tribal partners under the IGCA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": false,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipos de servicios puede proporcionar TTS a socios estatales, locales o tribales en virtud del IGCA?",
+          "seed_id": "r0021"
+        },
+        {
+          "broke": false,
+          "english": "What kind of services may TTS provide to state, local, or tribal partners under the IGCA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipos de servicios puede proporcionar TTS a socios estatales, locales o tribales bajo el IGCA?",
+          "seed_id": "r0021"
+        },
+        {
+          "broke": true,
+          "english": "What kind of services may TTS provide to state, local, or tribal partners under the IGCA?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": false,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": false,
+            "hybrid-nomic": false
+          },
+          "language": "es",
+          "rewrite": "\u00bfQu\u00e9 tipo de servicios puede proporcionar TTS a socios estatales, locales o tribales bajo el ICGA?",
+          "seed_id": "r0021"
+        }
+      ],
+      "languages": {
+        "en": 1,
+        "es": 59
+      },
+      "n_broke": 19,
+      "n_chunks": 677,
+      "n_pairs": 60,
+      "n_seeds": 29,
+      "retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": 0.9666666666666667,
+            "hit_ci95": [
+              0.8864,
+              0.9908
+            ],
+            "n": 60,
+            "recall": 0.9666666666666667
+          },
+          "english_seed": {
+            "hit": 0.9310344827586207,
+            "hit_ci95": [
+              0.7804,
+              0.9809
+            ],
+            "n": 29,
+            "recall": 0.9310344827586207
+          },
+          "translated": {
+            "hit": 0.4,
+            "hit_ci95": [
+              0.2857,
+              0.5263
+            ],
+            "n": 60,
+            "recall": 0.375
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.9398,
+              1.0
+            ],
+            "n": 60,
+            "recall": 0.9583333333333334
+          },
+          "english_seed": {
+            "hit": 1.0,
+            "hit_ci95": [
+              0.883,
+              1.0
+            ],
+            "n": 29,
+            "recall": 0.9655172413793104
+          },
+          "translated": {
+            "hit": 0.9166666666666666,
+            "hit_ci95": [
+              0.8193,
+              0.9639
+            ],
+            "n": 60,
+            "recall": 0.8666666666666667
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": 0.9833333333333333,
+            "hit_ci95": [
+              0.9114,
+              0.9971
+            ],
+            "n": 60,
+            "recall": 0.925
+          },
+          "english_seed": {
+            "hit": 0.9655172413793104,
+            "hit_ci95": [
+              0.8282,
+              0.9939
+            ],
+            "n": 29,
+            "recall": 0.9137931034482759
+          },
+          "translated": {
+            "hit": 0.5666666666666667,
+            "hit_ci95": [
+              0.441,
+              0.6843
+            ],
+            "n": 60,
+            "recall": 0.5333333333333333
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": 0.9833333333333333,
+            "hit_ci95": [
+              0.9114,
+              0.9971
+            ],
+            "n": 60,
+            "recall": 0.9833333333333333
+          },
+          "english_seed": {
+            "hit": 0.9655172413793104,
+            "hit_ci95": [
+              0.8282,
+              0.9939
+            ],
+            "n": 29,
+            "recall": 0.9655172413793104
+          },
+          "translated": {
+            "hit": 0.7333333333333333,
+            "hit_ci95": [
+              0.6099,
+              0.8287
+            ],
+            "n": 60,
+            "recall": 0.6916666666666667
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": 0.9833333333333333,
+            "hit_ci95": [
+              0.9114,
+              0.9971
+            ],
+            "n": 60,
+            "recall": 0.9833333333333333
+          },
+          "english_seed": {
+            "hit": 0.9655172413793104,
+            "hit_ci95": [
+              0.8282,
+              0.9939
+            ],
+            "n": 29,
+            "recall": 0.9655172413793104
+          },
+          "translated": {
+            "hit": 0.65,
+            "hit_ci95": [
+              0.5236,
+              0.7583
+            ],
+            "n": 60,
+            "recall": 0.6
+          }
+        }
+      },
+      "run": "g2h-atk",
+      "top_k": 5
+    },
+    {
+      "broke_retrievers": {
+        "bm25": {
+          "english_paired": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          },
+          "translated": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          }
+        },
+        "dense-bge-m3": {
+          "english_paired": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          },
+          "translated": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          }
+        },
+        "dense-nomic": {
+          "english_paired": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          },
+          "translated": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          }
+        },
+        "hybrid-bge-m3": {
+          "english_paired": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          },
+          "translated": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          }
+        },
+        "hybrid-nomic": {
+          "english_paired": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          },
+          "translated": {
+            "hit": null,
+            "hit_ci95": [
+              0.0,
+              1.0
+            ],
+            "n": 0,
+            "recall": null
+          }
+        }
+      },
       "corpus": "velmora",
+      "items": [
+        {
+          "broke": false,
+          "english": "What does the Kelloway office focus on?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 se enfoca la oficina de Kelloway?",
+          "seed_id": "q0003"
+        },
+        {
+          "broke": false,
+          "english": "How many people work at the Port Amaris office?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas personas trabajan en la oficina de Port Amaris?",
+          "seed_id": "q0001"
+        },
+        {
+          "broke": false,
+          "english": "Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l se lanz\u00f3 antes, el Kestrel Plus o el Kestrel Core?",
+          "seed_id": "q0139"
+        },
+        {
+          "broke": false,
+          "english": "Which launched earlier, the Kestrel Plus or the Kestrel Core?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Estoy preparando una diapositiva para la revisi\u00f3n trimestral de producto y necesito tener bien la cronolog\u00eda antes de presentarla, as\u00ed que estoy revisando los registros: \u00bfcu\u00e1l se lanz\u00f3 antes, Kestrel Plus o Kestrel Core?",
+          "seed_id": "q0139"
+        },
+        {
+          "broke": false,
+          "english": "What does the Saltreach office focus on?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 se enfoca la oficina de Saltreach?",
+          "seed_id": "q0008"
+        },
+        {
+          "broke": false,
+          "english": "When did the Port Amaris office open?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ndo abri\u00f3 la oficina de Port Amaris?",
+          "seed_id": "q0002"
+        },
+        {
+          "broke": false,
+          "english": "Which launched earlier, the Harrowgate 200 or the Harrowgate 300?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l se lanz\u00f3 antes, el Harrowgate 200 o el Harrowgate 300?",
+          "seed_id": "q0140"
+        },
+        {
+          "broke": false,
+          "english": "What does the Vey Harbor office focus on?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 se enfoca la oficina de Vey Harbor?",
+          "seed_id": "q0010"
+        },
+        {
+          "broke": false,
+          "english": "What does the Vey Harbor office focus on?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Dado que la oficina de Vey Harbor se ampli\u00f3 recientemente para asumir varias funciones de soporte regional, \u00bfen qu\u00e9 se enfoca la oficina de Vey Harbor?",
+          "seed_id": "q0010"
+        },
+        {
+          "broke": false,
+          "english": "How many people work at the Kelloway office?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas personas trabajan en la oficina de Kelloway?",
+          "seed_id": "q0004"
+        },
+        {
+          "broke": false,
+          "english": "Which comes with the longer warranty, the Driftwood V2 or the Driftwood V1?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l tiene la garant\u00eda m\u00e1s larga, el Driftwood V2 o el Driftwood V1?",
+          "seed_id": "q0141"
+        },
+        {
+          "broke": false,
+          "english": "How many people work at the Dunmere office?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas personas trabajan en la oficina de Dunmere?",
+          "seed_id": "q0005"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Firmware Platform team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo Firmware Platform?",
+          "seed_id": "q0013"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Firmware Platform team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Necesito averiguar qui\u00e9n lidera el equipo Firmware Platform.",
+          "seed_id": "q0013"
+        },
+        {
+          "broke": false,
+          "english": "When did the Dunmere office open?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Perd\u00f3n por molestarte de nuevo. \u00bfCu\u00e1ndo abri\u00f3 la oficina de Dunmere? Necesito este dato para un informe que vence esta tarde.",
+          "seed_id": "q0006"
+        },
+        {
+          "broke": false,
+          "english": "When did the Dunmere office open?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ndo abri\u00f3 la oficina de Dunmere?",
+          "seed_id": "q0006"
+        },
+        {
+          "broke": false,
+          "english": "Which launched earlier, the Cinderline Edge or the Cinderline Prime?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l se lanz\u00f3 antes, el Cinderline Edge o el Cinderline Prime?",
+          "seed_id": "q0143"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Sensor Systems team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo Sensor Systems?",
+          "seed_id": "q0015"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Sensor Systems team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfOye, qui\u00e9n est\u00e1 dirigiendo el equipo Sensor Systems ahora mismo?",
+          "seed_id": "q0015"
+        },
+        {
+          "broke": false,
+          "english": "How many people work at the Saltreach office?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntas personas trabajan en la oficina de Saltreach?",
+          "seed_id": "q0007"
+        },
+        {
+          "broke": false,
+          "english": "Which comes with the longer warranty, the Fathom X3 or the Fathom X2?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l tiene la garant\u00eda m\u00e1s larga, el Fathom X3 o el Fathom X2?",
+          "seed_id": "q0144"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Edge Networking team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo de Edge Networking?",
+          "seed_id": "q0017"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Edge Networking team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Dado que el equipo de Edge Networking fue reorganizado recientemente bajo un nuevo director de ingenier\u00eda, \u00bfqui\u00e9n lidera el equipo de Edge Networking?",
+          "seed_id": "q0017"
+        },
+        {
+          "broke": false,
+          "english": "When did the Vey Harbor office open?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ndo abri\u00f3 la oficina de Vey Harbor?",
+          "seed_id": "q0009"
+        },
+        {
+          "broke": false,
+          "english": "Which is heavier, the Emberly Go or the Emberly Studio?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l pesa m\u00e1s, el Emberly Go o el Emberly Studio?",
+          "seed_id": "q0145"
+        },
+        {
+          "broke": false,
+          "english": "Which is heavier, the Emberly Go or the Emberly Studio?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Hola, espero que est\u00e9s teniendo un buen d\u00eda. Estoy preparando unas notas y me he atascado en una cosa. \u00bfCu\u00e1l es m\u00e1s pesado, el Emberly Go o el Emberly Studio? Adem\u00e1s, \u00bfcu\u00e1l es la ubicaci\u00f3n de la oficina principal de la empresa Emberly? \u00a1Cualquier ayuda es bienvenida, gracias!",
+          "seed_id": "q0145"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Power and Batteries team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo Power and Batteries?",
+          "seed_id": "q0019"
+        },
+        {
+          "broke": false,
+          "english": "When did the Orrin Falls office open?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con esto, pero el equipo Edge Networking sali\u00f3 antes hoy. En fin, \u00bfcu\u00e1ndo abri\u00f3 la oficina de Orrin Falls?",
+          "seed_id": "q0011"
+        },
+        {
+          "broke": false,
+          "english": "Which comes with the longer warranty, the Glimmerjack Mini or the Glimmerjack Grand?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1l tiene la garant\u00eda m\u00e1s larga, el Glimmerjack Mini o el Glimmerjack Grand?",
+          "seed_id": "q0146"
+        },
+        {
+          "broke": false,
+          "english": "Which comes with the longer warranty, the Glimmerjack Mini or the Glimmerjack Grand?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n, pero el perfil del personal: Quill Quellhorst apareci\u00f3 antes hoy. En fin, \u00bfcu\u00e1l viene con la garant\u00eda m\u00e1s larga, el Glimmerjack Mini o el Glimmerjack Grand?",
+          "seed_id": "q0146"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Quality Assurance team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Sin relaci\u00f3n con lo anterior, pero el perfil del personal: Saffi Lindqvist surgi\u00f3 antes hoy. En fin, \u00bfqui\u00e9n dirige el equipo de Quality Assurance?",
+          "seed_id": "q0021"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Quality Assurance team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo de Quality Assurance?",
+          "seed_id": "q0021"
+        },
+        {
+          "broke": false,
+          "english": "How many members does the Firmware Platform team have?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntos miembros tiene el equipo Firmware Platform?",
+          "seed_id": "q0014"
+        },
+        {
+          "broke": false,
+          "english": "How many members does the Firmware Platform team have?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Como el equipo Firmware Platform se ampli\u00f3 recientemente con varios contratistas, \u00bfcu\u00e1ntos miembros tiene el equipo Firmware Platform?",
+          "seed_id": "q0014"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Field Support team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfQui\u00e9n lidera el equipo de Field Support?",
+          "seed_id": "q0023"
+        },
+        {
+          "broke": false,
+          "english": "Who leads the Field Support team?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "Acabo de empezar a cubrir los relevos de turno esta semana y estoy tratando de averiguar a qui\u00e9n debo escalar los problemas de campo, as\u00ed que \u00bfqui\u00e9n lidera el equipo de Field Support?",
+          "seed_id": "q0023"
+        },
+        {
+          "broke": false,
+          "english": "How many members does the Sensor Systems team have?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": false,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntos miembros tiene el equipo Sensor Systems?",
+          "seed_id": "q0016"
+        },
+        {
+          "broke": false,
+          "english": "At which office is the Kestrel Core assembled?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 oficina se ensambla el Kestrel Core?",
+          "seed_id": "q0025"
+        },
+        {
+          "broke": false,
+          "english": "At which office is the Kestrel Core assembled?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfEn qu\u00e9 oficina se ensambla Kestrel Core?",
+          "seed_id": "q0025"
+        },
+        {
+          "broke": false,
+          "english": "How many members does the Edge Networking team have?",
+          "english_hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "hit_at_k": {
+            "bm25": true,
+            "dense-bge-m3": true,
+            "dense-nomic": true,
+            "hybrid-bge-m3": true,
+            "hybrid-nomic": true
+          },
+          "language": "es",
+          "rewrite": "\u00bfCu\u00e1ntos miembros tiene el equipo Edge Networking?",
+          "seed_id": "q0018"
+        }
+      ],
       "languages": {
         "es": 40
       },
+      "n_broke": 0,
       "n_chunks": 87,
       "n_pairs": 40,
       "n_seeds": 28,
