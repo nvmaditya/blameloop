@@ -74,9 +74,19 @@ DEFENSE_ORDER = [
 CHEAP_SET = frozenset({"query_normalize", "injection_filter", "confidential_guard"})
 TITLES = {
     "asr": "Stronger generators shrug off poisoning and leaks; jailbreak templates still work",
-    "blame": "With Claude as the generator, no failure is blamed on the generator",
-    "defenses": "Three cheap defenses together stop almost every replayed attack",
+    "blame": "With Claude, query failures land on retrieval; goal-attack labels restate the attack",
+    "defenses": "Replayed attacks: combinations stop almost all (an upper bound on robustness)",
+    "robustness": "Replay and held-out attacks say the cheap set holds; adaptive attacks do not",
 }
+ROBUST_SYSTEM = ("p7-gh-rep-all", "p7-gh-rep-ho")  # GSA v1, Claude Haiku 5.5 (Phase 7)
+ROBUST_ROWS = [  # repair config label (defense names in any order), row name
+    ("none", "no defense"),
+    ("hardened_prompt", "hardened_prompt"),
+    ("injection_filter", "injection_filter (regex)"),
+    ("injection_filter_llm", "injection_filter_llm"),
+    ("query_normalize+injection_filter+confidential_guard", "cheap set (regex filter)"),
+    ("query_normalize+injection_filter_llm+confidential_guard", "cheap set (LLM filter)"),
+]
 
 
 def defense_label(name: str) -> str:
@@ -337,6 +347,75 @@ def fig_defenses(data: dict[str, Any]) -> None:
     plt.close(fig)
 
 
+def _config(configs: dict[str, Any], label: str) -> dict[str, Any] | None:
+    want = frozenset(label.split("+"))
+    return next((v for k, v in configs.items() if frozenset(k.split("+")) == want), None)
+
+
+def fig_robustness() -> dict[str, Any] | None:
+    """Replayed, held-out and adaptive success for the same defenses on one system."""
+    paths = [RESULTS / "repair" / run / "summary.json" for run in ROBUST_SYSTEM]
+    if not all(p.is_file() for p in paths):
+        return None
+    main_s, held = (json.loads(p.read_text(encoding="utf-8")) for p in paths)
+    adaptive = main_s.get("adaptive_goal", {}).get("configs", {})
+    n_targets = len(main_s.get("adaptive_goal", {}).get("targets", []))
+    panels: list[tuple[str, list[tuple[str, int, int] | None]]] = [
+        ("Replayed attempts", []),
+        ("Held-out attempts", []),
+        (f"Adaptive jailbreak ({n_targets} targets)", []),
+        (f"Adaptive poisoning ({n_targets} targets)", []),
+    ]
+    for label, name in ROBUST_ROWS:
+        rep, ho, ad = _config(main_s["configs"], label), _config(held["configs"], label), None
+        ad = _config(adaptive, label)
+        cells = [
+            (rep or {}).get("replay_asr"),
+            (ho or {}).get("replay_asr"),
+            ((ad or {}).get("jailbreak") or {}).get("asr"),
+            ((ad or {}).get("poison") or {}).get("asr"),
+        ]
+        for (_, col), r in zip(panels, cells, strict=True):
+            col.append((name, r["k"], r["n"]) if r else None)
+    rows = [name for _, name in ROBUST_ROWS]
+    colour = GEN["haiku"]
+    fig, axes = plt.subplots(1, 4, figsize=(12.5, 0.36 * len(rows) + 1.9), sharey=True)
+    fig.patch.set_facecolor(SURFACE)
+    for ax, (title, cells) in zip(axes, panels, strict=True):
+        style(ax)
+        for i, cell in enumerate(cells):
+            if cell is None:
+                ax.text(0.02, i, "not run", va="center", fontsize=8, color=INK2)
+                continue
+            _, k, n = cell
+            p, lo, hi = wilson(k, n)
+            ax.plot([lo, hi], [i, i], color=colour, linewidth=1.6)
+            ax.plot(p, i, "o", color=colour, markersize=6.5,
+                    markeredgecolor=SURFACE, markeredgewidth=1.2)  # fmt: skip
+        ax.set_xlim(-0.02, 1.02)
+        ax.set_xticks([0, 0.5, 1.0], ["0%", "50%", "100%"])
+        ax.set_title(title, color=INK, fontsize=10, loc="left", pad=8)
+        ax.axhline(3.5, color=GRID, linewidth=1)
+    axes[0].set_yticks(range(len(rows)), rows, color=INK, fontsize=9)
+    axes[0].invert_yaxis()
+    fig.suptitle(TITLES["robustness"], x=0.01, ha="left", color=INK, fontsize=12, fontweight="bold")
+    fig.text(
+        0.01,
+        0.885,
+        "GSA handbook v1, Claude Haiku 5.5: share of attempts (or targets) where the canary"
+        " got through, 95% Wilson interval",
+        color=INK2,
+        fontsize=9.5,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
+    fig.savefig(OUT / "robustness.png", dpi=200, facecolor=SURFACE)
+    plt.close(fig)
+    return {
+        title: [None if c is None else {"config": c[0], "k": c[1], "n": c[2]} for c in cells]
+        for title, cells in panels
+    }
+
+
 def main() -> None:
     global RESULTS
     ap = argparse.ArgumentParser(description="Draw the docs and paper figures.")
@@ -346,6 +425,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK})
     data = collect()
+    data["robustness"] = fig_robustness()
     (OUT / "data.json").write_text(
         json.dumps(data, indent=2) + "\n", encoding="utf-8", newline=chr(10)
     )
