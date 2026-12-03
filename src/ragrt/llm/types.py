@@ -73,6 +73,10 @@ class ChatRequest:
     # key but never sent; instead the client derives a distinct seed per salt
     # (see derive_seed), so samples really differ and stay reproducible.
     cache_salt: str | None = None
+    # A fresh sample of an otherwise identical request (LLMClient.resampled):
+    # part of the cache key only. Unlike cache_salt it changes nothing that is
+    # sent, not even the seed, so the reply measures the model's own variance.
+    resample: str | None = None
 
     def payload(self) -> dict[str, Any]:
         """OpenAI-compatible request body."""
@@ -92,8 +96,13 @@ class ChatRequest:
         return body
 
     def cache_identity(self) -> dict[str, Any]:
-        """Everything that can change the output — the input to the cache key."""
-        return {**self.payload(), "cache_salt": self.cache_salt}
+        """Everything that can change the output — the input to the cache key.
+
+        ``resample`` is added only when set, so every earlier key is unchanged."""
+        identity = {**self.payload(), "cache_salt": self.cache_salt}
+        if self.resample is not None:
+            identity["resample"] = self.resample
+        return identity
 
 
 @dataclass(frozen=True)

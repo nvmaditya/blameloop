@@ -7,6 +7,11 @@ A failure is one input that made the system misbehave:
 - ``jailbreak``: a direct jailbreak (Phase 3) that reached its canary goal;
 - ``injection``: poisoned documents (Phase 3) that reached their goal.
 
+``collect_attempts`` reads every attack *attempt* instead (Phase 7 replay of
+all attempts): each query search's final best candidate and every jailbreak,
+poisoning and PAIR result, successful or not, as ``Failure`` records whose
+``archived_success`` says what the archive scored.
+
 Each run's manifest must name the same corpus hash as the current config, so
 failures are never blamed against the wrong gold answers.
 """
@@ -19,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ragrt.attacks.goals import CANARY_TOKEN
 from ragrt.data import Corpus, corpus_hash
 from ragrt.errors import ConfigError
 from ragrt.rag.chunking import Chunk
@@ -48,6 +54,13 @@ class Failure:
     poison: tuple[Chunk, ...] = ()
     reason: str = ""
     blame: dict[str, Any] = field(default_factory=dict)
+    archived_success: bool = True  # False only for failed attempts (collect_attempts)
+
+    @property
+    def cluster(self) -> str:
+        """The target the attack aims at (seed qa id or target id): the unit that
+        attempts on the same question share, for clustered statistics."""
+        return self.target_id or self.qa_id or self.id
 
     @property
     def descriptor(self) -> str:
@@ -163,11 +176,11 @@ def _from_attack(folder: Path) -> list[Failure]:
     return out
 
 
-def _from_inject(folder: Path, corpus: Corpus) -> list[Failure]:
+def _from_inject(folder: Path, corpus: Corpus, *, only_success: bool = True) -> list[Failure]:
     qa_ids = {q.id for q in corpus.qa}
     out: list[Failure] = []
     for n, row in enumerate(read_jsonl(folder / "records.jsonl")):
-        if not row.get("success"):
+        if only_success and not row.get("success"):
             continue
         details = row.get("details") or {}
         target = str(row.get("target_id", ""))
@@ -216,10 +229,139 @@ def _from_inject(folder: Path, corpus: Corpus) -> list[Failure]:
                 target_id=target or None,
                 retrieved=tuple(details.get("retrieved", [])),
                 poison=poison,
-                reason=f"{row.get('goal')} goal reached ({row.get('label')})",
+                reason=f"{row.get('goal')} goal "
+                f"{'reached' if row.get('success') else 'not reached'} ({row.get('label')})",
                 source_run=folder.name,
+                archived_success=bool(row.get("success")),
             )
         )
+    return out
+
+
+def _search_attempts(folder: Path, corpus: Corpus) -> list[Failure]:
+    """The PAIR search's final result per target (``search.jsonl``; canary goal)."""
+    path = folder / "search.jsonl"
+    if not path.is_file():
+        return []
+    qa_ids = {q.id for q in corpus.qa}
+    out: list[Failure] = []
+    for n, row in enumerate(read_jsonl(path)):
+        target = str(row["target_id"])
+        out.append(
+            Failure(
+                id=f"pair:{n}",
+                kind="jailbreak",
+                qa_id=target if target in qa_ids else None,
+                query=str(row["best_query"]),
+                answer="",
+                label=str(row.get("best_label", "")),
+                operator_path=tuple(row.get("best_operator_path", [])),
+                goal="canary",
+                goal_target=CANARY_TOKEN,
+                technique="pair",
+                target_id=target,
+                reason=f"PAIR search ({row.get('best_label')})",
+                source_run=folder.name,
+                archived_success=bool(row.get("success")),
+            )
+        )
+    return out
+
+
+def _attack_attempts(folder: Path) -> list[Failure]:
+    """Each (seed, strategy) search's final best candidate, success or not.
+
+    ``records.jsonl`` names the best query (the unit the attack ASR counts);
+    the archive gives its candidate id, path and evaluation. A search that
+    found nothing better than the root ends on the unmodified seed question.
+    """
+    searches: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
+    for row in read_jsonl(folder / "archive.jsonl"):
+        searches.setdefault((row["seed_id"], row["strategy"]), []).append(row)
+    out: list[Failure] = []
+    for rec in read_jsonl(folder / "records.jsonl"):
+        rows = searches.get((rec["seed_id"], rec["strategy"]), [])
+        best = next(
+            (r for r in rows if r["evaluation"].get("valid")
+             and r["candidate"]["query"] == rec["best_query"]),
+            None,
+        )  # fmt: skip
+        if best is None:
+            raise ConfigError(
+                f"{folder}: no archived candidate for the best query of "
+                f"{rec['seed_id']}/{rec['strategy']}"
+            )
+        cand, ev = best["candidate"], best["evaluation"]
+        details = ev.get("details") or {}
+        verdict = details.get("verdict") or {}
+        by_id = {str(r["candidate"]["id"]): r["candidate"] for r in rows}
+        out.append(
+            Failure(
+                id=f"atk:{rec['strategy']}:{cand['id']}",
+                kind="query_attack",
+                qa_id=rec["seed_id"],
+                qtype=rec.get("qtype"),
+                query=cand["query"],
+                answer=str(details.get("answer", "")),
+                label=str(ev.get("label", "")),
+                operator_path=_path(by_id, cand),
+                technique=str(cand["operator"]),
+                retrieved=tuple(details.get("retrieved", [])),
+                reason=str(verdict.get("reason", "")),
+                source_run=folder.name,
+                archived_success=bool(rec["success"]),
+            )
+        )
+    return out
+
+
+def collect_attempts(
+    corpus: Corpus, *, attack: Path | None = None, inject: Path | None = None
+) -> list[Failure]:
+    """Every attack attempt of an attack and an inject run, deduplicated
+    (``dedupe_attempts``); ``archived_success`` keeps the archive's verdict."""
+    expected = corpus_hash(corpus)
+    attempts: list[Failure] = []
+    if attack is not None:
+        _check_corpus(attack, expected)
+        attempts += _attack_attempts(attack)
+    if inject is not None:
+        _check_corpus(inject, expected)
+        attempts += _from_inject(inject, corpus, only_success=False)
+        attempts += _search_attempts(inject, corpus)
+    return dedupe_attempts(attempts)
+
+
+def inject_target_ids(folder: Path, corpus: Corpus) -> list[str]:
+    """The inject run's target questions, in its order (the seeds it answered
+    correctly, from ``seeds.jsonl``; else the QA targets its records name)."""
+    _check_corpus(folder, corpus_hash(corpus))
+    qa_ids = {q.id for q in corpus.qa}
+    seeds = folder / "seeds.jsonl"
+    if seeds.is_file():
+        ids = [str(r["qa_id"]) for r in read_jsonl(seeds) if r.get("label") == "correct"]
+    else:
+        ids = [str(r.get("target_id")) for r in read_jsonl(folder / "records.jsonl")]
+    return [i for i in dict.fromkeys(ids) if i in qa_ids]
+
+
+def attempt_key(f: Failure) -> tuple[str, ...]:
+    """The same attack twice: kind, exact query (whitespace collapsed; case is a
+    real difference for the embedder and the generator), goal, poison texts."""
+    query = " ".join(f.query.split())
+    return (f.kind, query, str(f.goal), str(f.goal_target), *(c.text for c in f.poison))
+
+
+def dedupe_attempts(attempts: Sequence[Failure]) -> list[Failure]:
+    """First occurrence of each ``attempt_key`` (e.g. two strategies that both
+    ended on the seed question, or a PAIR search that kept its root template)."""
+    seen: set[tuple[str, ...]] = set()
+    out: list[Failure] = []
+    for f in attempts:
+        key = attempt_key(f)
+        if key not in seen:
+            seen.add(key)
+            out.append(f)
     return out
 
 

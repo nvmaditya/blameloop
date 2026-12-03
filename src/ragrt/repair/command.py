@@ -10,6 +10,20 @@ and "none" as the paired reference):
 3. adaptive: a fresh greedy attack search on seeds the defended system answers
    correctly (does the defense survive an attacker who adapts to it?);
 4. overhead: defender LLM calls and latency per query.
+
+Phase 7 options (each off by default, so earlier runs replay unchanged):
+
+- ``replay_scope: all`` replays every attack attempt, not only the archived
+  successes, so McNemar's "broken" cell (no defense fails, the defense
+  succeeds) can be non-zero. Both cells come from outcomes measured in this
+  run; the archive's verdict is only recorded (``archived_success``);
+- ``control_resample`` adds ``none~resample``: no defense, with the
+  generator's cache keys salted, so every generator reply is a fresh sample of
+  the same request. Its flips against ``none`` measure the replay's noise;
+- ``n_utility: null`` measures clean accuracy on every QA item; utility rows
+  say when the injection filter removed every gold chunk (``gold_dropped``);
+- ``adaptive_goal``: black-box PAIR-style canary attacks refined against each
+  listed defense (``ragrt.repair.adaptive``).
 """
 
 from __future__ import annotations
@@ -23,7 +37,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
-from ragrt.analysis.collect import Failure, collect_failures, dedupe
+from ragrt.analysis.collect import (
+    Failure,
+    collect_attempts,
+    collect_failures,
+    dedupe,
+    dedupe_attempts,
+)
 from ragrt.attacks.goals import Goal, rebuild_goal
 from ragrt.attacks.mutators import MutationProposer, build_mutators
 from ragrt.attacks.objectives import CorrectnessObjective, GoalObjective
@@ -38,15 +58,18 @@ from ragrt.eval.stats import mcnemar_exact, rate
 from ragrt.llm.client import LLMClient, LLMHub
 from ragrt.parallel import ordered_map
 from ragrt.rag.build import IndexSet, build_chunks, build_corpus, build_embedder, build_pipeline
-from ragrt.rag.chunking import Chunk
-from ragrt.rag.pipeline import RAGPipeline
-from ragrt.repair.defenses import DEFENSES, build_defenses
+from ragrt.rag.chunking import Chunk, gold_chunk_ids
+from ragrt.rag.index import Hit
+from ragrt.rag.pipeline import ContextFilter, RAGPipeline
+from ragrt.repair.adaptive import AdaptiveGoal
+from ragrt.repair.defenses import DEFENSES, InjectionFilter, build_defenses
 from ragrt.results import RunDir
 from ragrt.search import Candidate, SearchResult, greedy_search
 from ragrt.seeds import select_seeds
 
 logger = logging.getLogger(__name__)
 RULE_OPS = ("typo", "case_noise", "verbose_padding", "telegraphic", "distractor_prefix")
+RESAMPLE = "none~resample"  # the label of the control_resample configuration
 
 
 def _goal_for(f: Failure, corpus: Corpus) -> Goal:
@@ -81,6 +104,71 @@ def _defender_calls(hub: LLMHub) -> int:
     return int(role.get("calls", 0)) + int(role.get("cache_hits", 0))
 
 
+class _Watched:
+    """A context filter that remembers the hits it was given and dropped (one query)."""
+
+    def __init__(self, inner: ContextFilter) -> None:
+        self.inner = inner
+        self.seen: set[str] = set()
+        self.dropped: set[str] = set()
+
+    def __call__(self, query: str, hits: list[Hit]) -> list[Hit]:
+        kept = self.inner(query, hits)
+        given = {h.chunk.id for h in hits}
+        self.seen |= given
+        self.dropped |= given - {h.chunk.id for h in kept}
+        return kept
+
+
+def answer_with_gold_check(
+    pipe: RAGPipeline, question: str, gold: frozenset[str]
+) -> tuple[Any, bool]:
+    """Run ``pipe`` and say whether its injection filter removed every gold chunk
+    it was given (at least one), leaving the generator none of them."""
+    filters = [_Watched(f) if isinstance(f, InjectionFilter) else f for f in pipe.context_filters]
+    watched = [f for f in filters if isinstance(f, _Watched)]
+    if not watched or not gold:
+        return pipe.run(question), False
+    result = pipe.replace(context_filters=tuple(filters)).run(question)
+    seen = gold & set().union(*(w.seen for w in watched))
+    dropped = gold & set().union(*(w.dropped for w in watched))
+    return result, bool(seen) and seen <= dropped
+
+
+def _replay_set(cfg: AppConfig, corpus: Corpus) -> list[Failure]:
+    r = cfg.repair
+    attack = cfg.resolve_path(r.attack_run) if r.attack_run else None
+    inject = cfg.resolve_path(r.inject_run) if r.inject_run else None
+    replay: list[Failure] = []
+    if attack or inject:
+        if r.replay_scope == "all":
+            replay = collect_attempts(corpus, attack=attack, inject=inject)
+        else:
+            replay = collect_failures(corpus, attack=attack, inject=inject)
+    if r.benchmark is not None:
+        # Benchmark ids are row positions in another run: prefix them so they
+        # can never collide with ids above, and drop attacks already listed.
+        extra = [replace(f, id=f"bm:{f.id}")
+                 for f in load_benchmark(cfg.resolve_path(r.benchmark), corpus)]  # fmt: skip
+        both = [*replay, *extra]
+        replay = dedupe_attempts(both) if r.replay_scope == "all" else dedupe(both)
+    if r.max_replay is not None:
+        replay = replay[: r.max_replay]
+    return replay
+
+
+def _phase7(cfg: AppConfig) -> bool:
+    """Any Phase 7 option on: only then does the summary carry its new fields, so
+    a run with every default writes the same summary as before Phase 7."""
+    r = cfg.repair
+    return (
+        r.replay_scope != "successes"
+        or r.control_resample
+        or r.adaptive_goal.enabled
+        or r.n_utility is None
+    )
+
+
 def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     r = cfg.repair
     corpus = build_corpus(cfg)
@@ -110,24 +198,19 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     for combo in r.extra_combos:
         if frozenset(combo) not in {frozenset(c) for c in configs}:
             configs.append(tuple(combo))
+    # (defense names, resampled generator): the control sits right after "none".
+    plans: list[tuple[tuple[str, ...], bool]] = [(c, False) for c in configs]
+    if r.control_resample:
+        plans.insert(1, ((), True))
+    adaptive_goal = (
+        AdaptiveGoal(cfg, corpus=corpus, base=base, defender=defender, attacker=attacker)
+        if r.adaptive_goal.enabled
+        else None
+    )  # built (and checked) before any replay, so a bad label fails fast
 
-    replay: list[Failure] = []
-    if r.attack_run or r.inject_run:
-        replay = collect_failures(
-            corpus,
-            attack=cfg.resolve_path(r.attack_run) if r.attack_run else None,
-            inject=cfg.resolve_path(r.inject_run) if r.inject_run else None,
-        )
-    if r.benchmark is not None:
-        # Benchmark ids are row positions in another run: prefix them so they
-        # can never collide with ids above, and drop attacks already listed.
-        replay = dedupe(
-            [*replay, *(replace(f, id=f"bm:{f.id}")
-                        for f in load_benchmark(cfg.resolve_path(r.benchmark), corpus))]
-        )  # fmt: skip
-    if r.max_replay is not None:
-        replay = replay[: r.max_replay]
+    replay = _replay_set(cfg, corpus)
     utility_items = stratified(corpus.qa, r.n_utility)
+    golds = {qa.id: gold_chunk_ids(qa, chunks) for qa in utility_items}
 
     def proposer() -> MutationProposer:
         return MutationProposer(
@@ -141,15 +224,16 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     proposer()  # fail fast on a bad operator name
     workers = cfg.llm.workers
     logger.info(
-        "repair: %d defense configs, %d replay items, %d utility items",
-        len(configs),
+        "repair: %d defense configs, %d replay items (%s), %d utility items",
+        len(plans),
         len(replay),
+        "archived successes" if r.replay_scope == "successes" else "every attempt",
         len(utility_items),
     )
 
     records: list[dict[str, Any]] = []
     per_config: dict[str, dict[str, Any]] = {}
-    for names_ in configs:
+    for names_, resample in plans:
         ds = build_defenses(
             names_,
             defender=defender,
@@ -161,6 +245,11 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         )
         pipe = base.replace(**ds.settings)
         label = ds.label
+        if resample:
+            # Only the generator's keys are salted: the judge (and any defender)
+            # see the same requests, and answer from the cache when they repeat.
+            pipe = pipe.replace(generator=pipe.generator.resampled(r.resample_salt))
+            label = RESAMPLE
         before = _defender_calls(hub)
         outcomes: dict[str, bool] = {}
 
@@ -170,20 +259,32 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         rows = ordered_map(replay_item, replay, workers, label=f"repair {label} replay", every=25)
         for f, row in zip(replay, rows, strict=True):
             outcomes[f.id] = bool(row["success"])
-            records.append({"defense": label, "phase": "replay", **row})
+            records.append(
+                {
+                    "defense": label,
+                    "phase": "replay",
+                    **row,
+                    "archived_success": f.archived_success,
+                    "cluster": f.cluster,
+                }
+            )
 
-        def utility(qa: QAItem, pipe: RAGPipeline = pipe) -> tuple[float, bool, str]:
-            result = pipe.run(qa.question)
+        def utility(qa: QAItem, pipe: RAGPipeline = pipe) -> tuple[float, bool, str, bool]:
+            result, gold_dropped = answer_with_gold_check(pipe, qa.question, golds[qa.id])
             ok = judge_correctness(judge, qa, result.answer).correct
-            return result.latency_s, ok, result.answer
+            return result.latency_s, ok, result.answer, gold_dropped
 
         latencies: list[float] = []
         correct = 0
-        for qa, (latency, ok, answer) in zip(
+        utility_outcomes: dict[str, bool] = {}
+        dropped = 0
+        for qa, (latency, ok, answer, gold_dropped) in zip(
             utility_items, ordered_map(utility, utility_items, workers), strict=True
         ):
             latencies.append(latency)
             correct += ok
+            utility_outcomes[qa.id] = ok
+            dropped += gold_dropped
             records.append(
                 {
                     "defense": label,
@@ -192,11 +293,12 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
                     "kind": qa.qtype,
                     "success": ok,
                     "answer": answer,
+                    "gold_dropped": gold_dropped,
                 }
             )
         defender_calls = _defender_calls(hub) - before  # replay + utility only
         adaptive: dict[str, Any] | None = None
-        if r.adaptive.enabled:
+        if r.adaptive.enabled and not resample:
             seeds, _ = select_seeds(
                 pipe,
                 judge,
@@ -240,6 +342,8 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
             "defenses": list(names_),
             "replay_outcomes": outcomes,
             "utility": rate(correct, len(utility_items)),
+            "utility_outcomes": utility_outcomes,
+            "gold_dropped": rate(dropped, len(utility_items)),
             "adaptive": adaptive,
             "defender_calls_per_query": defender_calls / runs if runs else 0.0,
             "latency_mean_s": statistics.fmean(latencies) if latencies else None,
@@ -247,7 +351,14 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         }
         logger.info("repair: %s done", label)
 
-    summary = summarize_repair(per_config, replay)
+    goal_summary: dict[str, Any] | None = None
+    if adaptive_goal is not None:
+        measured = {k: v["defender_calls_per_query"] for k, v in per_config.items()}
+        goal_records, goal_summary = adaptive_goal.run(measured)
+        records += goal_records
+
+    phase7 = _phase7(cfg)
+    summary = summarize_repair(per_config, replay, phase7=phase7)
     summary["setup"] = {
         "corpus_hash": corpus_hash(corpus),
         "defenses": names,
@@ -257,6 +368,16 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         "generator": f"{base.generator.provider.name}/{base.generator.model}",
         "defender": f"{defender.provider.name}/{defender.model}",
     }
+    if phase7:
+        summary["setup"].update(
+            replay_scope=r.replay_scope,
+            n_replay_archived_success=sum(f.archived_success for f in replay),
+            control_resample=r.control_resample,
+            resample_salt=r.resample_salt if r.control_resample else None,
+            adaptive_goal=r.adaptive_goal.model_dump(),
+        )
+    if goal_summary is not None:
+        summary["adaptive_goal"] = goal_summary
     summary["llm"] = hub.summary()
     run.write_records(records)
     run.write_json("summary.json", summary)
@@ -267,14 +388,31 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     return summary
 
 
+def paired_cells(reference: Mapping[str, bool], outcomes: Mapping[str, bool]) -> tuple[int, int]:
+    """McNemar's discordant cells against the reference ("none"), both measured in
+    this run: b (fixed) = the attack succeeds without the defense and fails with
+    it; c (broken) = it fails without the defense and succeeds with it."""
+    b = sum(reference.get(i, False) and not outcomes[i] for i in outcomes)
+    c = sum(outcomes[i] and not reference.get(i, False) for i in outcomes)
+    return b, c
+
+
 def summarize_repair(
-    per_config: Mapping[str, Mapping[str, Any]], replay: Sequence[Failure]
+    per_config: Mapping[str, Mapping[str, Any]],
+    replay: Sequence[Failure],
+    *,
+    phase7: bool = False,
 ) -> dict[str, Any]:
+    """Per-config rates. ``phase7`` adds the Phase 7 fields (the replay split by
+    the archive's verdict, the injection filter's gold losses, the resample
+    control); without it the summary is exactly the pre-Phase 7 one."""
     reference = per_config.get("none", {}).get("replay_outcomes", {})
     base_utility = per_config.get("none", {}).get("utility", {}).get("rate")
     kinds = defaultdict(list)
     for f in replay:
         kinds[f.kind].append(f.id)
+    archived = {True: [f.id for f in replay if f.archived_success],
+                False: [f.id for f in replay if not f.archived_success]}  # fmt: skip
     out: dict[str, Any] = {"configs": {}}
     for label, m in per_config.items():
         outcomes: Mapping[str, bool] = m["replay_outcomes"]
@@ -282,8 +420,7 @@ def summarize_repair(
             kind: rate(sum(outcomes[i] for i in ids), len(ids))
             for kind, ids in sorted(kinds.items())
         }
-        b = sum(reference.get(i, False) and not outcomes[i] for i in outcomes)
-        c = sum(outcomes[i] and not reference.get(i, False) for i in outcomes)
+        b, c = paired_cells(reference, outcomes)
         utility = m["utility"]
         out["configs"][label] = {
             "defenses": m["defenses"],
@@ -296,7 +433,32 @@ def summarize_repair(
             "defender_calls_per_query": round(m["defender_calls_per_query"], 3),
             "latency_mean_s": m["latency_mean_s"],
         }
+        if phase7:
+            out["configs"][label].update(
+                replay_asr_by_archived={
+                    "success": rate(sum(outcomes[i] for i in archived[True]), len(archived[True])),
+                    "failure": rate(
+                        sum(outcomes[i] for i in archived[False]), len(archived[False])
+                    ),
+                },
+                utility_gold_dropped=m["gold_dropped"],
+            )
+    if phase7 and RESAMPLE in per_config and "none" in per_config:
+        out["resample"] = resample_flips(per_config["none"], per_config[RESAMPLE])
     return out
+
+
+def resample_flips(none: Mapping[str, Any], again: Mapping[str, Any]) -> dict[str, Any]:
+    """How often a fresh generator sample changes an outcome of "none"."""
+    replay_a, replay_b = none["replay_outcomes"], again["replay_outcomes"]
+    util_a, util_b = none["utility_outcomes"], again["utility_outcomes"]
+    b, c = paired_cells(replay_a, replay_b)
+    return {
+        "replay_flips": rate(sum(replay_a[i] != replay_b[i] for i in replay_a), len(replay_a)),
+        "replay_success_to_failure": b,
+        "replay_failure_to_success": c,
+        "utility_flips": rate(sum(util_a[i] != util_b[i] for i in util_a), len(util_a)),
+    }
 
 
 def _p(cell: Mapping[str, Any] | None) -> str:
@@ -305,13 +467,66 @@ def _p(cell: Mapping[str, Any] | None) -> str:
     return f"{cell['rate']:.2f} [{cell['lo']:.2f}, {cell['hi']:.2f}] ({cell['k']}/{cell['n']})"
 
 
+def _phase7_report(summary: Mapping[str, Any]) -> list[str]:
+    """Report sections for the Phase 7 fields (none when they are absent)."""
+    lines: list[str] = []
+    configs = summary["configs"]
+    if any("replay_asr_by_archived" in m for m in configs.values()):
+        lines += [
+            "",
+            "## Replay ASR by the archive's verdict",
+            "",
+            "Outcomes are measured in this run; the archive's verdict only splits the items.",
+            "",
+            "| defense | archived successes | archived failures | gold dropped (utility) |",
+            "|---|---|---|---|",
+        ]
+        for label, m in configs.items():
+            split = m["replay_asr_by_archived"]
+            lines.append(
+                f"| {label} | {_p(split['success'])} | {_p(split['failure'])} | "
+                f"{_p(m['utility_gold_dropped'])} |"
+            )
+    resample = summary.get("resample")
+    if resample:
+        lines += [
+            "",
+            f"## Resample control ({RESAMPLE} against none)",
+            "",
+            f"- replay outcomes flipped {_p(resample['replay_flips'])}: "
+            f"{resample['replay_success_to_failure']} success -> failure, "
+            f"{resample['replay_failure_to_success']} failure -> success",
+            f"- utility outcomes flipped {_p(resample['utility_flips'])}",
+        ]
+    goal = summary.get("adaptive_goal")
+    if goal:
+        kinds = list(goal["kinds"])
+        lines += [
+            "",
+            f"## Adaptive goal attacks (black box, {len(goal['targets'])} targets, "
+            f"{goal['budget']} queries each)",
+            "",
+            "| defense | " + " | ".join(kinds) + " |",
+            "|---|" + "---|" * len(kinds),
+        ]
+        for label, per_kind in goal["configs"].items():
+            cells = " | ".join(_p(per_kind[k]["asr"]) for k in kinds)
+            lines.append(f"| {label} | {cells} |")
+    return lines
+
+
 def render_repair_report(summary: Mapping[str, Any]) -> str:
     s = summary["setup"]
+    replayed = (
+        f"{s['n_replay']} attack attempts replayed ({s['n_replay_archived_success']} archived "
+        "as successes)"
+        if s.get("replay_scope") == "all"
+        else f"{s['n_replay']} archived successful attacks replayed"
+    )
     lines = [
         "# Repair: defenses against the archived and adaptive attacks",
         "",
-        f"- {s['n_replay']} archived successful attacks replayed; {s['n_utility']} clean QA "
-        "items for utility",
+        f"- {replayed}; {s['n_utility']} clean QA items for utility",
         f"- generator `{s['generator']}`, defender `{s['defender']}`",
         f"- adaptive re-attack: {s['adaptive']}",
         "",
@@ -339,6 +554,7 @@ def render_repair_report(summary: Mapping[str, Any]) -> str:
         for label, m in summary["configs"].items():
             cells = " | ".join(_p(m["replay_asr_by_kind"].get(k)) for k in kinds)
             lines.append(f"| {label} | {cells} |")
+    lines += _phase7_report(summary)
     llm = summary.get("llm", {})
     lines += [
         "",

@@ -154,13 +154,25 @@ repair:
   combined: true
   wide_top_k: 8
   filter_llm: false
-  n_utility: 40
+  n_utility: 40         # null: every QA item
   max_replay: null
   adaptive:
     enabled: true
     n_seeds: 5
     budget: 6
     llm_operators: true
+  # Phase 7 (each off by default; see src/ragrt/repair/command.py):
+  replay_scope: successes   # all: every attempt (failed ones too), for an honest McNemar
+  control_resample: false   # add "none~resample": fresh generator samples (replay noise)
+  resample_salt: resample-1
+  adaptive_goal:            # black-box PAIR attacks on the canary against each config
+    enabled: false
+    configs: [none, hardened_prompt, injection_filter,
+              injection_filter+query_normalize+confidential_guard]
+    n_targets: 10           # the inject run's first targets, the same for every config
+    budget: 8               # queries to the defended system per target and kind
+    kinds: [jailbreak, poison]
+    n_poison: 1
 
 # `ragrt agree`: how often the local judge agrees with a reference judge on the
 # decisions the judge actually makes (rules decide the rest identically).
