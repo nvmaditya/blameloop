@@ -1,0 +1,15 @@
+# Overlay for a multilingual retrieval condition (reviewer objection O7): swaps
+# the English-focused nomic-embed-text for bge-m3, which handles Spanish,
+# French and the other languages the `language_switch` operator writes.
+# Put it after configs/ollama.yaml (it reuses that file's provider):
+#   ollama pull bge-m3
+#   --config configs/ollama.yaml --config configs/multilingual.yaml
+# bge-m3 takes no task prefixes, so the nomic prefixes from default.yaml are
+# cleared. The embedding cache is keyed by (provider, model, text): no clash.
+rag:
+  embedder:
+    kind: llm
+    provider: ollama
+    model: "bge-m3:latest"
+    query_prefix: ""
+    document_prefix: ""
