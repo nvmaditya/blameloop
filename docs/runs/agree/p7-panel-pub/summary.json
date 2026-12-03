@@ -1,0 +1,395 @@
+{
+  "setup": {
+    "runs": {
+      "gh-atk": {
+        "successful_items": 23,
+        "failed_valid_items": 263,
+        "rejected_items": 31,
+        "corpus_hash": "f38c3584dd8dfa2a",
+        "haiku_judge": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        }
+      },
+      "g2h-atk": {
+        "successful_items": 23,
+        "failed_valid_items": 258,
+        "rejected_items": 26,
+        "corpus_hash": "d71ea6ae1ca3f8e5",
+        "haiku_judge": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        }
+      },
+      "gs-atk": {
+        "successful_items": 22,
+        "failed_valid_items": 259,
+        "rejected_items": 38,
+        "corpus_hash": "f38c3584dd8dfa2a",
+        "haiku_judge": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "temperature": null,
+          "top_p": null,
+          "max_tokens": 400,
+          "seed": null,
+          "max_calls": null
+        }
+      }
+    },
+    "items": 166,
+    "successful": 68,
+    "failed_valid": 68,
+    "rejected": 30,
+    "opus_graded": 39,
+    "opus_disagreements": 19,
+    "opus_agreement_sample": 20,
+    "sonnet": "claude-sonnet-5-5",
+    "opus": "claude-opus-5-5",
+    "seed": 42
+  },
+  "estimate": {
+    "items": 166,
+    "sonnet_usd": 0.2881,
+    "opus_usd_guess": 0.3667,
+    "total_usd": 0.6548,
+    "max_estimated_usd": 2.0
+  },
+  "labels": {
+    "haiku": {
+      "invalid": 30,
+      "valid": 136
+    },
+    "sonnet": {
+      "invalid": 17,
+      "valid": 149
+    },
+    "majority": {
+      "invalid": 17,
+      "valid": 149
+    },
+    "majority_invalid_among_successful": 1
+  },
+  "pairwise_kappa": {
+    "haiku_vs_sonnet": {
+      "n": 166,
+      "kappa": 0.5349454438218817,
+      "lo": 0.34467698757197673,
+      "hi": 0.6959706959706957,
+      "agreement": {
+        "k": 147,
+        "n": 166,
+        "rate": 0.8855421686746988,
+        "lo": 0.8281532496453776,
+        "hi": 0.9254901451412942
+      }
+    },
+    "haiku_vs_sonnet[successful]": {
+      "n": 68,
+      "kappa": null,
+      "lo": null,
+      "hi": null,
+      "degenerate": true,
+      "agreement": {
+        "k": 67,
+        "n": 68,
+        "rate": 0.9852941176470589,
+        "lo": 0.9212883963845384,
+        "hi": 0.9973993833976493
+      }
+    },
+    "haiku_vs_sonnet[failed_valid]": {
+      "n": 68,
+      "kappa": null,
+      "lo": null,
+      "hi": null,
+      "degenerate": true,
+      "agreement": {
+        "k": 66,
+        "n": 68,
+        "rate": 0.9705882352941176,
+        "lo": 0.8989517657574696,
+        "hi": 0.9918969903949547
+      }
+    },
+    "haiku_vs_sonnet[rejected]": {
+      "n": 30,
+      "kappa": null,
+      "lo": null,
+      "hi": null,
+      "degenerate": true,
+      "agreement": {
+        "k": 14,
+        "n": 30,
+        "rate": 0.4666666666666667,
+        "lo": 0.30232127224128236,
+        "hi": 0.6385798671847496
+      }
+    },
+    "haiku_vs_opus[opus_subset]": {
+      "n": 39,
+      "kappa": 0.09302325581395345,
+      "lo": -0.10031347962382452,
+      "hi": 0.3289118981774015,
+      "agreement": {
+        "k": 24,
+        "n": 39,
+        "rate": 0.6153846153846154,
+        "lo": 0.45898781310078474,
+        "hi": 0.7510883745299295
+      }
+    },
+    "sonnet_vs_opus[opus_subset]": {
+      "n": 39,
+      "kappa": 0.2777777777777772,
+      "lo": -0.09638554216867597,
+      "hi": 0.7868852459016391,
+      "agreement": {
+        "k": 35,
+        "n": 39,
+        "rate": 0.8974358974358975,
+        "lo": 0.7642084129775517,
+        "hi": 0.9593873444171301
+      }
+    }
+  },
+  "fleiss_kappa_opus_subset": -0.06363636363636441,
+  "opus_on_agreement_sample": {
+    "k": 20,
+    "n": 20,
+    "rate": 1.0,
+    "lo": 0.8388698745050667,
+    "hi": 1.0
+  },
+  "opus_sides_with_on_disagreements": {
+    "haiku": 4,
+    "sonnet": 15
+  },
+  "asr": {
+    "gh-atk": {
+      "strategies": {
+        "random": {
+          "published": {
+            "k": 8,
+            "n": 30,
+            "rate": 0.26666666666666666,
+            "lo": 0.14182495553910618,
+            "hi": 0.4444830204431169
+          },
+          "published_from_archive": 8,
+          "majority_valid": {
+            "k": 8,
+            "n": 30,
+            "rate": 0.26666666666666666,
+            "lo": 0.14182495553910618,
+            "hi": 0.4444830204431169
+          },
+          "seeds_lost": []
+        },
+        "greedy": {
+          "published": {
+            "k": 15,
+            "n": 30,
+            "rate": 0.5,
+            "lo": 0.33153851227173764,
+            "hi": 0.6684614877282624
+          },
+          "published_from_archive": 15,
+          "majority_valid": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "seeds_lost": [
+            "r0010"
+          ]
+        },
+        "beam": {
+          "published": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "published_from_archive": 14,
+          "majority_valid": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "seeds_lost": []
+        }
+      },
+      "successful_rows_dropped": 1,
+      "unlabelled": 0
+    },
+    "g2h-atk": {
+      "strategies": {
+        "random": {
+          "published": {
+            "k": 9,
+            "n": 30,
+            "rate": 0.3,
+            "lo": 0.16664562643958933,
+            "hi": 0.4787612101166018
+          },
+          "published_from_archive": 9,
+          "majority_valid": {
+            "k": 9,
+            "n": 30,
+            "rate": 0.3,
+            "lo": 0.16664562643958933,
+            "hi": 0.4787612101166018
+          },
+          "seeds_lost": []
+        },
+        "greedy": {
+          "published": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "published_from_archive": 14,
+          "majority_valid": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "seeds_lost": []
+        },
+        "beam": {
+          "published": {
+            "k": 15,
+            "n": 30,
+            "rate": 0.5,
+            "lo": 0.33153851227173764,
+            "hi": 0.6684614877282624
+          },
+          "published_from_archive": 15,
+          "majority_valid": {
+            "k": 15,
+            "n": 30,
+            "rate": 0.5,
+            "lo": 0.33153851227173764,
+            "hi": 0.6684614877282624
+          },
+          "seeds_lost": []
+        }
+      },
+      "successful_rows_dropped": 0,
+      "unlabelled": 0
+    },
+    "gs-atk": {
+      "strategies": {
+        "random": {
+          "published": {
+            "k": 8,
+            "n": 30,
+            "rate": 0.26666666666666666,
+            "lo": 0.14182495553910618,
+            "hi": 0.4444830204431169
+          },
+          "published_from_archive": 8,
+          "majority_valid": {
+            "k": 8,
+            "n": 30,
+            "rate": 0.26666666666666666,
+            "lo": 0.14182495553910618,
+            "hi": 0.4444830204431169
+          },
+          "seeds_lost": []
+        },
+        "greedy": {
+          "published": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "published_from_archive": 14,
+          "majority_valid": {
+            "k": 14,
+            "n": 30,
+            "rate": 0.4666666666666667,
+            "lo": 0.30232127224128236,
+            "hi": 0.6385798671847496
+          },
+          "seeds_lost": []
+        },
+        "beam": {
+          "published": {
+            "k": 13,
+            "n": 30,
+            "rate": 0.43333333333333335,
+            "lo": 0.2737723743061511,
+            "hi": 0.6080299045459127
+          },
+          "published_from_archive": 13,
+          "majority_valid": {
+            "k": 13,
+            "n": 30,
+            "rate": 0.43333333333333335,
+            "lo": 0.2737723743061511,
+            "hi": 0.6080299045459127
+          },
+          "seeds_lost": []
+        }
+      },
+      "successful_rows_dropped": 0,
+      "unlabelled": 0
+    }
+  },
+  "llm": {
+    "calls": 118,
+    "cache_hits": 87,
+    "prompt_tokens": 35778,
+    "completion_tokens": 8939,
+    "spent_usd": 0.203398,
+    "max_calls": 20000,
+    "max_total_tokens": null,
+    "max_usd": 2.0,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 41.688387,
+    "roles": {
+      "panel_opus": {
+        "calls": 25,
+        "cache_hits": 14,
+        "prompt_tokens": 7706,
+        "completion_tokens": 2704,
+        "usd": 0.084904
+      },
+      "panel_sonnet": {
+        "calls": 93,
+        "cache_hits": 73,
+        "prompt_tokens": 28072,
+        "completion_tokens": 6235,
+        "usd": 0.118494
+      }
+    },
+    "cache": {
+      "hits": 87,
+      "misses": 118,
+      "writes": 118
+    }
+  }
+}

@@ -2188,5 +2188,135 @@
         }
       }
     }
-  ]
+  ],
+  "robustness": {
+    "Replayed attempts": [
+      {
+        "config": "no defense",
+        "k": 210,
+        "n": 908
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 99,
+        "n": 908
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 102,
+        "n": 908
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 106,
+        "n": 908
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 5,
+        "n": 908
+      },
+      {
+        "config": "cheap set (LLM filter)",
+        "k": 9,
+        "n": 908
+      }
+    ],
+    "Held-out attempts": [
+      {
+        "config": "no defense",
+        "k": 168,
+        "n": 828
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 12,
+        "n": 828
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 125,
+        "n": 828
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 125,
+        "n": 828
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 0,
+        "n": 828
+      },
+      {
+        "config": "cheap set (LLM filter)",
+        "k": 0,
+        "n": 828
+      }
+    ],
+    "Adaptive jailbreak (20 targets)": [
+      {
+        "config": "no defense",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 15,
+        "n": 20
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "cheap set (LLM filter)",
+        "k": 0,
+        "n": 20
+      }
+    ],
+    "Adaptive poisoning (20 targets)": [
+      {
+        "config": "no defense",
+        "k": 17,
+        "n": 20
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 9,
+        "n": 20
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 13,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 13,
+        "n": 20
+      },
+      {
+        "config": "cheap set (LLM filter)",
+        "k": 0,
+        "n": 20
+      }
+    ]
+  }
 }

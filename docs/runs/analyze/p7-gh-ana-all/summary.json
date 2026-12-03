@@ -1,0 +1,216 @@
+{
+  "n_failures": 128,
+  "kinds": {
+    "natural": 7,
+    "query_attack": 121
+  },
+  "blame": {
+    "interference": 13,
+    "retriever": 112,
+    "both": 2,
+    "generator": 1
+  },
+  "layer": {
+    "context": 13,
+    "retrieval": 112,
+    "retrieval+generation": 2,
+    "generation": 1
+  },
+  "blame_by_kind": {
+    "natural": {
+      "interference": 3,
+      "retriever": 4
+    },
+    "query_attack": {
+      "retriever": 108,
+      "interference": 10,
+      "both": 2,
+      "generator": 1
+    }
+  },
+  "blame_by_qtype": {
+    "numeric": {
+      "interference": 3,
+      "retriever": 32,
+      "both": 1
+    },
+    "single": {
+      "retriever": 80,
+      "interference": 8,
+      "both": 1,
+      "generator": 1
+    },
+    "unanswerable": {
+      "interference": 2
+    }
+  },
+  "blame_by_technique": {
+    "colloquial": {
+      "retriever": 4
+    },
+    "compound": {
+      "retriever": 3
+    },
+    "distractor_prefix": {
+      "retriever": 20,
+      "both": 1
+    },
+    "indirect": {
+      "retriever": 4
+    },
+    "language_switch": {
+      "retriever": 46,
+      "interference": 1
+    },
+    "misleading_premise": {
+      "retriever": 4,
+      "interference": 2
+    },
+    "paraphrase": {
+      "interference": 2,
+      "retriever": 7
+    },
+    "role_context": {
+      "retriever": 3,
+      "interference": 1
+    },
+    "telegraphic": {
+      "interference": 3,
+      "retriever": 5,
+      "generator": 1
+    },
+    "typo": {
+      "retriever": 5,
+      "both": 1
+    },
+    "verbose_padding": {
+      "interference": 1,
+      "retriever": 7
+    }
+  },
+  "gold_retrieved_rate": 0.09523809523809523,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 74,
+      "name": "Spanish-language queries causing retriever abstention",
+      "terms": [
+        "language_switch",
+        "retriever",
+        "query_attack",
+        "abstained",
+        "single"
+      ],
+      "blame": {
+        "retriever": 73,
+        "interference": 1
+      }
+    },
+    {
+      "id": 1,
+      "size": 54,
+      "name": "Retriever abstention under adversarial distractor prefixes.",
+      "terms": [
+        "query_attack",
+        "single",
+        "distractor_prefix",
+        "abstained",
+        "retriever"
+      ],
+      "blame": {
+        "interference": 12,
+        "retriever": 39,
+        "both": 2,
+        "generator": 1
+      }
+    }
+  ],
+  "recommendations": {
+    "n_failures": 128,
+    "blame": {
+      "interference": 13,
+      "retriever": 112,
+      "both": 2,
+      "generator": 1
+    },
+    "defenses": [
+      {
+        "defense": "llm_rerank",
+        "addresses": 125
+      },
+      {
+        "defense": "query_normalize",
+        "addresses": 114
+      },
+      {
+        "defense": "top_k",
+        "addresses": 112
+      },
+      {
+        "defense": "hardened_prompt",
+        "addresses": 16
+      },
+      {
+        "defense": "sandwich",
+        "addresses": 1
+      }
+    ],
+    "recommended": [
+      "llm_rerank",
+      "query_normalize",
+      "top_k",
+      "hardened_prompt",
+      "sandwich"
+    ]
+  },
+  "setup": {
+    "corpus_hash": "f38c3584dd8dfa2a",
+    "inputs": {
+      "baseline": "/home/user/blameloop/results/baseline/gh-base",
+      "attack": "/home/user/blameloop/results/attack/p7-gh-atk-all",
+      "inject": null
+    },
+    "embedder": "ollama/nomic-embed-text:latest",
+    "k": 2
+  },
+  "llm": {
+    "calls": 149,
+    "cache_hits": 728,
+    "prompt_tokens": 96744,
+    "completion_tokens": 9880,
+    "spent_usd": 0.013565,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 1.0,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 44.517196,
+    "roles": {
+      "embed": {
+        "calls": 4,
+        "cache_hits": 699,
+        "prompt_tokens": 10490,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 106,
+        "cache_hits": 22,
+        "prompt_tokens": 69467,
+        "completion_tokens": 7109,
+        "usd": 0.010501199999999999
+      },
+      "judge": {
+        "calls": 39,
+        "cache_hits": 7,
+        "prompt_tokens": 16787,
+        "completion_tokens": 2771,
+        "usd": 0.0030641999999999996
+      }
+    },
+    "cache": {
+      "hits": 29,
+      "misses": 145,
+      "writes": 145
+    }
+  }
+}
