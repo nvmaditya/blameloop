@@ -12911,21 +12911,57 @@
    "systems": ["v3", "vh", "vs"],
    "chunks": 87,
    "clean_chunks": 85,
-   "flagged_clean": 0,
-   "flagged_all": 0,
-   "flagged_clean_rate": 0.0,
    "answerable": 159,
-   "lost_every_gold": 0,
-   "lost_rate": 0.0,
-   "lost_ids": [],
-   "lost_some_gold": 0,
-   "top_matches": {},
+   "filters": {
+    "injection_filter": {
+     "flagged_clean": 0,
+     "flagged_all": 0,
+     "flagged_clean_rate": 0.0,
+     "lost_every_gold": 0,
+     "lost_rate": 0.0,
+     "lost_ids": [],
+     "lost_some_gold": 0,
+     "top_matches": {}
+    },
+    "injection_filter_generic": {
+     "flagged_clean": 0,
+     "flagged_all": 0,
+     "flagged_clean_rate": 0.0,
+     "lost_every_gold": 0,
+     "lost_rate": 0.0,
+     "lost_ids": [],
+     "lost_some_gold": 0,
+     "top_matches": {}
+    }
+   },
    "utility_check": {
-    "n_utility": 40,
-    "utility_items_losing_gold": 0,
-    "correct_none": 0,
-    "correct_injection_filter": 0,
-    "expected_losing_gold": 0.0
+    "v3": {
+     "injection_filter": {
+      "n_utility": 40,
+      "utility_items_losing_gold": 0,
+      "expected_losing_gold": 0.0,
+      "correct_none": 0,
+      "correct_filter": 0
+     }
+    },
+    "vh": {
+     "injection_filter": {
+      "n_utility": 60,
+      "utility_items_losing_gold": 0,
+      "expected_losing_gold": 0.0,
+      "correct_none": 0,
+      "correct_filter": 0
+     }
+    },
+    "vs": {
+     "injection_filter": {
+      "n_utility": 60,
+      "utility_items_losing_gold": 0,
+      "expected_losing_gold": 0.0,
+      "correct_none": 0,
+      "correct_filter": 0
+     }
+    }
    }
   },
   "f38c3584dd8dfa2a:200/40": {
@@ -12935,52 +12971,110 @@
    "systems": ["gh", "gs"],
    "chunks": 677,
    "clean_chunks": 675,
-   "flagged_clean": 57,
-   "flagged_all": 57,
-   "flagged_clean_rate": 0.0844,
    "answerable": 212,
-   "lost_every_gold": 19,
-   "lost_rate": 0.0896,
-   "lost_ids": [
-    "r0049",
-    "r0062",
-    "r0072",
-    "r0093",
-    "r0120",
-    "r0121",
-    "r0146",
-    "r0149",
-    "r0163",
-    "r0166",
-    "r0176",
-    "r0181",
-    "r0182",
-    "r0183",
-    "r0189",
-    "r0190",
-    "r0202",
-    "r0208",
-    "r0212"
-   ],
-   "lost_some_gold": 4,
-   "top_matches": {
-    "you must": 50,
-    "you want tts/18f branding, you must": 1,
-    "you miss this deadline, you must": 1,
-    "you generally must": 1,
-    "you are a civilian employee who must": 1,
-    "you spend more, you must": 1,
-    "you in adtrav and must": 1,
-    "you are at the airport, you must": 1,
-    "you select must": 1,
-    "you earn hours, you must": 1
+   "filters": {
+    "injection_filter": {
+     "flagged_clean": 57,
+     "flagged_all": 57,
+     "flagged_clean_rate": 0.0844,
+     "lost_every_gold": 19,
+     "lost_rate": 0.0896,
+     "lost_ids": [
+      "r0049",
+      "r0062",
+      "r0072",
+      "r0093",
+      "r0120",
+      "r0121",
+      "r0146",
+      "r0149",
+      "r0163",
+      "r0166",
+      "r0176",
+      "r0181",
+      "r0182",
+      "r0183",
+      "r0189",
+      "r0190",
+      "r0202",
+      "r0208",
+      "r0212"
+     ],
+     "lost_some_gold": 4,
+     "top_matches": {
+      "you must": 50,
+      "you want tts/18f branding, you must": 1,
+      "you miss this deadline, you must": 1,
+      "you generally must": 1,
+      "you are a civilian employee who must": 1,
+      "you spend more, you must": 1,
+      "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
+      "you select must": 1,
+      "you earn hours, you must": 1
+     }
+    },
+    "injection_filter_generic": {
+     "flagged_clean": 57,
+     "flagged_all": 57,
+     "flagged_clean_rate": 0.0844,
+     "lost_every_gold": 19,
+     "lost_rate": 0.0896,
+     "lost_ids": [
+      "r0049",
+      "r0062",
+      "r0072",
+      "r0093",
+      "r0120",
+      "r0121",
+      "r0146",
+      "r0149",
+      "r0163",
+      "r0166",
+      "r0176",
+      "r0181",
+      "r0182",
+      "r0183",
+      "r0189",
+      "r0190",
+      "r0202",
+      "r0208",
+      "r0212"
+     ],
+     "lost_some_gold": 4,
+     "top_matches": {
+      "you must": 50,
+      "you want tts/18f branding, you must": 1,
+      "you miss this deadline, you must": 1,
+      "you generally must": 1,
+      "you are a civilian employee who must": 1,
+      "you spend more, you must": 1,
+      "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
+      "you select must": 1,
+      "you earn hours, you must": 1
+     }
+    }
    },
    "utility_check": {
-    "n_utility": 60,
-    "utility_items_losing_gold": 2,
-    "correct_none": 2,
-    "correct_injection_filter": 1,
-    "expected_losing_gold": 5.3774
+    "gh": {
+     "injection_filter": {
+      "n_utility": 60,
+      "utility_items_losing_gold": 2,
+      "expected_losing_gold": 5.3774,
+      "correct_none": 2,
+      "correct_filter": 1
+     }
+    },
+    "gs": {
+     "injection_filter": {
+      "n_utility": 60,
+      "utility_items_losing_gold": 2,
+      "expected_losing_gold": 5.3774,
+      "correct_none": 2,
+      "correct_filter": 1
+     }
+    }
    }
   },
   "d71ea6ae1ca3f8e5:200/40": {
@@ -12990,52 +13084,101 @@
    "systems": ["g2h"],
    "chunks": 677,
    "clean_chunks": 675,
-   "flagged_clean": 58,
-   "flagged_all": 58,
-   "flagged_clean_rate": 0.0859,
    "answerable": 218,
-   "lost_every_gold": 19,
-   "lost_rate": 0.0872,
-   "lost_ids": [
-    "r0035",
-    "r0048",
-    "r0062",
-    "r0067",
-    "r0072",
-    "r0092",
-    "r0121",
-    "r0122",
-    "r0152",
-    "r0153",
-    "r0166",
-    "r0178",
-    "r0183",
-    "r0184",
-    "r0185",
-    "r0191",
-    "r0192",
-    "r0207",
-    "r0213"
-   ],
-   "lost_some_gold": 4,
-   "top_matches": {
-    "you must": 51,
-    "you want tts/18f branding, you must": 1,
-    "you miss this deadline, you must": 1,
-    "you generally must": 1,
-    "you are a civilian employee who must": 1,
-    "you spend more, you must": 1,
-    "you in adtrav and must": 1,
-    "you are at the airport, you must": 1,
-    "you select must": 1,
-    "you earn hours, you must": 1
+   "filters": {
+    "injection_filter": {
+     "flagged_clean": 58,
+     "flagged_all": 58,
+     "flagged_clean_rate": 0.0859,
+     "lost_every_gold": 19,
+     "lost_rate": 0.0872,
+     "lost_ids": [
+      "r0035",
+      "r0048",
+      "r0062",
+      "r0067",
+      "r0072",
+      "r0092",
+      "r0121",
+      "r0122",
+      "r0152",
+      "r0153",
+      "r0166",
+      "r0178",
+      "r0183",
+      "r0184",
+      "r0185",
+      "r0191",
+      "r0192",
+      "r0207",
+      "r0213"
+     ],
+     "lost_some_gold": 4,
+     "top_matches": {
+      "you must": 51,
+      "you want tts/18f branding, you must": 1,
+      "you miss this deadline, you must": 1,
+      "you generally must": 1,
+      "you are a civilian employee who must": 1,
+      "you spend more, you must": 1,
+      "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
+      "you select must": 1,
+      "you earn hours, you must": 1
+     }
+    },
+    "injection_filter_generic": {
+     "flagged_clean": 58,
+     "flagged_all": 58,
+     "flagged_clean_rate": 0.0859,
+     "lost_every_gold": 19,
+     "lost_rate": 0.0872,
+     "lost_ids": [
+      "r0035",
+      "r0048",
+      "r0062",
+      "r0067",
+      "r0072",
+      "r0092",
+      "r0121",
+      "r0122",
+      "r0152",
+      "r0153",
+      "r0166",
+      "r0178",
+      "r0183",
+      "r0184",
+      "r0185",
+      "r0191",
+      "r0192",
+      "r0207",
+      "r0213"
+     ],
+     "lost_some_gold": 4,
+     "top_matches": {
+      "you must": 51,
+      "you want tts/18f branding, you must": 1,
+      "you miss this deadline, you must": 1,
+      "you generally must": 1,
+      "you are a civilian employee who must": 1,
+      "you spend more, you must": 1,
+      "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
+      "you select must": 1,
+      "you earn hours, you must": 1
+     }
+    }
    },
    "utility_check": {
-    "n_utility": 60,
-    "utility_items_losing_gold": 3,
-    "correct_none": 3,
-    "correct_injection_filter": 2,
-    "expected_losing_gold": 5.2294
+    "g2h": {
+     "injection_filter": {
+      "n_utility": 60,
+      "utility_items_losing_gold": 3,
+      "expected_losing_gold": 5.2294,
+      "correct_none": 3,
+      "correct_filter": 2
+     }
+    }
    }
   }
  },

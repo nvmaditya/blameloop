@@ -2,7 +2,7 @@
 
     uv run python scripts/paper_analysis.py
     uv run python scripts/paper_analysis.py --system gh=gh-atk,gh-inj,gh-ana,gh-rep \\
-        --system p7h=results/attack/p7-atk,results/inject/p7-inj,results/analyze/p7-ana,results/repair/p7-rep
+        --system p7h=results/attack/p7-atk,p7-inj,p7-ana,results/repair/p7-rep
 
 With no --system, the six published systems (v3, vh, vs, gh, gs, g2h) are read
 from --results. A --system value is NAME=ATTACK,INJECT,ANALYZE,REPAIR: run
@@ -53,7 +53,9 @@ def main(argv: list[str] | None = None) -> int:
         metavar="NAME=CONFIG[,CONFIG]",
         help="config overlays that build NAME's corpus and chunks (default: its manifest)",
     )
-    parser.add_argument("--tuning", default=",".join(TUNING), help="systems the blame map was tuned on")
+    parser.add_argument(
+        "--tuning", default=",".join(TUNING), help="systems the blame map was tuned on"
+    )
     parser.add_argument("--results", type=Path, default=ROOT / "results")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "analysis")
     parser.add_argument("--reps", type=int, default=REPS, help="bootstrap replicates")

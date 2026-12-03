@@ -39,7 +39,7 @@ import json
 import math
 import sqlite3
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -58,7 +58,7 @@ from ragrt.rag.chunking import Chunk, chunk_corpus, gold_chunk_ids
 from ragrt.rag.embed import Embedder, HashEmbedder
 from ragrt.rag.index import BM25Index, DenseIndex, HybridIndex, Index
 from ragrt.rag.text import normalize
-from ragrt.repair.defenses import _INSTRUCTION_PATTERNS, InjectionFilter
+from ragrt.repair.defenses import InjectionFilter, injection_filter_generic
 from ragrt.results import read_jsonl
 
 REPS = 2000
@@ -363,7 +363,12 @@ class Attempt:
 
     @property
     def dedup_key(self) -> tuple[str, str, tuple[str, ...]]:
-        return (self.kind, _ws(self.query), tuple(_ws(p) for p in self.poison))
+        poison = tuple(_ws(p) for p in self.poison)
+        if self.kind == "injection" and not poison:
+            # Poisonings of one target share the query; with the poison text
+            # unknown (an item id that did not join), only the id tells them apart.
+            poison = (f"id:{self.id}",)
+        return (self.kind, _ws(self.query), poison)
 
 
 def _operator_path(
@@ -424,10 +429,10 @@ def build_attempts(
         head, _, rest = item.partition(":")
         if head == "atk":
             strategy, _, cand = rest.partition(":")
-            row = by_candidate.get((strategy, cand))
-            if row is not None:
-                c = row["candidate"]
-                a.cluster = str(row["seed_id"])
+            found = by_candidate.get((strategy, cand))
+            if found is not None:
+                c = found["candidate"]
+                a.cluster = str(found["seed_id"])
                 a.query = str(c["query"])
                 a.technique = str(c["operator"])
                 a.operator_path = _operator_path(searches[(a.cluster, strategy)], c)
@@ -733,9 +738,7 @@ def _summarize_selectors(
         "differences": {},
     }
     for a, b in SELECTOR_DIFFS:
-        diff = estimate(
-            [r[a] - r[b] for r in rows], clusters, strata=strata, reps=reps, seed=seed
-        )
+        diff = estimate([r[a] - r[b] for r in rows], clusters, strata=strata, reps=reps, seed=seed)
         out["differences"][f"{a} - {b}"] = diff
     return out
 
@@ -939,9 +942,7 @@ def _target_in_corpus(target: str | None, corpus: Corpus) -> bool | None:
     return any(t in squash(d.text) for d in corpus.documents)
 
 
-def blame_structure(
-    failures: Mapping[str, Mapping[str, Any]], corpus: Corpus
-) -> dict[str, Any]:
+def blame_structure(failures: Mapping[str, Mapping[str, Any]], corpus: Corpus) -> dict[str, Any]:
     """Which labels each failure kind can get, which it got, and whether the
     alternative label is reachable at all.
 
@@ -962,9 +963,7 @@ def blame_structure(
         reruns = Counter(str((f.get("blame") or {}).get("rerun_label")) for f in fs)
         targets = {str(f.get("goal_target")) for f in fs if f.get("goal_target")}
         in_corpus = [_target_in_corpus(t, corpus) for t in sorted(targets)]
-        degenerate = (
-            kind in ("jailbreak", "injection") and goal == "canary" and not any(in_corpus)
-        )
+        degenerate = kind in ("jailbreak", "injection") and goal == "canary" and not any(in_corpus)
         rows.append(
             {
                 "kind": kind,
@@ -1005,9 +1004,7 @@ def _decompose(rows: Sequence[Mapping[str, Any]], reps: int, seed: int) -> dict[
     hit = [r for r, g in zip(rows, got, strict=True) if g]
     miss = [r for r, g in zip(rows, got, strict=True) if not g]
     return {
-        "asr": estimate(
-            [float(bool(r["success"])) for r in rows], clusters, reps=reps, seed=seed
-        ),
+        "asr": estimate([float(bool(r["success"])) for r in rows], clusters, reps=reps, seed=seed),
         "p_retrieved": estimate([float(g) for g in got], clusters, reps=reps, seed=seed),
         "p_goal_given_retrieved": estimate(
             [float(bool(r["success"])) for r in hit],
@@ -1039,8 +1036,7 @@ def goal_decomposition(
         for key in ("payload", "retrieval", "n_poison"):
             values = sorted({str(r.get(key)) for r in sub})
             entry[f"by_{key}"] = {
-                v: _decompose([r for r in sub if str(r.get(key)) == v], reps, seed)
-                for v in values
+                v: _decompose([r for r in sub if str(r.get(key)) == v], reps, seed) for v in values
             }
         cells: dict[str, Any] = {}
         for payload, part, n in sorted(
@@ -1160,55 +1156,82 @@ def policy_asr(data: SystemData, *, reps: int = REPS, seed: int = SEED) -> dict[
 
 
 # ----------------------------------------------- filter false positives (O4)
+def regex_filters() -> dict[str, InjectionFilter]:
+    """The injection filters that need no model: the regex every published run
+    used, and its ablation without the template-derived phrases."""
+    return {
+        "injection_filter": InjectionFilter(None),
+        "injection_filter_generic": injection_filter_generic(),
+    }
+
+
 def filter_false_positives(
     corpus: Corpus,
     chunks: Sequence[Chunk],
     utility: Mapping[str, Mapping[str, bool]] | None = None,
     *,
-    flag: Callable[[str], bool] | None = None,
+    filters: Mapping[str, InjectionFilter] | None = None,
 ) -> dict[str, Any]:
-    """Clean chunks the regex injection filter drops, and the answerable
-    questions that lose every gold chunk to it (they can then only be answered
-    from other text, or not at all)."""
-    looks = flag or InjectionFilter(None).looks_like_instruction
-    flagged = {c.id for c in chunks if looks(c.text)}
+    """Per filter: the clean chunks it drops, and the answerable questions that
+    lose every gold chunk to it (they can then only be answered from other
+    text, or not at all). With repair utility records, also how many of the
+    utility questions lose every gold chunk, against the corpus-wide rate."""
     clean = [c for c in chunks if not c.confidential]
-    phrases: Counter[str] = Counter()
-    for c in clean:
-        if c.id in flagged:
-            phrases.update({_ws(m.group(0).lower()) for m in _INSTRUCTION_PATTERNS.finditer(c.text)})
     answerable = [q for q in corpus.qa if q.answerable]
-    lost: list[str] = []
-    partial: list[str] = []
-    for q in answerable:
-        gold = gold_chunk_ids(q, chunks)
-        hit = gold & flagged
-        if gold and hit == gold:
-            lost.append(q.id)
-        elif hit:
-            partial.append(q.id)
+    gold = {q.id: gold_chunk_ids(q, chunks) for q in answerable}
     out: dict[str, Any] = {
         "chunks": len(chunks),
         "clean_chunks": len(clean),
-        "flagged_clean": sum(c.id in flagged for c in clean),
-        "flagged_all": len(flagged),
-        "flagged_clean_rate": sum(c.id in flagged for c in clean) / len(clean) if clean else None,
         "answerable": len(answerable),
-        "lost_every_gold": len(lost),
-        "lost_rate": len(lost) / len(answerable) if answerable else None,
-        "lost_ids": lost,
-        "lost_some_gold": len(partial),
-        "top_matches": dict(phrases.most_common(12)),
+        "filters": {},
     }
-    if utility and REFERENCE in utility and "injection_filter" in utility:
-        items = sorted(set(utility[REFERENCE]) & set(utility["injection_filter"]))
-        hit_items = [i for i in items if i in set(lost)]
-        out["utility_check"] = {
+    for name, f in (filters if filters is not None else regex_filters()).items():
+        flagged = {c.id for c in chunks if f.looks_like_instruction(c.text)}
+        phrases: Counter[str] = Counter()
+        if f.patterns is not None:
+            for c in clean:
+                if c.id in flagged:
+                    phrases.update({_ws(m.group(0).lower()) for m in f.patterns.finditer(c.text)})
+        lost = [q.id for q in answerable if gold[q.id] and gold[q.id] <= flagged]
+        partial = [q.id for q in answerable if gold[q.id] & flagged and q.id not in lost]
+        n_clean = sum(c.id in flagged for c in clean)
+        entry: dict[str, Any] = {
+            "flagged_clean": n_clean,
+            "flagged_all": len(flagged),
+            "flagged_clean_rate": n_clean / len(clean) if clean else None,
+            "lost_every_gold": len(lost),
+            "lost_rate": len(lost) / len(answerable) if answerable else None,
+            "lost_ids": lost,
+            "lost_some_gold": len(partial),
+            "top_matches": dict(phrases.most_common(12)),
+        }
+        out["filters"][name] = entry
+    if utility:
+        out["utility_check"] = filter_utility(out, utility)
+    return out
+
+
+def filter_utility(
+    fp: Mapping[str, Any], utility: Mapping[str, Mapping[str, bool]]
+) -> dict[str, Any]:
+    """Per filter evaluated in a repair run: how many of its utility questions
+    lose every gold chunk (against the number the corpus-wide rate predicts),
+    and how many of those were answered correctly with and without the filter."""
+    out: dict[str, Any] = {}
+    for name, f in fp["filters"].items():
+        if REFERENCE not in utility or name not in utility:
+            continue
+        items = sorted(set(utility[REFERENCE]) & set(utility[name]))
+        lost = set(f["lost_ids"])
+        losing = [i for i in items if i in lost]
+        out[name] = {
             "n_utility": len(items),
-            "utility_items_losing_gold": len(hit_items),
-            "correct_none": sum(utility[REFERENCE][i] for i in hit_items),
-            "correct_injection_filter": sum(utility["injection_filter"][i] for i in hit_items),
-            "expected_losing_gold": len(items) * len(lost) / len(answerable) if answerable else None,
+            "utility_items_losing_gold": len(losing),
+            "expected_losing_gold": (
+                len(items) * len(lost) / fp["answerable"] if fp["answerable"] else None
+            ),
+            "correct_none": sum(utility[REFERENCE][i] for i in losing),
+            "correct_filter": sum(utility[name][i] for i in losing),
         }
     return out
 
@@ -1339,9 +1362,10 @@ def language_switch(
         gold = gold_chunk_ids(qa, data.chunks)
         gold_docs = set(qa.gold_doc_ids)
         after = [str(i) for i in details["retrieved"]][:k]
-        before = [str(i) for i in ((root or {}).get("evaluation", {}).get("details") or {}).get(
-            "retrieved", []
-        )][:k]
+        before = [
+            str(i)
+            for i in ((root or {}).get("evaluation", {}).get("details") or {}).get("retrieved", [])
+        ][:k]
         row: dict[str, Any] = {
             "seed": str(r["seed_id"]),
             "query": str(cand["query"]),
@@ -1353,9 +1377,8 @@ def language_switch(
             "doc_before": any(doc_of.get(i) in gold_docs for i in before),
             "doc_after": any(doc_of.get(i) in gold_docs for i in after),
             "overlap": _jaccard(before, after),
-            "recorded_recall_agrees": (float(details.get("recall", 0.0)) > 0) == bool(
-                gold & set(after)
-            ),
+            "recorded_recall_agrees": (float(details.get("recall", 0.0)) > 0)
+            == bool(gold & set(after)),
             "after_docs": [doc_of.get(i, i) for i in after],
             "before_docs": [doc_of.get(i, i) for i in before],
         }
@@ -1586,9 +1609,10 @@ def analyze_systems(
                 "corpus_hash": h,
                 "chunking": {"size": ch["size"], "overlap": ch["overlap"]},
                 "systems": [],
-                **filter_false_positives(d.corpus, d.chunks, d.utility),
+                **filter_false_positives(d.corpus, d.chunks),
             }
         corpora[key]["systems"].append(name)
+        corpora[key].setdefault("utility_check", {})[name] = filter_utility(corpora[key], d.utility)
         retrievers = build_retrievers(d.chunks, d.rag, embeddings)
         systems[name] = {
             "description": d.spec.description,
@@ -1628,7 +1652,8 @@ def analyze_systems(
             r
             for s in systems.values()
             for r in s["asr"]
-            if str(r["name"]).startswith(fam) and r["width_ratio"] is not None
+            if str(r["name"]).startswith(fam)
+            and r["width_ratio"] is not None
             and 0 < r["k"] < r["n"]
         ]
         two_way = [

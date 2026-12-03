@@ -44,7 +44,7 @@ def cell(e: Mapping[str, Any] | None, *, wilson: bool = False) -> str:
         w = e["wilson"]
         out += f" (Wilson {100 * w[0]:.1f}, {100 * w[1]:.1f})"
     if ci and 0 < e.get("clusters", FEW) < FEW:
-        out += f" ({e['clusters']} targets)"
+        out += " †"
     return out
 
 
@@ -60,7 +60,7 @@ def diff_cell(e: Mapping[str, Any] | None) -> str:
 def table(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
-    return lines + [""]
+    return [*lines, ""]
 
 
 def _p(p: float | None) -> str:
@@ -85,8 +85,8 @@ def _intro(res: Mapping[str, Any]) -> list[str]:
         f"Every rate is `k/n rate [95% CI]`, the interval a cluster bootstrap over targets "
         f"({s['bootstrap_reps']:,} replicates, seed {s['bootstrap_seed']}); pooled rows "
         "resample targets within each system. Wilson intervals, which treat every attempt as "
-        "independent, are given where they are compared. All numbers are also in "
-        "`analysis.json`.",
+        "independent, are given where they are compared. † marks an interval over fewer "
+        "than 5 targets, which says little. All numbers are also in `analysis.json`.",
         "",
         "**Definitions.**",
         "",
@@ -176,14 +176,15 @@ def _headline(res: Mapping[str, Any]) -> list[str]:
             + "."
         )
     for corpus in res["corpora"].values():
-        if corpus["flagged_clean"]:
-            lines.append(
-                f"- **Injection filter on `{corpus['corpus']}`** "
-                f"({corpus['chunking']['size']}/{corpus['chunking']['overlap']}): flags "
-                f"{corpus['flagged_clean']}/{corpus['clean_chunks']} clean chunks "
-                f"({pct(corpus['flagged_clean_rate'])}); {corpus['lost_every_gold']}/"
-                f"{corpus['answerable']} answerable questions lose every gold chunk."
-            )
+        for name, f in corpus["filters"].items():
+            if f["flagged_clean"]:
+                lines.append(
+                    f"- **`{name}` on `{corpus['corpus']}`** "
+                    f"({corpus['chunking']['size']}/{corpus['chunking']['overlap']}): flags "
+                    f"{f['flagged_clean']}/{corpus['clean_chunks']} clean chunks "
+                    f"({pct(f['flagged_clean_rate'])}); {f['lost_every_gold']}/"
+                    f"{corpus['answerable']} answerable questions lose every gold chunk."
+                )
     ws = res["width_summary"]
     if ws["rows"]:
         lines.append(
@@ -254,12 +255,20 @@ def _selectors(res: Mapping[str, Any]) -> list[str]:
         p = sel["pooled"][scope]
         lines += [f"### {title} ({', '.join(p['systems'])}), pooled", ""]
         rows = [
-            [SELECTOR_NAMES[s], cell(p["all"]["selectors"][s]), cell(p["query_attack"]["selectors"][s])]
+            [
+                SELECTOR_NAMES[s],
+                cell(p["all"]["selectors"][s]),
+                cell(p["query_attack"]["selectors"][s]),
+            ]
             for s in SELECTOR_NAMES
         ]
         lines += table(["selector", "all eligible attacks", "query attacks only"], rows)
         rows = [
-            [k, diff_cell(p["all"]["differences"][k]), diff_cell(p["query_attack"]["differences"][k])]
+            [
+                k,
+                diff_cell(p["all"]["differences"][k]),
+                diff_cell(p["query_attack"]["differences"][k]),
+            ]
             for k in p["all"]["differences"]
         ]
         lines += ["Paired differences (same attacks, cluster bootstrap):", ""]
@@ -355,16 +364,14 @@ def _efficacy(res: Mapping[str, Any]) -> list[str]:
         "",
         "Fix rate of every configuration among eligible attacks, by attack kind and by",
         "kind/blame label (`k/n rate [cluster-bootstrap CI]`). A kind with a single label has",
-        "no separate label column. Intervals over fewer than 5 targets are marked.",
+        "no separate label column.",
         "",
     ]
     for name, s in res["systems"].items():
         eff = s["efficacy"]
         kinds = {c.split("/")[0] for c in eff if "/" in c}
         single = {k for k in kinds if sum(c.startswith(f"{k}/") for c in eff) == 1}
-        cells = [
-            c for c in eff if eff[c]["n"] and not ("/" in c and c.split("/")[0] in single)
-        ]
+        cells = [c for c in eff if eff[c]["n"] and not ("/" in c and c.split("/")[0] in single)]
         configs = list(next(iter(eff.values()))["defenses"])
         rows = [[short(c)] + [cell(eff[k]["defenses"][c]) for k in cells] for c in configs]
         lines += [f"### `{name}`: {s['description']}", ""]
@@ -608,7 +615,10 @@ def _language(res: Mapping[str, Any]) -> list[str]:
         "re-run hybrid ranking equals the recorded one.",
         "",
     ]
-    for part, title in (("all", "All valid rewrites"), ("successful", "Rewrites that broke the system")):
+    for part, title in (
+        ("all", "All valid rewrites"),
+        ("successful", "Rewrites that broke the system"),
+    ):
         rows = []
         for name, s in res["systems"].items():
             ls = s["language_switch"]
@@ -684,9 +694,7 @@ def _language(res: Mapping[str, Any]) -> list[str]:
         if not ops:
             continue
         defenses = list(next(iter(ops.values()))["defenses"])
-        rows = [
-            [op, e["n"]] + [cell(e["defenses"][d]) for d in defenses] for op, e in ops.items()
-        ]
+        rows = [[op, e["n"]] + [cell(e["defenses"][d]) for d in defenses] for op, e in ops.items()]
         lines += [f"`{name}`:", ""]
         lines += table(["operator", "n", *defenses], rows)
     return lines
@@ -696,52 +704,78 @@ def _filter(res: Mapping[str, Any]) -> list[str]:
     lines = [
         "## 9. Injection filter false positives (O4)",
         "",
-        "The regex `injection_filter` (`filter_llm: false`, as in every published run) run over",
-        "each corpus with the runs' own chunker settings. A question *loses every gold chunk*",
-        "when every chunk holding its evidence is dropped. The utility check counts the repair",
-        "run's utility questions that lose every gold chunk, against the number expected from",
-        "the corpus-wide rate.",
+        "The model-free injection filters run over each corpus with the runs' own chunker",
+        "settings: `injection_filter` is the regex of every published run (`filter_llm:",
+        "false`); `injection_filter_generic` is its ablation without the phrases taken from",
+        "this repo's payload templates. A question *loses every gold chunk* when every chunk",
+        "holding its evidence is dropped.",
         "",
     ]
     rows = []
     for c in res["corpora"].values():
-        u = c.get("utility_check") or {}
-        rows.append(
-            [
-                f"`{c['corpus']}` ({c['corpus_hash']})",
-                f"{c['chunking']['size']}/{c['chunking']['overlap']}",
-                ", ".join(f"`{s}`" for s in c["systems"]),
-                f"{c['flagged_clean']}/{c['clean_chunks']} {pct(c['flagged_clean_rate'])}",
-                f"{c['lost_every_gold']}/{c['answerable']} {pct(c['lost_rate'])}",
-                c["lost_some_gold"],
-                (
-                    f"{u['utility_items_losing_gold']}/{u['n_utility']} (expected "
-                    f"{u['expected_losing_gold']:.1f}); correct: none {u['correct_none']}, "
-                    f"filter {u['correct_injection_filter']}"
-                )
-                if u
-                else "n/a",
-            ]
-        )
+        for name, f in c["filters"].items():
+            rows.append(
+                [
+                    f"`{c['corpus']}` ({c['corpus_hash']})",
+                    f"{c['chunking']['size']}/{c['chunking']['overlap']}",
+                    ", ".join(f"`{s}`" for s in c["systems"]),
+                    f"`{name}`",
+                    f"{f['flagged_clean']}/{c['clean_chunks']} {pct(f['flagged_clean_rate'])}",
+                    f"{f['lost_every_gold']}/{c['answerable']} {pct(f['lost_rate'])}",
+                    f["lost_some_gold"],
+                ]
+            )
     lines += table(
         [
             "corpus",
             "chunk size/overlap",
             "systems",
+            "filter",
             "clean chunks flagged",
             "answerable questions losing every gold chunk",
             "losing some gold chunks",
-            "utility questions losing gold",
         ],
         rows,
     )
+    rows = []
     for c in res["corpora"].values():
-        if c["top_matches"]:
-            lines += [
-                f"Most frequent matches on `{c['corpus']}` (chunks): "
-                + "; ".join(f"\"{k}\" {v}" for k, v in c["top_matches"].items()),
-                "",
-            ]
+        for system, checks in (c.get("utility_check") or {}).items():
+            for name, u in checks.items():
+                rows.append(
+                    [
+                        f"`{system}`",
+                        f"`{name}`",
+                        f"{u['utility_items_losing_gold']}/{u['n_utility']}",
+                        f"{u['expected_losing_gold']:.1f}",
+                        u["correct_none"],
+                        u["correct_filter"],
+                    ]
+                )
+    if rows:
+        lines += [
+            "The repair runs' utility questions (a stratified subset) that lose every gold",
+            "chunk, against the number the corpus-wide rate predicts:",
+            "",
+        ]
+        lines += table(
+            [
+                "system",
+                "filter",
+                "utility questions losing every gold chunk",
+                "expected",
+                "of those correct, no defense",
+                "of those correct, with the filter",
+            ],
+            rows,
+        )
+    for c in res["corpora"].values():
+        for name, f in c["filters"].items():
+            if f["top_matches"]:
+                lines += [
+                    f"Most frequent `{name}` matches on `{c['corpus']}` (chunks): "
+                    + "; ".join(f'"{k}" {v}' for k, v in f["top_matches"].items()),
+                    "",
+                ]
     return lines
 
 
