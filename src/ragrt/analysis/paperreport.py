@@ -302,6 +302,75 @@ def _selectors(res: Mapping[str, Any]) -> list[str]:
         rows,
     )
     lines += _fisher(res)
+    lines += _selectors_grouped(res)
+    return lines
+
+
+_SIDE = ("selector", "all (LOSO)", "all (LOCO)", "query attacks (LOSO)", "query attacks (LOCO)")
+
+
+def _selectors_grouped(res: Mapping[str, Any]) -> list[str]:
+    """Leave one group (corpus) out next to leave one system out (when computed)."""
+    grouped = res.get("selectors_grouped")
+    if not grouped:
+        return []
+    loso, loco = res["selectors"], grouped
+    groups = "; ".join(f"{g}: {', '.join(m)}" for g, m in grouped["groups"].items())
+    lines = [
+        "### Leave one corpus out",
+        "",
+        "The same selectors, but every system of the scored system's group (the systems "
+        "built on one corpus) is held out together: the lookups and the best-overall defense "
+        f"learn only from the other groups. Groups: {groups}. LOSO = leave one system out "
+        "(above), LOCO = leave one corpus out.",
+        "",
+    ]
+    for scope, title in (("held_out", "Held-out systems"), ("all_systems", "All systems")):
+        a, b = loso["pooled"][scope], loco["pooled"][scope]
+        lines += [f"{title} ({', '.join(b['systems'])}), pooled:", ""]
+        rows = [
+            [
+                SELECTOR_NAMES[s],
+                cell(a["all"]["selectors"][s]),
+                cell(b["all"]["selectors"][s]),
+                cell(a["query_attack"]["selectors"][s]),
+                cell(b["query_attack"]["selectors"][s]),
+            ]
+            for s in SELECTOR_NAMES
+        ]
+        lines += table(_SIDE, rows)
+        rows = [
+            [
+                k,
+                diff_cell(a["all"]["differences"][k]),
+                diff_cell(b["all"]["differences"][k]),
+                diff_cell(a["query_attack"]["differences"][k]),
+                diff_cell(b["query_attack"]["differences"][k]),
+            ]
+            for k in b["all"]["differences"]
+        ]
+        lines += ["Paired differences (same attacks, cluster bootstrap):", ""]
+        lines += table(("difference", *_SIDE[1:]), rows)
+    rows = [
+        [f"`{name}`", s["group"], s["all"]["n"]]
+        + [cell(s["all"]["selectors"][k]) for k in SELECTOR_NAMES]
+        for name, s in loco["systems"].items()
+    ]
+    lines += ["Per system, all eligible attacks (LOCO):", ""]
+    lines += table(["system", "group", "n", *SELECTOR_NAMES], rows)
+    rows = []
+    for name, s in loco["systems"].items():
+        ch, before = s["choices"], loso["systems"][name]["choices"]
+        rows.append(
+            [
+                f"`{name}`",
+                ", ".join(s["others"]),
+                f"{', '.join(ch['best_overall'])} (LOSO: {', '.join(before['best_overall'])})",
+                "; ".join(f"{k}: {', '.join(v)}" for k, v in ch["kind_lookup"].items()),
+            ]
+        )
+    lines += ["What the LOCO selectors chose:", ""]
+    lines += table(["system", "learned from", "best overall", "kind lookup"], rows)
     return lines
 
 

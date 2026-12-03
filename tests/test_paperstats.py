@@ -29,6 +29,7 @@ from ragrt.analysis.paperstats import (
     parse_system,
     poison_retrieved,
     rounded,
+    system_groups,
     to_json,
 )
 from ragrt.data import build_velmora, corpus_hash
@@ -277,6 +278,48 @@ def test_leave_one_system_out_never_uses_the_scored_system() -> None:
     assert sa["all"]["selectors"]["blame_map"]["rate"] == 0.0
 
 
+def _only_fixer(prefix: str, fixer: str, n: int) -> list[Attempt]:
+    """n eligible attacks that ``fixer`` fixes and the other defense does not."""
+    return [
+        _attempt(
+            f"{prefix}{i}",
+            f"t{prefix}{i}",
+            {"none": True, "sandwich": fixer != "sandwich", "top_k": fixer != "top_k"},
+        )
+        for i in range(n)
+    ]
+
+
+def test_leave_one_group_out_never_learns_from_a_same_group_system() -> None:
+    # A and B share a corpus (group g) and only `sandwich` fixes their attacks; in
+    # C only `top_k` does. Leaving one system out, A learns sandwich from B;
+    # leaving its group out, A may learn from C alone.
+    systems = {
+        "A": _only_fixer("a", "sandwich", 4),
+        "B": _only_fixer("b", "sandwich", 4),
+        "C": _only_fixer("c", "top_k", 2),
+    }
+    loso = compare_selectors(systems, held_out=["A", "B", "C"], reps=20)
+    assert loso["systems"]["A"]["others"] == ["B", "C"]
+    assert loso["systems"]["A"]["choices"]["best_overall"] == ["sandwich"]
+    assert "group" not in loso["systems"]["A"]  # no groups: the output is unchanged
+    groups = {"g": ["A", "B"], "unused": ["Z"]}
+    loco = compare_selectors(systems, held_out=["A", "B", "C"], reps=20, groups=groups)
+    for name in ("A", "B"):
+        s = loco["systems"][name]
+        assert s["group"] == "g" and s["others"] == ["C"]
+        assert s["choices"]["best_overall"] == ["top_k"]
+        assert s["choices"]["kind_lookup"] == {"query_attack": ["top_k"]}
+        assert s["choices"]["kind_label_lookup"] == {"query_attack/retriever": ["top_k"]}
+        assert s["all"]["selectors"]["best_overall"]["rate"] == 0.0
+    c = loco["systems"]["C"]
+    assert c["group"] == "C" and c["others"] == ["A", "B"]
+    assert c["choices"]["best_overall"] == ["sandwich"]
+    assert system_groups(["A", "B", "C"], groups) == {"A": "g", "B": "g", "C": "C"}
+    with pytest.raises(ConfigError, match="two groups"):
+        system_groups(["A"], {"g": ["A"], "h": ["A"]})
+
+
 def test_selectors_share_ties_and_use_the_blame_map() -> None:
     attempt = _attempt("q", "t", {"none": True, "query_normalize": False, "llm_rerank": True})
     assert blame_map_choice(attempt, ["llm_rerank", "query_normalize"]) == "query_normalize"
@@ -447,6 +490,17 @@ def test_analyze_systems_end_to_end_on_synthetic_runs(tmp_path: Path) -> None:
     json.loads(to_json(data))  # valid JSON
     md = render_markdown(data)
     assert "## 2. Does blame pick the right defense?" in md and "`sb`" in md
+    assert "selectors_grouped" not in res and "Leave one corpus out" not in md
+    groups = {"g": ["sa"], "h": ["sb"]}
+    grouped = analyze_systems(
+        specs, root=tmp_path, tuning=["sa"], reps=50, embeddings=None, groups=groups
+    )
+    loco = grouped.pop("selectors_grouped")
+    assert grouped == res  # the groups only add a section
+    assert loco["groups"] == groups and "items" not in loco
+    assert loco["systems"]["sb"]["group"] == "h" and loco["systems"]["sb"]["others"] == ["sa"]
+    md = render_markdown(rounded({**grouped, "selectors_grouped": loco}))
+    assert "### Leave one corpus out" in md and "all (LOCO)" in md
 
 
 def test_parse_system_rejects_bad_specs(tmp_path: Path) -> None:
