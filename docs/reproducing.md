@@ -146,6 +146,8 @@ uv run ragrt repair $H --run-id p7-gh-rep-ho --set repair.inject_run=results/inj
 
 **The rewrite-validity judge panel**: `uv run ragrt agree --config configs/ollama.yaml --config configs/judge-panel.yaml --run-id p7-panel-pub --set "agree.panel.attack_runs=[results/attack/gh-atk,results/attack/g2h-atk,results/attack/gs-atk]"`.
 
+**Which replays a defense changed** (free, replay mode): `uv run python scripts/request_identity.py replay results/repair/p7-gh-rep-r2 results/repair/p7-gh-rep-hop results/repair/p7-gh-rep-q results/repair/p7-g2h-rep-all results/repair/p7-gs-rep-all results/repair/p7-ph-rep`, then `uv run python scripts/request_identity.py report` (writes `docs/analysis/request_identity.md`: requests unchanged per defense and kind, b and c on the attempts a defense changed against matched resampled controls, noise floors per kind).
+
 **Analysis and tables** (free): `uv run python scripts/paper_analysis.py` (selectors, cluster bootstrap, goal decomposition, filter false positives), `uv run python scripts/phase7_tables.py gh=results/repair/p7-gh-rep-all ...` (noise floor, paired replay, utility, adaptive) and `uv run python scripts/multilingual_retrieval.py` (bge-m3 against nomic on translated questions).
 
 Every Phase 7 run is in `docs/runs/` and in the release archive; `uv run python scripts/archive_runs.py verify p7` replays them all.

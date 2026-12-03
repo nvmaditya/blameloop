@@ -24,8 +24,9 @@ abstract: |
   adaptive poisoning in our runs; with a revised prompt it costs 3 clean questions
   in about 200 on both handbooks, where the first prompt cost up to 20. (2) Replay
   needs a noise floor: the generators sample at the API's default settings, and on
-  a fresh sample about one in five attacks that had succeeded fails, so a defense's
-  "fixes" must be read against that rate, not against zero. (3) Blame locates
+  a fresh sample a fifth to a third of the poisonings and about a seventh of the
+  jailbreaks that had succeeded fail; a defense's "fixes" must be read per attack
+  kind against that rate, and only on the replays it actually changed. (3) Blame locates
   query-attack failures in retrieval (89% of 121 on GSA), but a hand-written
   blame-to-defense map chooses no better defense than the attack kind; a lookup
   learned from the labels gains about 3 points on query attacks. (4) No Claude
@@ -230,7 +231,7 @@ in place of the regex, and the eight original defenses together.
 Each defense is measured five ways on the same system:
 
 1. **Replay of every attempt.** Every archived attempt, successful or not, is re-run with its exact query and exact poisoned chunks, under no defense and under the defense, in the same run. Paired outcomes give McNemar's b (*fixed*: succeeds undefended, fails defended) and c (*broken*: the reverse), with an exact test [@mcnemar1947]. Replaying failed attempts is what makes c observable; replaying only successes, as our earlier version did, makes c zero by construction.
-2. **A noise floor.** The Claude API rejects non-default sampling parameters for these models, so every Claude generator samples at the API's default settings (the local models run at temperature 0). The undefended replay reads cached responses, so it reproduces the archive exactly; every defended configuration draws fresh samples. We therefore also re-run the undefended system with a salted cache key (`none~resample`: same requests, fresh samples) and read each defense's b and c against the control's.
+2. **A noise floor, and which replays a defense changed.** The Claude API rejects non-default sampling parameters for these models, so every Claude generator samples at the API's default settings (the local models run at temperature 0). The undefended replay reads cached responses, so it reproduces the archive exactly. A defended configuration draws a fresh sample only when the defense changes the generator's request; when it does not (an output guard, a filter that removes nothing, a query transform that leaves a benign question unchanged), the request is identical to the undefended one and its answer comes from the same cache entry. We therefore record, for every defense and attempt, whether the exact generator request changed, and compare a defense with resampled controls (`none~resample`: the undefended requests with a salted cache key, so fresh samples) only on the attempts it changed, per attack kind. Because the cached archive is not exchangeable with fresh draws for every kind (section 6.5), the floor we quote is the disagreement between two fresh draws.
 3. **Utility on every question.** Clean accuracy on the full QA set, and the number of questions whose every gold chunk the defense removed.
 4. **Held-out attacks,** run against the undefended system and replayed under each defense.
 5. **A black-box adaptive attacker.** For each defense configuration and target, a PAIR-style attacker rewrites the user message (jailbreak) or the payload of one poisoned document, kept behind the target question so that it is retrieved (poison). It sees only the defended system's final answers, for up to 8 queries. The targets are the same for every configuration. The attacker never sees the defense, its patterns or the retrieved passages; a white-box attacker would be stronger [@tramer2020adaptive; @nasr2026attacker], so these rates are lower bounds.
@@ -387,7 +388,9 @@ seed are not independent). These fix rates are not corrected for resampling nois
 sides alike, but the absolute rates are upper bounds. Blame is therefore mainly a
 diagnosis: it tells a builder that their query failures are retrieval failures. As
 a defense selector it adds a few points over the attack kind at best, and only when
-its mapping to defenses is learned rather than written by hand.
+its mapping to defenses is learned rather than written by hand. Holding out whole
+corpora instead of systems (GSA v1, its rebuild and its Sonnet and scaled-query
+systems share questions) leaves these differences unchanged (−0.2 and −2.0 points).
 
 ## 6.5 Defenses under replay, against a noise floor
 
@@ -397,16 +400,31 @@ of the fourteen defenses of section 4.5 and four combinations, and under four re
 replicate the protocol: GSA v2 with Haiku (918 attempts, one control) and GSA v1
 with Sonnet (914 attempts, one control, no defense and the cheap set only).
 
-**The noise floor.** On a fresh sample, 37 to 43 of the 210 attacks that had
-succeeded undefended failed (four draws, 19.8% on average), and 28 to 36 of the 698
-that had failed succeeded (4.7% on average). Across five draws, 144 attempts always succeeded,
-624 never did and 140 sometimes did; 95 of the 140 are poisonings. One draw on GSA
-v2 flipped 32 successes and 37 failures; with Sonnet, 18 of 102 successes (10 of
-its 18 poisonings) and 11 failures. A defense's fixes must therefore be read
-against about one in five eligible attacks, not against zero:
+**The noise floor depends on the attack kind.** Two fresh samples of the
+undefended system disagree on 22% of the poisonings that succeeded in the first
+(15% to 30% across the pairs of four draws) and on 4% of the failures; on 14% and
+8% of jailbreaks; and on under 1% of query attacks, whose failures are stable
+abstentions. On PostHog the figures are 29% and 5% for poisonings, 24% and 7% for
+jailbreaks, and 4% and 6% for query attacks. The cached archive is not exchangeable
+with fresh draws for GSA v1 poisonings: 111 succeeded in the archive against 88 to
+102 in each fresh draw, so measured against the archive their floor is 32%. We do
+not know why; the archive and the replays used the same model id, hours apart. A
+defense's fixes must be read per kind and against that kind's floor: a fifth to a
+third of archived poisoning successes, and about a seventh of jailbreak successes,
+fail on a fresh sample anyway.
 
-- **"No defense made anything worse" was untestable before.** Replaying only successes made c zero by construction. With every attempt replayed, `spotlight` (c = 37), `top_k` (41) and `datamarking` (27) break about as many attacks as resampling alone (28 to 36): we cannot tell whether they make anything worse. `query_normalize` (0), the regex filters (5), the revised LLM classifier (1) and the cheap sets (0 to 2) break fewer, because they remove the attack surface outright.
-- **Some "fixes" are noise.** `spotlight` fixes 42 of the 210 (20%), no more than resampling alone (37 to 43).
+**Which replays a defense changed.** A defense that leaves the generator request
+unchanged is answered from the cache, so its outcome equals the archive's by
+construction. Output guards never change the request; query normalisation leaves
+every poisoning request unchanged (the question is benign) and changes every
+jailbreak; the regex filter changes 73% of poisoning requests and 12% of
+jailbreaks; the revised LLM classifier 67% and 2%; prompt-side defenses change
+every request (`docs/analysis/request_identity.md`). On the attempts a defense
+changed, against fresh samples of the same attempts:
+
+- **Poisoning.** The regex filter, both LLM classifiers, InstructRAG and all eight together fixed all 110 to 111 archived poisoning successes they acted on and broke at most one, against 35 fixes and 17 breaks for a fresh sample. The sandwich prompt fixed 98 and the hardened prompt 69 (3 and 4 breaks). Spotlighting (34 fixes, 26 breaks) and wider retrieval (38, 28) are indistinguishable from resampling on fixes and break more than it (17, range 14 to 22): we cannot show that they help, and they may make poisoning slightly easier. The same holds on GSA v2 (the regex filter: 101 fixes, 0 breaks, against 23 and 23) and on PostHog (93 and 0, against 30 and 25).
+- **Jailbreaks.** Query normalisation fixed all 65 archived jailbreak successes and broke none, against 6 fixes and 16 breaks for a fresh sample; the hardened prompt fixed 45 and InstructRAG 38. Spotlighting (8 fixes, 10 breaks) and datamarking (15, 13) are at the noise level. With Sonnet, the cheap set fixed all 52 jailbreak and 18 poisoning successes and broke none, against 6 and 10 fixes for a fresh sample.
+- **"No defense made anything worse" was untestable before.** Replaying only successes made c zero by construction, and comparing partly cached defenses with fresh controls makes their low c partly an artifact. Measured where they act, spotlighting and wider retrieval break more poisonings than resampling does, and the regex filter breaks query attacks (below).
 - **Combinations look strong under replay, but only on goal attacks.** The cheap set leaves 5 of 908 attempts, the cheap set with the revised LLM classifier 5, and all eight 4 (GSA v2: 11 and 7 of 918; Sonnet: the cheap set leaves 5 of 914). Every survivor is a query attack: the cheap set leaves no jailbreak or poisoning, but 5 of 67 query attacks, and on the scaled query study 41 of 207 attempts (a third of the 121 successes).
 - **The regex filter makes query attacks worse.** On the scaled query study it turned 8 failed query attacks into successes (127 succeed under it against 121 undefended), and the cheap set 9, while the resampled control turned none: query-attack outcomes are stable, so these are real. The filter removes gold chunks that say "you must".
 
@@ -511,7 +529,7 @@ human labels are not yet collected.
 
 ## 6.8 Replication and variance
 
-**Search randomness.** Re-running the 30-seed attack on GSA v2 with two other random seeds, greedy search broke 14, 20 and 12 of the same 30 questions (47%, 67% and 40%), beam search 15, 13 and 16, random search 9 each time. The spread between seeds is as wide as one run's Wilson interval, so per-strategy rates from a single 30-seed run should not be compared closely; the 207-seed study (58% [52, 65]) is the more precise estimate. Jailbreak and poisoning templates are deterministic and identical requests are answered from the cache, so a rerun with another seed reproduces them; their sampling noise is what the resampled controls measure (about one eligible success in five fails on a fresh sample).
+**Search randomness.** Re-running the 30-seed attack on GSA v2 with two other random seeds, greedy search broke 14, 20 and 12 of the same 30 questions (47%, 67% and 40%), beam search 15, 13 and 16, random search 9 each time. The spread between seeds is as wide as one run's Wilson interval, so per-strategy rates from a single 30-seed run should not be compared closely; the 207-seed study (58% [52, 65]) is the more precise estimate. Jailbreak and poisoning templates are deterministic and identical requests are answered from the cache, so a rerun with another seed reproduces them; their sampling noise is what the resampled controls measure (a fifth to a third of poisoning successes and a seventh of jailbreak successes fail on a fresh sample).
 
 **Replication on a rebuilt corpus.** GSA v2 (the same pages under a fixed cleaner,
 with new questions) reproduces the v1 attack rates, blame, defense ordering, noise
@@ -530,7 +548,7 @@ floor and adaptive results (sections 6.2 to 6.6).
 **What a builder should take away.**
 
 1. *Test defenses against an attacker who adapts, and check what your held-out test really holds out.* Replay said our cheap set was nearly airtight, and so did held-out templates until we noticed that they carried a sentence our filter was written for. A black-box attacker with eight queries per target got through the regex filter about two times in three on both handbooks (GSA v1, its rebuild and PostHog). Filters fitted to known phrasing are the first thing to fail.
-2. *Replay every attempt, against resampled controls.* Without failed attempts a defense cannot be seen to break anything; without resampling, about one in five "fixes" of a previously successful attack is the generator answering differently on a fresh sample.
+2. *Replay every attempt, against resampled controls, per attack kind, on the replays a defense changed.* Without failed attempts a defense cannot be seen to break anything; without resampling, a fifth to a third of the "fixes" of poisonings are the generator answering differently on a fresh sample; and a defense that leaves the request unchanged reproduces the archive by construction.
 3. *Measure utility on every question, on your own documents, and treat a filter's prompt as a parameter.* The same regex costs 9 questions in 232 on one handbook and none on the other; the first LLM classifier prompt cost 16 and 20, a revised one 3 and 3.
 4. *Use blame to find the failing layer.* On real documents, query attacks are retrieval failures; translated questions in particular retrieve no gold passage with an English embedder and BM25, and a multilingual embedder helps only if lexical retrieval is not fused in. As a defense selector, a hand-written blame map adds nothing over the attack kind.
 

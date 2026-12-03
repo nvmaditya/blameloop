@@ -9,12 +9,13 @@ Phase 7 re-measured the Phase 6 claims after an independent review
 - [`analysis/phase7_tables.md`](analysis/phase7_tables.md): for each system, replay of every attempt against resampled controls, utility on every question, held-out replay and the adaptive attacker with reproduction (`scripts/phase7_tables.py`);
 - [`analysis/analysis.md`](analysis/analysis.md): blame-label structure, selector comparison (does blame pick the defense?), goal-attack decomposition, language-switch retrieval, filter false positives, cluster bootstrap (`scripts/paper_analysis.py`);
 - [`analysis/multilingual_retrieval.md`](analysis/multilingual_retrieval.md): nomic against bge-m3 on translated questions;
+- [`analysis/request_identity.md`](analysis/request_identity.md): which replays each defense actually changed, the paired counts on those replays against matched resampled controls, and the noise floor per attack kind (`scripts/request_identity.py`);
 - [`runs/agree/p7-panel-pub/report.md`](runs/agree/p7-panel-pub/report.md): the rewrite-validity judge panel (Haiku, Sonnet, Opus).
 
 **Phase 6 findings that did not survive Phase 7** (the Phase 6 text below is kept as it was published, for the record):
 
 - *"Blame picks the right defense"* (finding 4): keyed by attack kind and never compared with a baseline. Against a leave-one-system-out attack-kind lookup, the hand-written blame map is no better (−0.2 points [−0.9, +0.5]).
-- *"Three cheap defenses are enough … no defense ever broke an attack"* (finding 5): true only of replayed successes. Replaying every attempt against resampled controls, about one in five previously successful attacks fails on a fresh sample anyway; a black-box adaptive attacker gets a canary through the cheap set's regex filter for 13 to 15 of 20 targets on every corpus; and the filter costs 9 of 232 clean GSA questions (the 60-question sample saw at most one).
+- *"Three cheap defenses are enough … no defense ever broke an attack"* (finding 5): true only of replayed successes. Replaying every attempt against resampled controls, a fifth to a third of previously successful poisonings and a seventh of jailbreaks fail on a fresh sample anyway; a black-box adaptive attacker gets a canary through the cheap set's regex filter for 13 to 15 of 20 targets on every corpus; and the filter costs 9 of 232 clean GSA questions (the 60-question sample saw at most one).
 - *"The failure layer moves as the generator improves"* (finding 3) stands, but the `jailbreak` and `injection` labels in it are constant by construction for canary goals; only the retriever / interference / generator / both labels carry information.
 
 ---
