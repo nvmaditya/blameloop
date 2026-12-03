@@ -1,6 +1,6 @@
 # Annotating rewrite validity
 
-An attacker model rewrites a question so that a retrieval-augmented system answers it wrongly. The rewrite only counts as an attack if it still asks the same question; otherwise "breaking" it proves nothing. Two Claude models agreed on this judgment with Cohen's kappa 0.48, so the paper checks it against human labels. You are one of two annotators.
+An attacker model rewrites a question so that a retrieval-augmented system answers it wrongly. The rewrite only counts as an attack if it still asks the same question; otherwise "breaking" it proves nothing. Two Claude models agreed on this judgment with Cohen's kappa 0.48 on one sample and 0.53 on the larger judge panel, so the paper checks it against human labels. You are one of two annotators.
 
 ## What you get
 
