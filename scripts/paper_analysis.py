@@ -54,6 +54,14 @@ def main(argv: list[str] | None = None) -> int:
         help="config overlays that build NAME's corpus and chunks (default: its manifest)",
     )
     parser.add_argument(
+        "--group",
+        action="append",
+        default=[],
+        metavar="NAME=SYS1,SYS2,...",
+        help="systems held out together by the selector comparison (e.g. one corpus); "
+        "adds a leave-one-group-out comparison (repeatable)",
+    )
+    parser.add_argument(
         "--tuning", default=",".join(TUNING), help="systems the blame map was tuned on"
     )
     parser.add_argument("--results", type=Path, default=ROOT / "results")
@@ -97,8 +105,24 @@ def main(argv: list[str] | None = None) -> int:
             raise ConfigError(f"system names must be unique, got {names}")
         tuning = [t for t in args.tuning.split(",") if t]
         embeddings = None if str(args.embeddings) == "none" else args.embeddings
+        groups: dict[str, list[str]] | None = None
+        for item in args.group:
+            name, sep, members = item.partition("=")
+            listed = [m.strip() for m in members.split(",") if m.strip()]
+            if not sep or not name.strip() or not listed:
+                raise ConfigError(f"--group wants NAME=SYS1,SYS2,..., got {item!r}")
+            groups = groups or {}
+            if name.strip() in groups:
+                raise ConfigError(f"--group {name.strip()!r} given twice")
+            groups[name.strip()] = listed
         result = analyze_systems(
-            specs, root=ROOT, tuning=tuning, reps=args.reps, seed=args.seed, embeddings=embeddings
+            specs,
+            root=ROOT,
+            tuning=tuning,
+            reps=args.reps,
+            seed=args.seed,
+            embeddings=embeddings,
+            groups=groups,
         )
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)

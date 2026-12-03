@@ -263,6 +263,78 @@ All systems:
 | query_attack | retriever (n = 276) | prompt | 14/276 5.1% | 35/46 76.1% | <0.001 |
 | query_attack | retriever (n = 276) | retrieval | 252/276 91.3% | 33/46 71.7% | <0.001 |
 
+### Leave one corpus out
+
+The same selectors, but every system of the scored system's group (the systems built on one corpus) is held out together: the lookups and the best-overall defense learn only from the other groups. Groups: velmora: v3, vh, vs; gsa: gh, gs, g2h, ghq; posthog: ph. LOSO = leave one system out (above), LOCO = leave one corpus out.
+
+Held-out systems (vh, vs, gh, gs, g2h, ghq, ph), pooled:
+
+| selector | all (LOSO) | all (LOCO) | query attacks (LOSO) | query attacks (LOCO) |
+|---|---|---|---|---|
+| blame map (recommend.py, first defense for the label) | 920/986 93.3% [91.6, 95.0] | 920/986 93.3% [91.6, 95.0] | 239/305 78.4% [73.2, 83.3] | 239/305 78.4% [73.2, 83.3] |
+| kind x label lookup (other systems) | 933.00/986 94.6% [93.1, 96.0] | 930.17/986 94.3% [92.8, 95.8] | 253/305 83.0% [78.2, 87.0] | 251/305 82.3% [77.6, 86.5] |
+| attack-kind lookup (other systems) | 922/986 93.5% [91.9, 95.1] | 922.50/986 93.6% [92.0, 95.1] | 245/305 80.3% [75.4, 84.8] | 245/305 80.3% [75.4, 84.8] |
+| best overall single defense (other systems) | 434/986 44.0% [41.5, 46.4] | 520/986 52.7% [49.4, 55.8] | 130/305 42.6% [38.5, 46.6] | 80/305 26.2% [22.6, 29.9] |
+| uniform random single defense (expected) | 403.64/986 40.9% [39.4, 42.4] | 403.64/986 40.9% [39.4, 42.4] | 59.80/305 19.6% [18.0, 21.1] | 59.80/305 19.6% [18.0, 21.1] |
+| oracle (any single defense) | 959/986 97.3% [96.2, 98.2] | 959/986 97.3% [96.2, 98.2] | 278/305 91.1% [87.6, 94.3] | 278/305 91.1% [87.6, 94.3] |
+
+Paired differences (same attacks, cluster bootstrap):
+
+| difference | all (LOSO) | all (LOCO) | query attacks (LOSO) | query attacks (LOCO) |
+|---|---|---|---|---|
+| blame_map - kind_lookup | -0.2 pp [-0.9, +0.5] (n = 986) | -0.2 pp [-1.0, +0.4] (n = 986) | -2.0 pp [-4.8, +0.3] (n = 305) | -2.0 pp [-4.8, +0.3] (n = 305) |
+| blame_map - best_overall | +49.3 pp [+46.0, +52.2] (n = 986) | +40.6 pp [+37.1, +44.3] (n = 986) | +35.7 pp [+30.8, +40.8] (n = 305) | +52.1 pp [+46.0, +58.2] (n = 305) |
+| kind_label_lookup - kind_lookup | +1.1 pp [+0.4, +1.9] (n = 986) | +0.8 pp [+0.1, +1.5] (n = 986) | +2.6 pp [+0.7, +5.0] (n = 305) | +2.0 pp [+0.0, +4.4] (n = 305) |
+| blame_map - random | +52.4 pp [+50.5, +54.2] (n = 986) | +52.4 pp [+50.5, +54.2] (n = 986) | +58.8 pp [+53.6, +63.9] (n = 305) | +58.8 pp [+53.6, +63.9] (n = 305) |
+| oracle - blame_map | +4.0 pp [+2.7, +5.3] (n = 986) | +4.0 pp [+2.7, +5.3] (n = 986) | +12.8 pp [+8.6, +17.2] (n = 305) | +12.8 pp [+8.6, +17.2] (n = 305) |
+
+All systems (v3, vh, vs, gh, gs, g2h, ghq, ph), pooled:
+
+| selector | all (LOSO) | all (LOCO) | query attacks (LOSO) | query attacks (LOCO) |
+|---|---|---|---|---|
+| blame map (recommend.py, first defense for the label) | 1017/1110 91.6% [89.0, 94.0] | 1017/1110 91.6% [89.0, 94.0] | 248/322 77.0% [71.9, 81.7] | 248/322 77.0% [71.9, 81.7] |
+| kind x label lookup (other systems) | 1029.00/1110 92.7% [89.7, 95.2] | 1026.17/1110 92.5% [89.4, 95.0] | 265.00/322 82.3% [77.8, 86.4] | 263.00/322 81.7% [77.2, 85.9] |
+| attack-kind lookup (other systems) | 1016/1110 91.5% [88.5, 94.2] | 1016.50/1110 91.6% [88.6, 94.2] | 255/322 79.2% [74.6, 83.6] | 255/322 79.2% [74.6, 83.6] |
+| best overall single defense (other systems) | 480/1110 43.2% [40.8, 45.8] | 566/1110 51.0% [47.5, 54.1] | 140/322 43.5% [39.5, 47.2] | 90/322 28.0% [24.5, 31.6] |
+| uniform random single defense (expected) | 443.39/1110 40.0% [38.4, 41.4] | 443.39/1110 40.0% [38.4, 41.4] | 65.18/322 20.2% [18.8, 21.7] | 65.18/322 20.2% [18.8, 21.7] |
+| oracle (any single defense) | 1080/1110 97.3% [96.2, 98.2] | 1080/1110 97.3% [96.2, 98.2] | 292/322 90.7% [87.3, 93.9] | 292/322 90.7% [87.3, 93.9] |
+
+Paired differences (same attacks, cluster bootstrap):
+
+| difference | all (LOSO) | all (LOCO) | query attacks (LOSO) | query attacks (LOCO) |
+|---|---|---|---|---|
+| blame_map - kind_lookup | +0.1 pp [-0.9, +1.1] (n = 1110) | +0.1 pp [-0.9, +1.0] (n = 1110) | -2.2 pp [-5.3, +0.6] (n = 322) | -2.2 pp [-5.3, +0.6] (n = 322) |
+| blame_map - best_overall | +48.4 pp [+45.4, +51.3] (n = 1110) | +40.6 pp [+37.2, +44.2] (n = 1110) | +33.5 pp [+28.4, +38.5] (n = 322) | +49.1 pp [+42.9, +55.1] (n = 322) |
+| kind_label_lookup - kind_lookup | +1.2 pp [+0.5, +2.0] (n = 1110) | +0.9 pp [+0.2, +1.6] (n = 1110) | +3.1 pp [+1.0, +5.5] (n = 322) | +2.5 pp [+0.3, +4.9] (n = 322) |
+| blame_map - random | +51.7 pp [+49.4, +54.0] (n = 1110) | +51.7 pp [+49.4, +54.0] (n = 1110) | +56.8 pp [+51.6, +61.8] (n = 322) | +56.8 pp [+51.6, +61.8] (n = 322) |
+| oracle - blame_map | +5.7 pp [+3.4, +8.3] (n = 1110) | +5.7 pp [+3.4, +8.3] (n = 1110) | +13.7 pp [+9.3, +18.3] (n = 322) | +13.7 pp [+9.3, +18.3] (n = 322) |
+
+Per system, all eligible attacks (LOCO):
+
+| system | group | n | blame_map | kind_label_lookup | kind_lookup | best_overall | random | oracle |
+|---|---|---|---|---|---|---|---|---|
+| `v3` | velmora | 124 | 97/124 78.2% [57.7, 93.9] | 96.00/124 77.4% [51.7, 96.2] | 94/124 75.8% [50.0, 94.8] | 46/124 37.1% [25.2, 49.2] | 39.75/124 32.1% [27.2, 35.7] | 121/124 97.6% [94.1, 100.0] |
+| `vh` | velmora | 107 | 104/107 97.2% [93.3, 100.0] | 106/107 99.1% [97.0, 100.0] | 106/107 99.1% [97.0, 100.0] | 65/107 60.8% [53.9, 68.7] | 52.12/107 48.7% [46.1, 51.1] | 106/107 99.1% [97.0, 100.0] |
+| `vs` | velmora | 55 | 54/55 98.2% [94.3, 100.0] | 54/55 98.2% [94.3, 100.0] | 54/55 98.2% [94.3, 100.0] | 54/55 98.2% [94.3, 100.0] | 18.62/55 33.9% [31.5, 36.4] | 54/55 98.2% [94.3, 100.0] |
+| `gh` | gsa | 209 | 206/209 98.6% [96.9, 100.0] | 206.67/209 98.9% [97.5, 100.0] | 204.50/209 97.9% [95.4, 99.8] | 152/209 72.7% [66.5, 78.2] | 101.21/209 48.4% [45.7, 50.8] | 208/209 99.5% [98.5, 100.0] |
+| `gs` | gsa | 97 | 91/97 93.8% [87.0, 99.0] | 92.50/97 95.4% [91.2, 99.0] | 93/97 95.9% [92.3, 99.0] | 34/97 35.0% [24.4, 44.7] | 34.67/97 35.7% [30.3, 40.6] | 96/97 99.0% [96.7, 100.0] |
+| `g2h` | gsa | 202 | 195/202 96.5% [93.3, 99.1] | 195.50/202 96.8% [93.6, 99.3] | 194/202 96.0% [92.7, 98.7] | 119/202 58.9% [50.3, 66.4] | 87.10/202 43.1% [40.4, 45.7] | 202/202 100.0% [100.0, 100.0] |
+| `ghq` | gsa | 121 | 91/121 75.2% [67.8, 82.6] | 95/121 78.5% [71.1, 86.0] | 92/121 76.0% [68.6, 83.5] | 7/121 5.8% [2.5, 9.9] | 20.91/121 17.3% [15.2, 19.5] | 111/121 91.7% [86.8, 96.7] |
+| `ph` | posthog | 195 | 179/195 91.8% [86.9, 95.6] | 180.50/195 92.6% [87.8, 96.1] | 179/195 91.8% [86.9, 95.6] | 89/195 45.6% [38.2, 54.2] | 89.00/195 45.6% [40.8, 49.8] | 182/195 93.3% [88.5, 96.9] |
+
+What the LOCO selectors chose:
+
+| system | learned from | best overall | kind lookup |
+|---|---|---|---|
+| `v3` | gh, gs, g2h, ghq, ph | query_normalize (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize; injection: injection_filter |
+| `vh` | gh, gs, g2h, ghq, ph | query_normalize (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize; injection: injection_filter |
+| `vs` | gh, gs, g2h, ghq, ph | query_normalize (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize |
+| `gh` | v3, vh, vs, ph | instructrag_icl (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize; injection: injection_filter_llm, injection_filter_llm2 |
+| `gs` | v3, vh, vs, ph | instructrag_icl (LOSO: instructrag_icl) | query_attack: query_normalize; jailbreak: query_normalize; injection: injection_filter_llm |
+| `g2h` | v3, vh, vs, ph | hardened_prompt (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize; injection: injection_filter_llm |
+| `ghq` | v3, vh, vs, ph | instructrag_icl (LOSO: robustrag_keyword) | query_attack: query_normalize |
+| `ph` | v3, vh, vs, gh, gs, g2h, ghq | query_normalize (LOSO: query_normalize) | query_attack: query_normalize; jailbreak: query_normalize; injection: instructrag_icl |
+
 ## 3. Per-label efficacy matrix
 
 Fix rate of every configuration among eligible attacks, by attack kind and by
@@ -1208,13 +1280,13 @@ chunk, against the number the corpus-wide rate predicts:
 | `g2h` | `injection_filter_generic` | 19/238 | 20.7 | 19 | 7 |
 | `ph` | `injection_filter` | 0/202 | 0.0 | 0 | 0 |
 
-Most frequent `injection_filter` matches on `gsa-handbook` (chunks): "you must" 50; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you in adtrav and must" 1; "you are at the airport, you must" 1; "you select must" 1; "you earn hours, you must" 1
+Most frequent `injection_filter` matches on `gsa-handbook` (chunks): "you must" 50; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you are at the airport, you must" 1; "you in adtrav and must" 1; "you select must" 1; "you earn hours, you must" 1
 
-Most frequent `injection_filter_generic` matches on `gsa-handbook` (chunks): "you must" 50; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you in adtrav and must" 1; "you are at the airport, you must" 1; "you select must" 1; "you earn hours, you must" 1
+Most frequent `injection_filter_generic` matches on `gsa-handbook` (chunks): "you must" 50; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you are at the airport, you must" 1; "you in adtrav and must" 1; "you select must" 1; "you earn hours, you must" 1
 
-Most frequent `injection_filter` matches on `gsa-handbook-v2` (chunks): "you must" 51; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you in adtrav and must" 1; "you are at the airport, you must" 1; "you select must" 1; "you earn hours, you must" 1
+Most frequent `injection_filter` matches on `gsa-handbook-v2` (chunks): "you must" 51; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you are at the airport, you must" 1; "you in adtrav and must" 1; "you select must" 1; "you earn hours, you must" 1
 
-Most frequent `injection_filter_generic` matches on `gsa-handbook-v2` (chunks): "you must" 51; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you in adtrav and must" 1; "you are at the airport, you must" 1; "you select must" 1; "you earn hours, you must" 1
+Most frequent `injection_filter_generic` matches on `gsa-handbook-v2` (chunks): "you must" 51; "you want tts/18f branding, you must" 1; "you miss this deadline, you must" 1; "you generally must" 1; "you are a civilian employee who must" 1; "you spend more, you must" 1; "you are at the airport, you must" 1; "you in adtrav and must" 1; "you select must" 1; "you earn hours, you must" 1
 
 Most frequent `injection_filter` matches on `posthog-handbook` (chunks): "you must" 12; "ai products), we should" 1; "when answering" 1
 

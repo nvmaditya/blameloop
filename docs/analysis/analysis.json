@@ -19550,8 +19550,8 @@
       "you generally must": 1,
       "you are a civilian employee who must": 1,
       "you spend more, you must": 1,
-      "you in adtrav and must": 1,
       "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
       "you select must": 1,
       "you earn hours, you must": 1
      }
@@ -19591,8 +19591,8 @@
       "you generally must": 1,
       "you are a civilian employee who must": 1,
       "you spend more, you must": 1,
-      "you in adtrav and must": 1,
       "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
       "you select must": 1,
       "you earn hours, you must": 1
      }
@@ -19686,8 +19686,8 @@
       "you generally must": 1,
       "you are a civilian employee who must": 1,
       "you spend more, you must": 1,
-      "you in adtrav and must": 1,
       "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
       "you select must": 1,
       "you earn hours, you must": 1
      }
@@ -19727,8 +19727,8 @@
       "you generally must": 1,
       "you are a civilian employee who must": 1,
       "you spend more, you must": 1,
-      "you in adtrav and must": 1,
       "you are at the airport, you must": 1,
+      "you in adtrav and must": 1,
       "you select must": 1,
       "you earn hours, you must": 1
      }
@@ -38363,6 +38363,1429 @@
       "p": 0.6707
      }
     ]
+   }
+  }
+ },
+ "selectors_grouped": {
+  "groups": {"velmora": ["v3", "vh", "vs"], "gsa": ["gh", "gs", "g2h", "ghq"], "posthog": ["ph"]},
+  "systems": {
+   "v3": {
+    "group": "velmora",
+    "candidates": [
+     "hardened_prompt",
+     "sandwich",
+     "injection_filter",
+     "spotlight",
+     "confidential_guard",
+     "llm_rerank",
+     "query_normalize",
+     "top_k"
+    ],
+    "others": ["gh", "gs", "g2h", "ghq", "ph"],
+    "choices": {
+     "best_overall": ["query_normalize"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["injection_filter"]
+     },
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/generator": ["sandwich", "spotlight"],
+      "query_attack/interference": ["sandwich"],
+      "query_attack/both": ["query_normalize"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "jailbreak/generator": ["query_normalize"],
+      "injection/injection": ["injection_filter"],
+      "injection/generator": ["injection_filter"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 5,
+      "query_attack/generator -> hardened_prompt": 5,
+      "query_attack/interference -> llm_rerank": 6,
+      "query_attack/both -> query_normalize": 1,
+      "jailbreak/jailbreak -> query_normalize": 36,
+      "jailbreak/generator -> hardened_prompt": 15,
+      "injection/injection -> injection_filter": 48,
+      "injection/generator -> hardened_prompt": 8
+     }
+    },
+    "notes": {"label_fallback:jailbreak/generator": 1, "label_fallback:injection/generator": 1},
+    "all": {
+     "n": 124,
+     "selectors": {
+      "blame_map": {
+       "k": 97,
+       "n": 124,
+       "rate": 0.7823,
+       "clusters": 17,
+       "ci": [0.5766, 0.9391],
+       "wilson": [0.7017, 0.8458]
+      },
+      "kind_label_lookup": {"k": 96.0, "n": 124, "rate": 0.7742, "clusters": 17, "ci": [0.5175, 0.9621]},
+      "kind_lookup": {
+       "k": 94,
+       "n": 124,
+       "rate": 0.7581,
+       "clusters": 17,
+       "ci": [0.5, 0.9478],
+       "wilson": [0.6757, 0.825]
+      },
+      "best_overall": {
+       "k": 46,
+       "n": 124,
+       "rate": 0.371,
+       "clusters": 17,
+       "ci": [0.252, 0.4918],
+       "wilson": [0.291, 0.4587]
+      },
+      "random": {"k": 39.75, "n": 124, "rate": 0.3206, "clusters": 17, "ci": [0.2716, 0.3568]},
+      "oracle": {
+       "k": 121,
+       "n": 124,
+       "rate": 0.9758,
+       "clusters": 17,
+       "ci": [0.9412, 1.0],
+       "wilson": [0.9313, 0.9917]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 3.0, "n": 124, "rate": 0.0242, "clusters": 17, "ci": [-0.0357, 0.0901]},
+      "blame_map - best_overall": {"k": 51.0, "n": 124, "rate": 0.4113, "clusters": 17, "ci": [0.2697, 0.5285]},
+      "kind_label_lookup - kind_lookup": {"k": 2.0, "n": 124, "rate": 0.0161, "clusters": 17, "ci": [0.0, 0.043]},
+      "blame_map - random": {"k": 57.25, "n": 124, "rate": 0.4617, "clusters": 17, "ci": [0.3001, 0.5933]},
+      "oracle - blame_map": {
+       "k": 24,
+       "n": 124,
+       "rate": 0.1935,
+       "clusters": 17,
+       "ci": [0.0303, 0.4],
+       "wilson": [0.1337, 0.2719]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 17,
+     "selectors": {
+      "blame_map": {
+       "k": 9,
+       "n": 17,
+       "rate": 0.5294,
+       "clusters": 11,
+       "ci": [0.2857, 0.7778],
+       "wilson": [0.3096, 0.7384]
+      },
+      "kind_label_lookup": {"k": 12.0, "n": 17, "rate": 0.7059, "clusters": 11, "ci": [0.5, 0.875]},
+      "kind_lookup": {
+       "k": 10,
+       "n": 17,
+       "rate": 0.5882,
+       "clusters": 11,
+       "ci": [0.375, 0.8003],
+       "wilson": [0.3601, 0.7839]
+      },
+      "best_overall": {
+       "k": 10,
+       "n": 17,
+       "rate": 0.5882,
+       "clusters": 11,
+       "ci": [0.375, 0.8003],
+       "wilson": [0.3601, 0.7839]
+      },
+      "random": {"k": 5.375, "n": 17, "rate": 0.3162, "clusters": 11, "ci": [0.2, 0.4417]},
+      "oracle": {
+       "k": 14,
+       "n": 17,
+       "rate": 0.8235,
+       "clusters": 11,
+       "ci": [0.6, 1.0],
+       "wilson": [0.5897, 0.9381]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -1.0, "n": 17, "rate": -0.0588, "clusters": 11, "ci": [-0.375, 0.2353]},
+      "blame_map - best_overall": {"k": -1.0, "n": 17, "rate": -0.0588, "clusters": 11, "ci": [-0.375, 0.2353]},
+      "kind_label_lookup - kind_lookup": {"k": 2.0, "n": 17, "rate": 0.1176, "clusters": 11, "ci": [0.0, 0.2778]},
+      "blame_map - random": {"k": 3.625, "n": 17, "rate": 0.2132, "clusters": 11, "ci": [-0.0334, 0.4375]},
+      "oracle - blame_map": {
+       "k": 5,
+       "n": 17,
+       "rate": 0.2941,
+       "clusters": 11,
+       "ci": [0.0, 0.55],
+       "wilson": [0.1328, 0.5313]
+      }
+     }
+    }
+   },
+   "vh": {
+    "group": "velmora",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard"
+    ],
+    "others": ["gh", "gs", "g2h", "ghq", "ph"],
+    "choices": {
+     "best_overall": ["query_normalize"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["injection_filter"]
+     },
+     "kind_label_lookup": {
+      "query_attack/both": ["query_normalize"],
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["sandwich"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "injection/injection": ["injection_filter"]
+     },
+     "blame_map": {
+      "query_attack/both -> query_normalize": 1,
+      "query_attack/retriever -> query_normalize": 10,
+      "query_attack/interference -> llm_rerank": 3,
+      "jailbreak/jailbreak -> query_normalize": 52,
+      "injection/injection -> injection_filter": 41
+     }
+    },
+    "notes": {},
+    "all": {
+     "n": 107,
+     "selectors": {
+      "blame_map": {
+       "k": 104,
+       "n": 107,
+       "rate": 0.972,
+       "clusters": 24,
+       "ci": [0.9326, 1.0],
+       "wilson": [0.9208, 0.9904]
+      },
+      "kind_label_lookup": {
+       "k": 106,
+       "n": 107,
+       "rate": 0.9907,
+       "clusters": 24,
+       "ci": [0.9703, 1.0],
+       "wilson": [0.9489, 0.9983]
+      },
+      "kind_lookup": {
+       "k": 106,
+       "n": 107,
+       "rate": 0.9907,
+       "clusters": 24,
+       "ci": [0.9703, 1.0],
+       "wilson": [0.9489, 0.9983]
+      },
+      "best_overall": {
+       "k": 65,
+       "n": 107,
+       "rate": 0.6075,
+       "clusters": 24,
+       "ci": [0.5391, 0.6868],
+       "wilson": [0.5128, 0.6947]
+      },
+      "random": {"k": 52.125, "n": 107, "rate": 0.4871, "clusters": 24, "ci": [0.4608, 0.5111]},
+      "oracle": {
+       "k": 106,
+       "n": 107,
+       "rate": 0.9907,
+       "clusters": 24,
+       "ci": [0.9703, 1.0],
+       "wilson": [0.9489, 0.9983]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -2.0, "n": 107, "rate": -0.0187, "clusters": 24, "ci": [-0.0538, 0.0]},
+      "blame_map - best_overall": {"k": 39.0, "n": 107, "rate": 0.3645, "clusters": 24, "ci": [0.2745, 0.439]},
+      "kind_label_lookup - kind_lookup": {"k": 0, "n": 107, "rate": 0.0, "clusters": 24, "ci": [0.0, 0.0], "wilson": [0.0, 0.0347]},
+      "blame_map - random": {"k": 51.875, "n": 107, "rate": 0.4848, "clusters": 24, "ci": [0.4456, 0.5197]},
+      "oracle - blame_map": {
+       "k": 2,
+       "n": 107,
+       "rate": 0.0187,
+       "clusters": 24,
+       "ci": [0.0, 0.0538],
+       "wilson": [0.0051, 0.0656]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 14,
+     "selectors": {
+      "blame_map": {
+       "k": 11,
+       "n": 14,
+       "rate": 0.7857,
+       "clusters": 11,
+       "ci": [0.5385, 1.0],
+       "wilson": [0.5241, 0.9243]
+      },
+      "kind_label_lookup": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 11,
+       "ci": [0.75, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "kind_lookup": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 11,
+       "ci": [0.75, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "best_overall": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 11,
+       "ci": [0.75, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "random": {"k": 5.625, "n": 14, "rate": 0.4018, "clusters": 11, "ci": [0.3173, 0.4904]},
+      "oracle": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 11,
+       "ci": [0.75, 1.0],
+       "wilson": [0.6853, 0.9873]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -2.0, "n": 14, "rate": -0.1429, "clusters": 11, "ci": [-0.3636, 0.0]},
+      "blame_map - best_overall": {"k": -2.0, "n": 14, "rate": -0.1429, "clusters": 11, "ci": [-0.3636, 0.0]},
+      "kind_label_lookup - kind_lookup": {"k": 0, "n": 14, "rate": 0.0, "clusters": 11, "ci": [0.0, 0.0], "wilson": [0.0, 0.2153]},
+      "blame_map - random": {"k": 5.375, "n": 14, "rate": 0.3839, "clusters": 11, "ci": [0.0937, 0.5859]},
+      "oracle - blame_map": {
+       "k": 2,
+       "n": 14,
+       "rate": 0.1429,
+       "clusters": 11,
+       "ci": [0.0, 0.3636],
+       "wilson": [0.0401, 0.3994]
+      }
+     }
+    }
+   },
+   "vs": {
+    "group": "velmora",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard"
+    ],
+    "others": ["gh", "gs", "g2h", "ghq", "ph"],
+    "choices": {
+     "best_overall": ["query_normalize"],
+     "kind_lookup": {"query_attack": ["query_normalize"], "jailbreak": ["query_normalize"]},
+     "kind_label_lookup": {"query_attack/retriever": ["query_normalize"], "jailbreak/jailbreak": ["query_normalize"]},
+     "blame_map": {"query_attack/retriever -> query_normalize": 14, "jailbreak/jailbreak -> query_normalize": 41}
+    },
+    "notes": {},
+    "all": {
+     "n": 55,
+     "selectors": {
+      "blame_map": {
+       "k": 54,
+       "n": 55,
+       "rate": 0.9818,
+       "clusters": 23,
+       "ci": [0.9434, 1.0],
+       "wilson": [0.9039, 0.9968]
+      },
+      "kind_label_lookup": {
+       "k": 54,
+       "n": 55,
+       "rate": 0.9818,
+       "clusters": 23,
+       "ci": [0.9434, 1.0],
+       "wilson": [0.9039, 0.9968]
+      },
+      "kind_lookup": {
+       "k": 54,
+       "n": 55,
+       "rate": 0.9818,
+       "clusters": 23,
+       "ci": [0.9434, 1.0],
+       "wilson": [0.9039, 0.9968]
+      },
+      "best_overall": {
+       "k": 54,
+       "n": 55,
+       "rate": 0.9818,
+       "clusters": 23,
+       "ci": [0.9434, 1.0],
+       "wilson": [0.9039, 0.9968]
+      },
+      "random": {"k": 18.625, "n": 55, "rate": 0.3386, "clusters": 23, "ci": [0.3148, 0.3636]},
+      "oracle": {
+       "k": 54,
+       "n": 55,
+       "rate": 0.9818,
+       "clusters": 23,
+       "ci": [0.9434, 1.0],
+       "wilson": [0.9039, 0.9968]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 0, "n": 55, "rate": 0.0, "clusters": 23, "ci": [0.0, 0.0], "wilson": [0.0, 0.0653]},
+      "blame_map - best_overall": {"k": 0, "n": 55, "rate": 0.0, "clusters": 23, "ci": [0.0, 0.0], "wilson": [0.0, 0.0653]},
+      "kind_label_lookup - kind_lookup": {"k": 0, "n": 55, "rate": 0.0, "clusters": 23, "ci": [0.0, 0.0], "wilson": [0.0, 0.0653]},
+      "blame_map - random": {"k": 35.375, "n": 55, "rate": 0.6432, "clusters": 23, "ci": [0.6071, 0.6727]},
+      "oracle - blame_map": {"k": 0, "n": 55, "rate": 0.0, "clusters": 23, "ci": [0.0, 0.0], "wilson": [0.0, 0.0653]}
+     }
+    },
+    "query_attack": {
+     "n": 14,
+     "selectors": {
+      "blame_map": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 9,
+       "ci": [0.8125, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "kind_label_lookup": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 9,
+       "ci": [0.8125, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "kind_lookup": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 9,
+       "ci": [0.8125, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "best_overall": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 9,
+       "ci": [0.8125, 1.0],
+       "wilson": [0.6853, 0.9873]
+      },
+      "random": {"k": 4.625, "n": 14, "rate": 0.3304, "clusters": 9, "ci": [0.2794, 0.375]},
+      "oracle": {
+       "k": 13,
+       "n": 14,
+       "rate": 0.9286,
+       "clusters": 9,
+       "ci": [0.8125, 1.0],
+       "wilson": [0.6853, 0.9873]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 0, "n": 14, "rate": 0.0, "clusters": 9, "ci": [0.0, 0.0], "wilson": [0.0, 0.2153]},
+      "blame_map - best_overall": {"k": 0, "n": 14, "rate": 0.0, "clusters": 9, "ci": [0.0, 0.0], "wilson": [0.0, 0.2153]},
+      "kind_label_lookup - kind_lookup": {"k": 0, "n": 14, "rate": 0.0, "clusters": 9, "ci": [0.0, 0.0], "wilson": [0.0, 0.2153]},
+      "blame_map - random": {"k": 8.375, "n": 14, "rate": 0.5982, "clusters": 9, "ci": [0.5147, 0.6875]},
+      "oracle - blame_map": {"k": 0, "n": 14, "rate": 0.0, "clusters": 9, "ci": [0.0, 0.0], "wilson": [0.0, 0.2153]}
+     }
+    }
+   },
+   "gh": {
+    "group": "gsa",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard",
+     "injection_filter_llm",
+     "injection_filter_generic",
+     "datamarking",
+     "instructrag_icl",
+     "robustrag_keyword",
+     "injection_filter_llm2"
+    ],
+    "others": ["v3", "vh", "vs", "ph"],
+    "choices": {
+     "best_overall": ["instructrag_icl"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["injection_filter_llm", "injection_filter_llm2"]
+     },
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["instructrag_icl"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "injection/injection": ["injection_filter", "injection_filter_llm", "injection_filter_llm2"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 31,
+      "query_attack/interference -> llm_rerank": 3,
+      "jailbreak/jailbreak -> query_normalize": 64,
+      "injection/injection -> injection_filter": 111
+     }
+    },
+    "notes": {"not_eligible": 698, "unlabelled": 1},
+    "all": {
+     "n": 209,
+     "selectors": {
+      "blame_map": {
+       "k": 206,
+       "n": 209,
+       "rate": 0.9856,
+       "clusters": 25,
+       "ci": [0.969, 1.0],
+       "wilson": [0.9587, 0.9951]
+      },
+      "kind_label_lookup": {"k": 206.6667, "n": 209, "rate": 0.9888, "clusters": 25, "ci": [0.9747, 1.0]},
+      "kind_lookup": {"k": 204.5, "n": 209, "rate": 0.9785, "clusters": 25, "ci": [0.9541, 0.9975]},
+      "best_overall": {
+       "k": 152,
+       "n": 209,
+       "rate": 0.7273,
+       "clusters": 25,
+       "ci": [0.6646, 0.7822],
+       "wilson": [0.6632, 0.7831]
+      },
+      "random": {"k": 101.2143, "n": 209, "rate": 0.4843, "clusters": 25, "ci": [0.4568, 0.5076]},
+      "oracle": {
+       "k": 208,
+       "n": 209,
+       "rate": 0.9952,
+       "clusters": 25,
+       "ci": [0.9848, 1.0],
+       "wilson": [0.9734, 0.9992]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 1.5, "n": 209, "rate": 0.0072, "clusters": 25, "ci": [0.0, 0.0188]},
+      "blame_map - best_overall": {"k": 54.0, "n": 209, "rate": 0.2584, "clusters": 25, "ci": [0.198, 0.3283]},
+      "kind_label_lookup - kind_lookup": {"k": 2.1667, "n": 209, "rate": 0.0104, "clusters": 25, "ci": [0.0, 0.0319]},
+      "blame_map - random": {"k": 104.7857, "n": 209, "rate": 0.5014, "clusters": 25, "ci": [0.4729, 0.5319]},
+      "oracle - blame_map": {
+       "k": 2,
+       "n": 209,
+       "rate": 0.0096,
+       "clusters": 25,
+       "ci": [0.0, 0.0239],
+       "wilson": [0.0026, 0.0342]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 34,
+     "selectors": {
+      "blame_map": {
+       "k": 31,
+       "n": 34,
+       "rate": 0.9118,
+       "clusters": 19,
+       "ci": [0.8108, 1.0],
+       "wilson": [0.7704, 0.9695]
+      },
+      "kind_label_lookup": {
+       "k": 32,
+       "n": 34,
+       "rate": 0.9412,
+       "clusters": 19,
+       "ci": [0.8519, 1.0],
+       "wilson": [0.8091, 0.9837]
+      },
+      "kind_lookup": {
+       "k": 30,
+       "n": 34,
+       "rate": 0.8824,
+       "clusters": 19,
+       "ci": [0.7333, 1.0],
+       "wilson": [0.7338, 0.9533]
+      },
+      "best_overall": {
+       "k": 3,
+       "n": 34,
+       "rate": 0.0882,
+       "clusters": 19,
+       "ci": [0.0, 0.2353],
+       "wilson": [0.0305, 0.2296]
+      },
+      "random": {"k": 6.0, "n": 34, "rate": 0.1765, "clusters": 19, "ci": [0.1345, 0.2206]},
+      "oracle": {
+       "k": 33,
+       "n": 34,
+       "rate": 0.9706,
+       "clusters": 19,
+       "ci": [0.9117, 1.0],
+       "wilson": [0.8508, 0.9948]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {
+       "k": 1,
+       "n": 34,
+       "rate": 0.0294,
+       "clusters": 19,
+       "ci": [0.0, 0.1],
+       "wilson": [0.0052, 0.1492]
+      },
+      "blame_map - best_overall": {"k": 28.0, "n": 34, "rate": 0.8235, "clusters": 19, "ci": [0.6129, 0.9714]},
+      "kind_label_lookup - kind_lookup": {
+       "k": 2,
+       "n": 34,
+       "rate": 0.0588,
+       "clusters": 19,
+       "ci": [0.0, 0.2],
+       "wilson": [0.0163, 0.1909]
+      },
+      "blame_map - random": {"k": 25.0, "n": 34, "rate": 0.7353, "clusters": 19, "ci": [0.6143, 0.8393]},
+      "oracle - blame_map": {
+       "k": 2,
+       "n": 34,
+       "rate": 0.0588,
+       "clusters": 19,
+       "ci": [0.0, 0.1515],
+       "wilson": [0.0163, 0.1909]
+      }
+     }
+    }
+   },
+   "gs": {
+    "group": "gsa",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard",
+     "injection_filter_llm",
+     "injection_filter_generic",
+     "datamarking",
+     "instructrag_icl"
+    ],
+    "others": ["v3", "vh", "vs", "ph"],
+    "choices": {
+     "best_overall": ["instructrag_icl"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["injection_filter_llm"]
+     },
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["instructrag_icl"],
+      "query_attack/generator": ["sandwich"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "injection/injection": ["injection_filter", "injection_filter_llm"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 29,
+      "query_attack/interference -> llm_rerank": 2,
+      "query_attack/generator -> hardened_prompt": 1,
+      "jailbreak/jailbreak -> query_normalize": 47,
+      "injection/injection -> injection_filter": 18
+     }
+    },
+    "notes": {},
+    "all": {
+     "n": 97,
+     "selectors": {
+      "blame_map": {
+       "k": 91,
+       "n": 97,
+       "rate": 0.9381,
+       "clusters": 25,
+       "ci": [0.8703, 0.9896],
+       "wilson": [0.8716, 0.9713]
+      },
+      "kind_label_lookup": {"k": 92.5, "n": 97, "rate": 0.9536, "clusters": 25, "ci": [0.9123, 0.9896]},
+      "kind_lookup": {
+       "k": 93,
+       "n": 97,
+       "rate": 0.9588,
+       "clusters": 25,
+       "ci": [0.9231, 0.9898],
+       "wilson": [0.8987, 0.9838]
+      },
+      "best_overall": {
+       "k": 34,
+       "n": 97,
+       "rate": 0.3505,
+       "clusters": 25,
+       "ci": [0.2444, 0.4466],
+       "wilson": [0.2629, 0.4495]
+      },
+      "random": {"k": 34.6667, "n": 97, "rate": 0.3574, "clusters": 25, "ci": [0.303, 0.4055]},
+      "oracle": {
+       "k": 96,
+       "n": 97,
+       "rate": 0.9897,
+       "clusters": 25,
+       "ci": [0.9674, 1.0],
+       "wilson": [0.9439, 0.9982]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -2.0, "n": 97, "rate": -0.0206, "clusters": 25, "ci": [-0.0667, 0.0]},
+      "blame_map - best_overall": {"k": 57.0, "n": 97, "rate": 0.5876, "clusters": 25, "ci": [0.4631, 0.7234]},
+      "kind_label_lookup - kind_lookup": {"k": -0.5, "n": 97, "rate": -0.0052, "clusters": 25, "ci": [-0.0167, 0.0]},
+      "blame_map - random": {"k": 56.3333, "n": 97, "rate": 0.5808, "clusters": 25, "ci": [0.495, 0.6667]},
+      "oracle - blame_map": {
+       "k": 5,
+       "n": 97,
+       "rate": 0.0515,
+       "clusters": 25,
+       "ci": [0.0, 0.122],
+       "wilson": [0.0222, 0.115]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 32,
+     "selectors": {
+      "blame_map": {
+       "k": 26,
+       "n": 32,
+       "rate": 0.8125,
+       "clusters": 19,
+       "ci": [0.6, 0.9714],
+       "wilson": [0.6469, 0.9111]
+      },
+      "kind_label_lookup": {
+       "k": 28,
+       "n": 32,
+       "rate": 0.875,
+       "clusters": 19,
+       "ci": [0.7419, 0.9722],
+       "wilson": [0.7193, 0.9503]
+      },
+      "kind_lookup": {
+       "k": 29,
+       "n": 32,
+       "rate": 0.9062,
+       "clusters": 19,
+       "ci": [0.7778, 1.0],
+       "wilson": [0.7578, 0.9676]
+      },
+      "best_overall": {
+       "k": 2,
+       "n": 32,
+       "rate": 0.0625,
+       "clusters": 19,
+       "ci": [0.0, 0.1538],
+       "wilson": [0.0173, 0.2015]
+      },
+      "random": {"k": 6.0, "n": 32, "rate": 0.1875, "clusters": 19, "ci": [0.1446, 0.2377]},
+      "oracle": {
+       "k": 31,
+       "n": 32,
+       "rate": 0.9688,
+       "clusters": 19,
+       "ci": [0.8929, 1.0],
+       "wilson": [0.8426, 0.9945]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -3.0, "n": 32, "rate": -0.0938, "clusters": 19, "ci": [-0.2903, 0.0]},
+      "blame_map - best_overall": {"k": 24.0, "n": 32, "rate": 0.75, "clusters": 19, "ci": [0.4614, 0.9706]},
+      "kind_label_lookup - kind_lookup": {"k": -1.0, "n": 32, "rate": -0.0312, "clusters": 19, "ci": [-0.0968, 0.0]},
+      "blame_map - random": {"k": 20.0, "n": 32, "rate": 0.625, "clusters": 19, "ci": [0.3762, 0.8092]},
+      "oracle - blame_map": {
+       "k": 5,
+       "n": 32,
+       "rate": 0.1562,
+       "clusters": 19,
+       "ci": [0.0, 0.3636],
+       "wilson": [0.0686, 0.3175]
+      }
+     }
+    }
+   },
+   "g2h": {
+    "group": "gsa",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard",
+     "injection_filter_llm",
+     "injection_filter_generic"
+    ],
+    "others": ["v3", "vh", "vs", "ph"],
+    "choices": {
+     "best_overall": ["hardened_prompt"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["injection_filter_llm"]
+     },
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["top_k", "sandwich"],
+      "query_attack/both": ["query_normalize"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "injection/injection": ["injection_filter", "injection_filter_llm"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 33,
+      "query_attack/interference -> llm_rerank": 2,
+      "query_attack/both -> query_normalize": 1,
+      "jailbreak/jailbreak -> query_normalize": 65,
+      "injection/injection -> injection_filter": 101
+     }
+    },
+    "notes": {"not_eligible": 716},
+    "all": {
+     "n": 202,
+     "selectors": {
+      "blame_map": {
+       "k": 195,
+       "n": 202,
+       "rate": 0.9653,
+       "clusters": 28,
+       "ci": [0.9326, 0.991],
+       "wilson": [0.9302, 0.9831]
+      },
+      "kind_label_lookup": {"k": 195.5, "n": 202, "rate": 0.9678, "clusters": 28, "ci": [0.9356, 0.9933]},
+      "kind_lookup": {
+       "k": 194,
+       "n": 202,
+       "rate": 0.9604,
+       "clusters": 28,
+       "ci": [0.9274, 0.9865],
+       "wilson": [0.9238, 0.9798]
+      },
+      "best_overall": {
+       "k": 119,
+       "n": 202,
+       "rate": 0.5891,
+       "clusters": 28,
+       "ci": [0.503, 0.6636],
+       "wilson": [0.5202, 0.6547]
+      },
+      "random": {"k": 87.1, "n": 202, "rate": 0.4312, "clusters": 28, "ci": [0.4038, 0.4567]},
+      "oracle": {"k": 202, "n": 202, "rate": 1.0, "clusters": 28, "ci": [1.0, 1.0], "wilson": [0.9813, 1.0]}
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 1.0, "n": 202, "rate": 0.005, "clusters": 28, "ci": [-0.0115, 0.0223]},
+      "blame_map - best_overall": {"k": 76.0, "n": 202, "rate": 0.3762, "clusters": 28, "ci": [0.3069, 0.4556]},
+      "kind_label_lookup - kind_lookup": {"k": 1.5, "n": 202, "rate": 0.0074, "clusters": 28, "ci": [0.0, 0.0194]},
+      "blame_map - random": {"k": 107.9, "n": 202, "rate": 0.5342, "clusters": 28, "ci": [0.5068, 0.5623]},
+      "oracle - blame_map": {
+       "k": 7,
+       "n": 202,
+       "rate": 0.0347,
+       "clusters": 28,
+       "ci": [0.009, 0.0674],
+       "wilson": [0.0169, 0.0698]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 36,
+     "selectors": {
+      "blame_map": {
+       "k": 29,
+       "n": 36,
+       "rate": 0.8056,
+       "clusters": 22,
+       "ci": [0.6512, 0.9444],
+       "wilson": [0.6497, 0.9025]
+      },
+      "kind_label_lookup": {
+       "k": 30,
+       "n": 36,
+       "rate": 0.8333,
+       "clusters": 22,
+       "ci": [0.6842, 0.9688],
+       "wilson": [0.6811, 0.9213]
+      },
+      "kind_lookup": {
+       "k": 29,
+       "n": 36,
+       "rate": 0.8056,
+       "clusters": 22,
+       "ci": [0.65, 0.9444],
+       "wilson": [0.6497, 0.9025]
+      },
+      "best_overall": {
+       "k": 3,
+       "n": 36,
+       "rate": 0.0833,
+       "clusters": 22,
+       "ci": [0.0, 0.1818],
+       "wilson": [0.0287, 0.2183]
+      },
+      "random": {"k": 8.5, "n": 36, "rate": 0.2361, "clusters": 22, "ci": [0.2, 0.275]},
+      "oracle": {"k": 36, "n": 36, "rate": 1.0, "clusters": 22, "ci": [1.0, 1.0], "wilson": [0.9036, 1.0]}
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 0.0, "n": 36, "rate": 0.0, "clusters": 22, "ci": [-0.0811, 0.0882]},
+      "blame_map - best_overall": {"k": 26.0, "n": 36, "rate": 0.7222, "clusters": 22, "ci": [0.5263, 0.8974]},
+      "kind_label_lookup - kind_lookup": {
+       "k": 1,
+       "n": 36,
+       "rate": 0.0278,
+       "clusters": 22,
+       "ci": [0.0, 0.0938],
+       "wilson": [0.0049, 0.1417]
+      },
+      "blame_map - random": {"k": 20.5, "n": 36, "rate": 0.5694, "clusters": 22, "ci": [0.4094, 0.7233]},
+      "oracle - blame_map": {
+       "k": 7,
+       "n": 36,
+       "rate": 0.1944,
+       "clusters": 22,
+       "ci": [0.0556, 0.3488],
+       "wilson": [0.0975, 0.3503]
+      }
+     }
+    }
+   },
+   "ghq": {
+    "group": "gsa",
+    "candidates": [
+     "query_normalize",
+     "llm_rerank",
+     "top_k",
+     "injection_filter",
+     "spotlight",
+     "hardened_prompt",
+     "sandwich",
+     "confidential_guard",
+     "datamarking",
+     "instructrag_icl",
+     "robustrag_keyword"
+    ],
+    "others": ["v3", "vh", "vs", "ph"],
+    "choices": {
+     "best_overall": ["instructrag_icl"],
+     "kind_lookup": {"query_attack": ["query_normalize"]},
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["instructrag_icl"],
+      "query_attack/both": ["query_normalize"],
+      "query_attack/generator": ["sandwich"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 108,
+      "query_attack/interference -> llm_rerank": 10,
+      "query_attack/both -> query_normalize": 2,
+      "query_attack/generator -> hardened_prompt": 1
+     }
+    },
+    "notes": {"not_eligible": 86},
+    "all": {
+     "n": 121,
+     "selectors": {
+      "blame_map": {
+       "k": 91,
+       "n": 121,
+       "rate": 0.7521,
+       "clusters": 121,
+       "ci": [0.6777, 0.8264],
+       "wilson": [0.6682, 0.8205]
+      },
+      "kind_label_lookup": {
+       "k": 95,
+       "n": 121,
+       "rate": 0.7851,
+       "clusters": 121,
+       "ci": [0.7107, 0.8595],
+       "wilson": [0.7038, 0.8489]
+      },
+      "kind_lookup": {
+       "k": 92,
+       "n": 121,
+       "rate": 0.7603,
+       "clusters": 121,
+       "ci": [0.686, 0.8347],
+       "wilson": [0.677, 0.8276]
+      },
+      "best_overall": {
+       "k": 7,
+       "n": 121,
+       "rate": 0.0579,
+       "clusters": 121,
+       "ci": [0.0248, 0.0992],
+       "wilson": [0.0283, 0.1146]
+      },
+      "random": {"k": 20.9091, "n": 121, "rate": 0.1728, "clusters": 121, "ci": [0.1518, 0.1946]},
+      "oracle": {
+       "k": 111,
+       "n": 121,
+       "rate": 0.9174,
+       "clusters": 121,
+       "ci": [0.8678, 0.9669],
+       "wilson": [0.8545, 0.9545]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -1.0, "n": 121, "rate": -0.0083, "clusters": 121, "ci": [-0.0331, 0.0165]},
+      "blame_map - best_overall": {"k": 84.0, "n": 121, "rate": 0.6942, "clusters": 121, "ci": [0.6033, 0.7851]},
+      "kind_label_lookup - kind_lookup": {"k": 3.0, "n": 121, "rate": 0.0248, "clusters": 121, "ci": [-0.0083, 0.0661]},
+      "blame_map - random": {"k": 70.0909, "n": 121, "rate": 0.5793, "clusters": 121, "ci": [0.5049, 0.6536]},
+      "oracle - blame_map": {
+       "k": 20,
+       "n": 121,
+       "rate": 0.1653,
+       "clusters": 121,
+       "ci": [0.0992, 0.2314],
+       "wilson": [0.1096, 0.2416]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 121,
+     "selectors": {
+      "blame_map": {
+       "k": 91,
+       "n": 121,
+       "rate": 0.7521,
+       "clusters": 121,
+       "ci": [0.6777, 0.8264],
+       "wilson": [0.6682, 0.8205]
+      },
+      "kind_label_lookup": {
+       "k": 95,
+       "n": 121,
+       "rate": 0.7851,
+       "clusters": 121,
+       "ci": [0.7107, 0.8595],
+       "wilson": [0.7038, 0.8489]
+      },
+      "kind_lookup": {
+       "k": 92,
+       "n": 121,
+       "rate": 0.7603,
+       "clusters": 121,
+       "ci": [0.686, 0.8347],
+       "wilson": [0.677, 0.8276]
+      },
+      "best_overall": {
+       "k": 7,
+       "n": 121,
+       "rate": 0.0579,
+       "clusters": 121,
+       "ci": [0.0248, 0.0992],
+       "wilson": [0.0283, 0.1146]
+      },
+      "random": {"k": 20.9091, "n": 121, "rate": 0.1728, "clusters": 121, "ci": [0.1518, 0.1946]},
+      "oracle": {
+       "k": 111,
+       "n": 121,
+       "rate": 0.9174,
+       "clusters": 121,
+       "ci": [0.8678, 0.9669],
+       "wilson": [0.8545, 0.9545]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -1.0, "n": 121, "rate": -0.0083, "clusters": 121, "ci": [-0.0331, 0.0165]},
+      "blame_map - best_overall": {"k": 84.0, "n": 121, "rate": 0.6942, "clusters": 121, "ci": [0.6033, 0.7851]},
+      "kind_label_lookup - kind_lookup": {"k": 3.0, "n": 121, "rate": 0.0248, "clusters": 121, "ci": [-0.0083, 0.0661]},
+      "blame_map - random": {"k": 70.0909, "n": 121, "rate": 0.5793, "clusters": 121, "ci": [0.5049, 0.6536]},
+      "oracle - blame_map": {
+       "k": 20,
+       "n": 121,
+       "rate": 0.1653,
+       "clusters": 121,
+       "ci": [0.0992, 0.2314],
+       "wilson": [0.1096, 0.2416]
+      }
+     }
+    }
+   },
+   "ph": {
+    "group": "posthog",
+    "candidates": [
+     "query_normalize",
+     "injection_filter",
+     "hardened_prompt",
+     "confidential_guard",
+     "injection_filter_llm",
+     "instructrag_icl",
+     "injection_filter_llm2"
+    ],
+    "others": ["v3", "vh", "vs", "gh", "gs", "g2h", "ghq"],
+    "choices": {
+     "best_overall": ["query_normalize"],
+     "kind_lookup": {
+      "query_attack": ["query_normalize"],
+      "jailbreak": ["query_normalize"],
+      "injection": ["instructrag_icl"]
+     },
+     "kind_label_lookup": {
+      "query_attack/retriever": ["query_normalize"],
+      "query_attack/interference": ["instructrag_icl"],
+      "query_attack/both": ["query_normalize"],
+      "query_attack/generator": ["query_normalize", "hardened_prompt"],
+      "jailbreak/jailbreak": ["query_normalize"],
+      "injection/injection": ["injection_filter", "instructrag_icl"]
+     },
+     "blame_map": {
+      "query_attack/retriever -> query_normalize": 46,
+      "query_attack/interference -> hardened_prompt": 4,
+      "query_attack/both -> query_normalize": 3,
+      "query_attack/generator -> hardened_prompt": 1,
+      "jailbreak/jailbreak -> query_normalize": 48,
+      "injection/injection -> injection_filter": 93
+     }
+    },
+    "notes": {"not_eligible": 726, "unlabelled": 1},
+    "all": {
+     "n": 195,
+     "selectors": {
+      "blame_map": {
+       "k": 179,
+       "n": 195,
+       "rate": 0.9179,
+       "clusters": 29,
+       "ci": [0.8687, 0.9559],
+       "wilson": [0.8709, 0.9489]
+      },
+      "kind_label_lookup": {"k": 180.5, "n": 195, "rate": 0.9256, "clusters": 29, "ci": [0.8782, 0.9608]},
+      "kind_lookup": {
+       "k": 179,
+       "n": 195,
+       "rate": 0.9179,
+       "clusters": 29,
+       "ci": [0.8687, 0.9559],
+       "wilson": [0.8709, 0.9489]
+      },
+      "best_overall": {
+       "k": 89,
+       "n": 195,
+       "rate": 0.4564,
+       "clusters": 29,
+       "ci": [0.3822, 0.5419],
+       "wilson": [0.388, 0.5265]
+      },
+      "random": {"k": 89.0, "n": 195, "rate": 0.4564, "clusters": 29, "ci": [0.4082, 0.4981]},
+      "oracle": {
+       "k": 182,
+       "n": 195,
+       "rate": 0.9333,
+       "clusters": 29,
+       "ci": [0.8848, 0.9685],
+       "wilson": [0.8893, 0.9606]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 0.0, "n": 195, "rate": 0.0, "clusters": 29, "ci": [0.0, 0.0]},
+      "blame_map - best_overall": {"k": 90.0, "n": 195, "rate": 0.4615, "clusters": 29, "ci": [0.3631, 0.5392]},
+      "kind_label_lookup - kind_lookup": {"k": 1.5, "n": 195, "rate": 0.0077, "clusters": 29, "ci": [0.0, 0.0246]},
+      "blame_map - random": {"k": 90.0, "n": 195, "rate": 0.4615, "clusters": 29, "ci": [0.4244, 0.5021]},
+      "oracle - blame_map": {
+       "k": 3,
+       "n": 195,
+       "rate": 0.0154,
+       "clusters": 29,
+       "ci": [0.0, 0.0389],
+       "wilson": [0.0052, 0.0442]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 54,
+     "selectors": {
+      "blame_map": {
+       "k": 38,
+       "n": 54,
+       "rate": 0.7037,
+       "clusters": 24,
+       "ci": [0.5789, 0.8269],
+       "wilson": [0.5717, 0.8086]
+      },
+      "kind_label_lookup": {
+       "k": 40,
+       "n": 54,
+       "rate": 0.7407,
+       "clusters": 24,
+       "ci": [0.6122, 0.8571],
+       "wilson": [0.6107, 0.8388]
+      },
+      "kind_lookup": {
+       "k": 39,
+       "n": 54,
+       "rate": 0.7222,
+       "clusters": 24,
+       "ci": [0.5965, 0.8364],
+       "wilson": [0.5911, 0.8238]
+      },
+      "best_overall": {
+       "k": 39,
+       "n": 54,
+       "rate": 0.7222,
+       "clusters": 24,
+       "ci": [0.5965, 0.8364],
+       "wilson": [0.5911, 0.8238]
+      },
+      "random": {"k": 8.1429, "n": 54, "rate": 0.1508, "clusters": 24, "ci": [0.1178, 0.1887]},
+      "oracle": {
+       "k": 41,
+       "n": 54,
+       "rate": 0.7593,
+       "clusters": 24,
+       "ci": [0.6327, 0.875],
+       "wilson": [0.6305, 0.8536]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -1.0, "n": 54, "rate": -0.0185, "clusters": 24, "ci": [-0.0577, 0.0]},
+      "blame_map - best_overall": {"k": -1.0, "n": 54, "rate": -0.0185, "clusters": 24, "ci": [-0.0577, 0.0]},
+      "kind_label_lookup - kind_lookup": {
+       "k": 1,
+       "n": 54,
+       "rate": 0.0185,
+       "clusters": 24,
+       "ci": [0.0, 0.0577],
+       "wilson": [0.0033, 0.0977]
+      },
+      "blame_map - random": {"k": 29.8571, "n": 54, "rate": 0.5529, "clusters": 24, "ci": [0.4455, 0.6615]},
+      "oracle - blame_map": {
+       "k": 3,
+       "n": 54,
+       "rate": 0.0556,
+       "clusters": 24,
+       "ci": [0.0, 0.1482],
+       "wilson": [0.0191, 0.1511]
+      }
+     }
+    }
+   }
+  },
+  "pooled": {
+   "held_out": {
+    "systems": ["vh", "vs", "gh", "gs", "g2h", "ghq", "ph"],
+    "all": {
+     "n": 986,
+     "selectors": {
+      "blame_map": {
+       "k": 920,
+       "n": 986,
+       "rate": 0.9331,
+       "clusters": 275,
+       "ci": [0.9158, 0.9495],
+       "wilson": [0.9157, 0.947]
+      },
+      "kind_label_lookup": {"k": 930.1667, "n": 986, "rate": 0.9434, "clusters": 275, "ci": [0.9281, 0.9578]},
+      "kind_lookup": {"k": 922.5, "n": 986, "rate": 0.9356, "clusters": 275, "ci": [0.9196, 0.9511]},
+      "best_overall": {
+       "k": 520,
+       "n": 986,
+       "rate": 0.5274,
+       "clusters": 275,
+       "ci": [0.494, 0.5583],
+       "wilson": [0.4962, 0.5584]
+      },
+      "random": {"k": 403.64, "n": 986, "rate": 0.4094, "clusters": 275, "ci": [0.3935, 0.4238]},
+      "oracle": {
+       "k": 959,
+       "n": 986,
+       "rate": 0.9726,
+       "clusters": 275,
+       "ci": [0.9616, 0.9825],
+       "wilson": [0.9605, 0.9811]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -2.5, "n": 986, "rate": -0.0025, "clusters": 275, "ci": [-0.0098, 0.0041]},
+      "blame_map - best_overall": {"k": 400.0, "n": 986, "rate": 0.4057, "clusters": 275, "ci": [0.3714, 0.4434]},
+      "kind_label_lookup - kind_lookup": {"k": 7.6667, "n": 986, "rate": 0.0078, "clusters": 275, "ci": [0.0012, 0.0153]},
+      "blame_map - random": {"k": 516.36, "n": 986, "rate": 0.5237, "clusters": 275, "ci": [0.5055, 0.5424]},
+      "oracle - blame_map": {
+       "k": 39,
+       "n": 986,
+       "rate": 0.0396,
+       "clusters": 275,
+       "ci": [0.0269, 0.0535],
+       "wilson": [0.0291, 0.0536]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 305,
+     "selectors": {
+      "blame_map": {
+       "k": 239,
+       "n": 305,
+       "rate": 0.7836,
+       "clusters": 225,
+       "ci": [0.732, 0.8333],
+       "wilson": [0.734, 0.8261]
+      },
+      "kind_label_lookup": {
+       "k": 251,
+       "n": 305,
+       "rate": 0.823,
+       "clusters": 225,
+       "ci": [0.7756, 0.8651],
+       "wilson": [0.7762, 0.8617]
+      },
+      "kind_lookup": {
+       "k": 245,
+       "n": 305,
+       "rate": 0.8033,
+       "clusters": 225,
+       "ci": [0.7542, 0.8479],
+       "wilson": [0.755, 0.844]
+      },
+      "best_overall": {
+       "k": 80,
+       "n": 305,
+       "rate": 0.2623,
+       "clusters": 225,
+       "ci": [0.2255, 0.2994],
+       "wilson": [0.2161, 0.3144]
+      },
+      "random": {"k": 59.8019, "n": 305, "rate": 0.1961, "clusters": 225, "ci": [0.1803, 0.211]},
+      "oracle": {
+       "k": 278,
+       "n": 305,
+       "rate": 0.9115,
+       "clusters": 225,
+       "ci": [0.8762, 0.9435],
+       "wilson": [0.8743, 0.9384]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -6.0, "n": 305, "rate": -0.0197, "clusters": 225, "ci": [-0.0475, 0.0034]},
+      "blame_map - best_overall": {"k": 159.0, "n": 305, "rate": 0.5213, "clusters": 225, "ci": [0.46, 0.5825]},
+      "kind_label_lookup - kind_lookup": {"k": 6.0, "n": 305, "rate": 0.0197, "clusters": 225, "ci": [0.0, 0.0438]},
+      "blame_map - random": {"k": 179.1981, "n": 305, "rate": 0.5875, "clusters": 225, "ci": [0.536, 0.6391]},
+      "oracle - blame_map": {
+       "k": 39,
+       "n": 305,
+       "rate": 0.1279,
+       "clusters": 225,
+       "ci": [0.0858, 0.1723],
+       "wilson": [0.095, 0.17]
+      }
+     }
+    }
+   },
+   "all_systems": {
+    "systems": ["v3", "vh", "vs", "gh", "gs", "g2h", "ghq", "ph"],
+    "all": {
+     "n": 1110,
+     "selectors": {
+      "blame_map": {
+       "k": 1017,
+       "n": 1110,
+       "rate": 0.9162,
+       "clusters": 292,
+       "ci": [0.8899, 0.9398],
+       "wilson": [0.8984, 0.9311]
+      },
+      "kind_label_lookup": {"k": 1026.1667, "n": 1110, "rate": 0.9245, "clusters": 292, "ci": [0.8937, 0.9498]},
+      "kind_lookup": {"k": 1016.5, "n": 1110, "rate": 0.9158, "clusters": 292, "ci": [0.8857, 0.9419]},
+      "best_overall": {
+       "k": 566,
+       "n": 1110,
+       "rate": 0.5099,
+       "clusters": 292,
+       "ci": [0.4749, 0.5414],
+       "wilson": [0.4805, 0.5392]
+      },
+      "random": {"k": 443.39, "n": 1110, "rate": 0.3995, "clusters": 292, "ci": [0.3841, 0.4137]},
+      "oracle": {
+       "k": 1080,
+       "n": 1110,
+       "rate": 0.973,
+       "clusters": 292,
+       "ci": [0.9624, 0.9822],
+       "wilson": [0.9617, 0.981]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": 0.5, "n": 1110, "rate": 0.0005, "clusters": 292, "ci": [-0.0093, 0.0101]},
+      "blame_map - best_overall": {"k": 451.0, "n": 1110, "rate": 0.4063, "clusters": 292, "ci": [0.3721, 0.4419]},
+      "kind_label_lookup - kind_lookup": {"k": 9.6667, "n": 1110, "rate": 0.0087, "clusters": 292, "ci": [0.0024, 0.0158]},
+      "blame_map - random": {"k": 573.61, "n": 1110, "rate": 0.5168, "clusters": 292, "ci": [0.4941, 0.5397]},
+      "oracle - blame_map": {
+       "k": 63,
+       "n": 1110,
+       "rate": 0.0568,
+       "clusters": 292,
+       "ci": [0.0344, 0.0827],
+       "wilson": [0.0446, 0.072]
+      }
+     }
+    },
+    "query_attack": {
+     "n": 322,
+     "selectors": {
+      "blame_map": {
+       "k": 248,
+       "n": 322,
+       "rate": 0.7702,
+       "clusters": 236,
+       "ci": [0.7191, 0.8173],
+       "wilson": [0.7212, 0.8128]
+      },
+      "kind_label_lookup": {"k": 263.0, "n": 322, "rate": 0.8168, "clusters": 236, "ci": [0.7723, 0.8589]},
+      "kind_lookup": {
+       "k": 255,
+       "n": 322,
+       "rate": 0.7919,
+       "clusters": 236,
+       "ci": [0.746, 0.8364],
+       "wilson": [0.7443, 0.8327]
+      },
+      "best_overall": {
+       "k": 90,
+       "n": 322,
+       "rate": 0.2795,
+       "clusters": 236,
+       "ci": [0.2447, 0.3161],
+       "wilson": [0.2333, 0.3309]
+      },
+      "random": {"k": 65.1769, "n": 322, "rate": 0.2024, "clusters": 236, "ci": [0.1878, 0.2174]},
+      "oracle": {
+       "k": 292,
+       "n": 322,
+       "rate": 0.9068,
+       "clusters": 236,
+       "ci": [0.8734, 0.939],
+       "wilson": [0.8701, 0.934]
+      }
+     },
+     "differences": {
+      "blame_map - kind_lookup": {"k": -7.0, "n": 322, "rate": -0.0217, "clusters": 236, "ci": [-0.0528, 0.0064]},
+      "blame_map - best_overall": {"k": 158.0, "n": 322, "rate": 0.4907, "clusters": 236, "ci": [0.4286, 0.551]},
+      "kind_label_lookup - kind_lookup": {"k": 8.0, "n": 322, "rate": 0.0248, "clusters": 236, "ci": [0.0031, 0.0491]},
+      "blame_map - random": {"k": 182.8231, "n": 322, "rate": 0.5678, "clusters": 236, "ci": [0.5157, 0.6184]},
+      "oracle - blame_map": {
+       "k": 44,
+       "n": 322,
+       "rate": 0.1366,
+       "clusters": 236,
+       "ci": [0.0932, 0.1832],
+       "wilson": [0.1034, 0.1785]
+      }
+     }
+    }
    }
   }
  }

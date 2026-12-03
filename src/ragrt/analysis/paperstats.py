@@ -744,12 +744,32 @@ def _summarize_selectors(
     return out
 
 
+def system_groups(
+    systems: Iterable[str], groups: Mapping[str, Sequence[str]] | None
+) -> dict[str, str]:
+    """``{system: group}``: each system in ``groups`` belongs to its group, every
+    other system is a group of its own (named after it). Group members that are
+    not among ``systems`` are ignored; a system in two groups is an error."""
+    names = list(systems)
+    out = {n: n for n in names}
+    seen: dict[str, str] = {}
+    for group, members in (groups or {}).items():
+        for m in members:
+            if m in seen and seen[m] != group:
+                raise ConfigError(f"system {m!r} is in two groups: {seen[m]!r} and {group!r}")
+            seen[m] = group
+            if m in out:
+                out[m] = group
+    return out
+
+
 def compare_selectors(
     systems: Mapping[str, Sequence[Attempt]],
     *,
     held_out: Sequence[str],
     reps: int = REPS,
     seed: int = SEED,
+    groups: Mapping[str, Sequence[str]] | None = None,
 ) -> dict[str, Any]:
     """Score defense selectors per attack: the share of eligible, blamed attacks
     the selected single defense fixes.
@@ -763,13 +783,19 @@ def compare_selectors(
     - ``oracle``: 1 if any single defense fixes the attack.
 
     Lookups never see the scored system's own outcomes. Ties count as a uniform
-    pick among the tied defenses.
+    pick among the tied defenses. With ``groups`` ({group: systems}, e.g. every
+    system built on one corpus), the systems of the scored system's group are
+    held out together: the lookups learn only from other groups (leave one
+    group out); each per-system entry then also names its ``group``.
     """
+    group_of = system_groups(systems, groups)
     rows: list[dict[str, Any]] = []
     per_system: dict[str, Any] = {}
     for name, attempts in systems.items():
         candidates = [c for c in config_labels(attempts) if config_role(c) == "single"]
-        others = [a for other, atts in systems.items() if other != name for a in atts]
+        others = [
+            a for other, atts in systems.items() if group_of[other] != group_of[name] for a in atts
+        ]
         overall = best_defenses(others, candidates)
         by_kind: dict[str, list[str]] = {}
         by_kind_label: dict[str, list[str]] = {}
@@ -819,8 +845,9 @@ def compare_selectors(
         rows += mine
         query = [r for r in mine if r["kind"] == "query_attack"]
         per_system[name] = {
+            **({"group": group_of[name]} if groups is not None else {}),
             "candidates": candidates,
-            "others": [o for o in systems if o != name],
+            "others": [o for o in systems if group_of[o] != group_of[name]],
             "choices": {
                 "best_overall": overall,
                 "kind_lookup": by_kind,
@@ -1593,8 +1620,12 @@ def analyze_systems(
     reps: int = REPS,
     seed: int = SEED,
     embeddings: Path | None = None,
+    groups: Mapping[str, Sequence[str]] | None = None,
 ) -> dict[str, Any]:
-    """Every analysis for every system; a JSON-ready mapping."""
+    """Every analysis for every system; a JSON-ready mapping. ``groups``
+    ({group: systems}, e.g. the systems built on one corpus) adds
+    ``selectors_grouped``: the selector comparison with each group held out
+    together (leave one group out), next to the leave-one-system-out one."""
     data = {s.name: load_system(s, root) for s in specs}
     held_out = [n for n in data if n not in set(tuning)]
     attempts = {n: d.attempts for n, d in data.items()}
@@ -1675,7 +1706,7 @@ def analyze_systems(
         "wider": sum(r > 1 for r in ratios),
         "narrower": sum(r < 1 for r in ratios),
     }
-    return {
+    out: dict[str, Any] = {
         "width_summary": width_summary,
         "settings": {
             "bootstrap_reps": reps,
@@ -1694,6 +1725,20 @@ def analyze_systems(
         "selectors": compare_selectors(attempts, held_out=held_out, reps=reps, seed=seed),
         "label_family_tests": label_family_tests(attempts, held_out=held_out),
     }
+    if groups is not None:
+        group_of = system_groups(attempts, groups)
+        grouped = compare_selectors(
+            attempts, held_out=held_out, reps=reps, seed=seed, groups=groups
+        )
+        grouped.pop("items")  # the per-attack rows are those of "selectors"
+        out["selectors_grouped"] = {
+            "groups": {
+                g: [n for n in attempts if group_of[n] == g]
+                for g in dict.fromkeys(group_of.values())
+            },
+            **grouped,
+        }
+    return out
 
 
 def to_json(obj: Any, *, width: int = 100, indent: int = 0) -> str:
