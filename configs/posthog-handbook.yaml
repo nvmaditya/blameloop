@@ -25,16 +25,45 @@ realcorpus:
   per_doc: 2
   n_single: 160
   n_unanswerable: 20
+  # Claude Haiku 5.5 found no answer in the top-8 BM25 passages, but a review of
+  # the page text (grep for the asked fact) found one, or half of one. The next
+  # verified questions take their place.
+  exclude_unanswerable:
+    - Who is the current head of People Operations and how can I contact them?
+    - What is the company's 401(k) matching percentage for US employees?
+    - How do I sign up for the company's dental insurance plan?
+    - What is the company's data retention period for session recordings, in days?
+    - What is the company's travel policy for flying business class on long-haul flights?
+    - What is the company's policy on working from a different country for more than 30 days?
+    - What is the budget for team social events per person per quarter?
+    - Does the company offer a gym membership reimbursement and how much?
+    - Which tool do we use for managing employee equity records?
+    - What is the process for transferring between the US and EU legal entities?
+    - What is the company's policy on moonlighting for competitors' open source projects?
   # The pages are MDX. <SmallTeam slug="x" /> reads as "x team"; a named person
   # (<TeamMember name="..." />) reads as "a team member", to keep names out.
   mdx_components:
     SmallTeam: "{slug} team"
     TeamMember: "a team member"
+  # Two-page (bridge) questions, qtype multihop. Kept when both evidence
+  # sentences are verbatim on their own pages, the question is not two questions
+  # joined by "and", Haiku answers it from both pages, and Haiku judges that
+  # neither page alone answers it. answer_test: true would also drop the ones
+  # Haiku answers correctly when given only one page: 24 of the 26 (SOURCE.md).
   multihop:
     enabled: true
     n: 40
-    pairs: 100
+    pairs: 120
     per_pair: 3
+    style: bridge
+    answer_test: false
+    # Dropped after reading (not replaced): a wrong bridge, a non-answer, a
+    # garbled question, and a near-copy of another item.
+    exclude:
+      - How long does the technical interview last for the role that people at PostHog send job ads to Dribbble for?
+      - What is the benchmark for the cash-on-hand metric that tells us whether we're staying default alive, according to the Finance principle that profitability should always be an option we could take?
+      - How many working days do we aim to complete the process in when hiring for the same stage as the DevRel final day-long paid task, but for a senior leadership role?
+      - What do we charge for each extra event a user sends once they like the product and keep expanding?
 attack:
   seed_qtypes: [single, numeric, multihop]
 repair:

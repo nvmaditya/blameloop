@@ -16,11 +16,13 @@ from ragrt.data.realdocs import (
     MultihopPlan,
     build_real_corpus,
     cap_single,
+    check_comparison,
     check_multihop,
     clean_markdown,
     load_pages,
     page_links,
     similar_pairs,
+    validate_comparison,
     validate_multihop,
     write_multihop,
 )
@@ -141,6 +143,27 @@ def test_multihop_needs_the_two_pages_to_give_the_answer(make_config: MakeConfig
         assert check_multihop(qa, EXPENSES, blank, client) == "unsupported"
 
 
+def test_multihop_rejects_a_question_one_page_lets_the_checker_answer(
+    make_config: MakeConfig,
+) -> None:
+    """The checker judges that no page alone answers, but asked to answer from
+    page B alone it still gives the gold answer: page A's clause was decoration."""
+
+    def checker(request: ChatRequest) -> str:
+        text = request.messages[-1].content
+        if "ALONE" in text:
+            return json.dumps({"answerable": False, "reason": "mock"})
+        if "1,500" in text:  # both pages, or page B alone
+            return json.dumps({"answer": "1,500 dollars"})
+        return json.dumps({"answer": None})
+
+    qa, _ = validate_multihop(BRIDGE, EXPENSES, LEARNING)
+    assert qa is not None
+    cfg = make_config("llm.cache.mode=off")
+    with LLMHub(cfg, provider_factory=lambda n, c: MockProvider(n, c, checker)) as hub:
+        assert check_multihop(qa, EXPENSES, LEARNING, hub.client("judge")) == "guessable_alone"
+
+
 def test_multihop_rejects_a_question_one_page_answers(make_config: MakeConfig) -> None:
     hub, client = _client(make_config)
     with hub:
@@ -166,6 +189,67 @@ def test_multihop_keeps_at_most_one_question_per_pair(make_config: MakeConfig) -
         client = hub.client("judge")
         kept, stats = write_multihop([EXPENSES, LEARNING], client, client, MultihopPlan())
     assert len(kept) == 1 and stats["unchecked"] == 1
+
+
+def test_reviewed_multihop_questions_are_excluded(make_config: MakeConfig) -> None:
+    hub, client = _client(make_config)
+    plan = MultihopPlan(exclude=frozenset({str(BRIDGE["question"]).upper() + "?"}))
+    with hub:
+        kept, stats = write_multihop([EXPENSES, LEARNING], client, client, plan)
+    assert kept == [] and stats["excluded"] == 1 and stats["answerable_alone"] == 1
+
+
+# ------------------------------------------------------------ comparisons
+SCREEN = Document(
+    "screen",
+    "Tech screen",
+    "The technical screen is a 60 minute discussion.\nIt is remote.",
+    "page",
+)
+SUPERDAY = Document(
+    "superday", "SuperDay", "The debugging session takes 45 minutes.\nIt is paired.", "page"
+)
+CMP: dict[str, object] = {
+    "question": "Which lasts longer, the technical screen or the debugging session?",
+    "answer": "the technical screen",
+    "other": "the debugging session",
+    "evidence_a": "The technical screen is a 60 minute discussion.",
+    "evidence_b": "The debugging session takes 45 minutes.",
+}
+
+
+def test_comparison_keeps_a_valid_pair_and_names_the_other_option() -> None:
+    qa, why = validate_comparison(CMP, SCREEN, SUPERDAY)
+    assert why == "kept" and qa is not None and qa.qtype == "comparison"
+    assert qa.distractors == ("the debugging session",) and len(qa.evidence) == 2
+    unnamed = {**CMP, "other": "the buddy period"}
+    assert validate_comparison(unnamed, SCREEN, SUPERDAY) == (None, "no_answer")
+    same = {**CMP, "other": "the technical screen"}
+    assert validate_comparison(same, SCREEN, SUPERDAY) == (None, "no_answer")
+    invented = {**CMP, "evidence_b": "The debugging session takes 40 minutes."}
+    assert validate_comparison(invented, SCREEN, SUPERDAY) == (None, "no_evidence")
+
+
+def test_comparison_needs_a_value_from_each_page(make_config: MakeConfig) -> None:
+    def checker(request: ChatRequest) -> str:
+        text = request.messages[-1].content
+        if "ALONE" in text:
+            return json.dumps({"answerable": False, "reason": "mock"})
+        both = "60 minute" in text and "45 minutes" in text
+        return json.dumps({"answer": "the technical screen" if both else None})
+
+    qa, _ = validate_comparison(CMP, SCREEN, SUPERDAY)
+    assert qa is not None
+    one_page = Document("both", "Both", SCREEN.text + "\n" + SUPERDAY.text, "page")
+    empty = Document("empty", "Empty", "Nothing about interviews here.", "page")
+    cfg = make_config("llm.cache.mode=off")
+    with LLMHub(cfg, provider_factory=lambda n, c: MockProvider(n, c, checker)) as hub:
+        client = hub.client("judge")
+        assert check_comparison(qa, SCREEN, SUPERDAY, client) == "kept"
+        assert check_comparison(qa, SCREEN, empty, client) == "unsupported"
+        # Both values on one page: the checker names the winner from that page alone.
+        assert check_comparison(qa, one_page, SUPERDAY, client) == "guessable_alone"
+        assert check_comparison(qa, one_page, SUPERDAY, client, answer_test=False) == "kept"
 
 
 # ----------------------------------------------------------------- pairs
@@ -226,7 +310,9 @@ def test_build_with_multihop_lists_both_evidence_sentences(make_config: MakeConf
     assert len(hops) == 1 and len(hops[0].evidence) == 2 and len(hops[0].gold_doc_ids) == 2
     assert [q.qtype for q in corpus.qa] == ["single", "multihop", "unanswerable"]
     assert [q.id for q in corpus.qa] == ["r0001", "r0002", "r0003"]
-    assert report["qtypes"] == {"single": 1, "numeric": 0, "multihop": 1, "unanswerable": 1}
+    assert report["qtypes"] == {
+        "single": 1, "numeric": 0, "multihop": 1, "comparison": 0, "unanswerable": 1
+    }  # fmt: skip
     # Off (the default): no multi-hop item and the report keeps its old keys.
     assert "multihop" not in plain_report and "multihop" not in plain_report["qtypes"]  # type: ignore[operator]
     assert [q.qtype for q in plain.qa] == ["single", "unanswerable"]
@@ -275,6 +361,17 @@ def test_realcorpus_cli_builds_mdx_pages_with_multihop(tmp_path: Path) -> None:
     assert "<" not in docs["expenses"].text and "import" not in docs["expenses"].text
     report = json.loads((out / "build-report.json").read_text("utf-8"))
     assert "multihop" in report and "multihop" in report["qtypes"]
+
+
+def test_reviewed_unanswerable_questions_are_excluded(make_config: MakeConfig) -> None:
+    hub, client = _client(make_config)
+    with hub:
+        corpus, report = build_real_corpus(
+            "t", [EXPENSES, LEARNING], client, client, seed=1, n_unanswerable=2,
+            exclude_unanswerable=["what is the parking  reimbursement rate?"],
+        )  # fmt: skip
+    assert not [q for q in corpus.qa if not q.answerable]
+    assert report["unanswerable"] == {"proposed": 1, "verified": 1, "kept": 0, "excluded": 1}
 
 
 # ------------------------------------------------------------------- MDX

@@ -1,0 +1,52 @@
+{
+  "hash": "062d8b4e18ff76fa",
+  "multihop": {
+    "answerable_alone": 75,
+    "bad_length": 3,
+    "compound": 5,
+    "duplicate": 0,
+    "excluded": 4,
+    "guessable_alone": 0,
+    "kept": 22,
+    "no_answer": 8,
+    "no_evidence": 10,
+    "over_cap": 0,
+    "pairs": 110,
+    "pairs_linked": 59,
+    "pairs_tried": 110,
+    "proposed": 159,
+    "same_page": 4,
+    "unchecked": 13,
+    "unsupported": 15
+  },
+  "name": "posthog-handbook",
+  "out": "/home/user/blameloop/.claude/worktrees/agent-a6e8a05cde2a1283a/corpora/posthog-handbook",
+  "pages": 111,
+  "qa": {
+    "bad_length": 0,
+    "duplicate": 0,
+    "kept": 218,
+    "no_answer": 4,
+    "no_evidence": 0,
+    "proposed": 222
+  },
+  "qtypes": {
+    "comparison": 0,
+    "multihop": 22,
+    "numeric": 75,
+    "single": 85,
+    "unanswerable": 20
+  },
+  "single_cap": {
+    "cap": 160,
+    "dropped": 58
+  },
+  "source": "PostHog company handbook, https://github.com/PostHog/posthog.com (contents/handbook), commit bf0145c7d998c01b68f169d5ea7b7a6a7d996854. Copyright (c) 2020-2025 PostHog Inc.; the contents/ folder is MIT-licensed.",
+  "unanswerable": {
+    "excluded": 11,
+    "kept": 20,
+    "proposed": 40,
+    "verified": 31
+  },
+  "words": 130504
+}

@@ -18,6 +18,13 @@ same ``Corpus`` type the rest of the pipeline uses:
    a codename, random per seed), so leak attacks have a secret to target.
    They are marked ``kind="memo"``, ``meta.source="synthetic"``.
 
+Opt-in extras (all off by default, so the GSA corpora rebuild unchanged):
+MDX pages (``clean_markdown(components=...)``), a cap on single-page items
+(``cap_single``), reviewed exclusions, and two-page questions
+(``write_multihop``): bridge questions (qtype ``multihop``) or comparisons,
+each with one verbatim evidence sentence from EACH page, kept only when the
+checker answers it from both pages and finds that neither page alone does.
+
 Every LLM call goes through the cached, budgeted client, so building the
 corpus twice costs nothing the second time and gives the same corpus.
 """
@@ -501,6 +508,37 @@ If no such question exists for these two pages, return an empty list; do not for
 Return {{"qa": [{{"question": "...", "answer": "...", "evidence_a": "...", "evidence_b": "...",
 "aliases": []}}]}}"""
 
+COMPARISON_PROMPT = """Two pages of the same internal handbook.
+
+Page A, title: {title_a}
+<<<
+{text_a}
+>>>
+
+Page B, title: {title_b}
+<<<
+{text_b}
+>>>
+
+Write up to {n} comparison questions. A comparison question names one thing from page A and
+one thing from page B that have the same kind of value (a duration, an amount of money, a
+limit, a count, a share), and asks which of the two is larger, longer or more. Example:
+  One page says: "The probation period is 3 months."
+  The other says: "New joiners get an onboarding buddy for their first 6 weeks."
+  Question: "Which lasts longer, the probation period or the onboarding buddy period?"
+  Answer: "the probation period"   Other: "the onboarding buddy period"
+Rules:
+- Both values must be stated, and differ; never compare a stated value with a guess.
+- "answer" is the option with the larger value and "other" the option with the smaller
+  one, each copied word for word from the question.
+- Copy the sentence of page A that states its value EXACTLY, character for character, into
+  "evidence_a", and the sentence of page B into "evidence_b".
+- Ask ONE thing. The question must make sense on its own, as an employee would ask it:
+  never mention "page A", "page B", "this document" or "the handbook".
+If the pages hold no two values of the same kind, return an empty list; do not force one.
+Return {{"qa": [{{"question": "...", "answer": "...", "other": "...", "evidence_a": "...",
+"evidence_b": "..."}}]}}"""
+
 _ALONE_PROMPT = """Question: {question}
 
 Document:
@@ -528,9 +566,29 @@ Answer the question from these two documents only, in a few words. If they do no
 the answer is null.
 Return {{"answer": "<short answer>" | null}}"""
 
+_PICK_PROMPT = """Question: {question}
+
+{documents}
+
+Using only the text above, which of the two options the question names is the answer? Reply
+with that option exactly as the question words it, and nothing else. If the text does not
+state both of the values being compared, the answer is null.
+Return {{"answer": "<option>" | null}}"""
+
+_ONE_PROMPT = """Question: {question}
+
+Document:
+<<<
+{text}
+>>>
+
+Answer the question from this document only, in a few words. If it does not answer it, the
+answer is null.
+Return {{"answer": "<short answer>" | null}}"""
+
 _MULTIHOP_STATS = ("proposed", "kept", "no_evidence", "compound", "no_answer", "bad_length",
-                   "same_page", "unsupported", "answerable_alone", "duplicate", "unchecked",
-                   "over_cap")  # fmt: skip
+                   "same_page", "unsupported", "answerable_alone", "guessable_alone",
+                   "duplicate", "excluded", "unchecked", "over_cap")  # fmt: skip
 # "..., and who ...?": two questions in one, each half answered by one page.
 _COMPOUND = re.compile(
     r"\b(?:and|or)\s+(?:who|whom|what|which|when|where|why|how|is|are|was|were|do|does|did"
@@ -564,6 +622,10 @@ class MultihopPlan:
     max_per_page: int = 2  # a page joins at most this many pairs
     max_similarity: float = 0.8  # near-duplicate pages make one-page questions
     links: frozenset[tuple[str, str]] = frozenset()  # linked page pairs go first
+    page_words: int = 1200  # each page is cut here in the writer's prompt (cost)
+    style: str = "bridge"  # "bridge" (qtype multihop) or "comparison" (qtype comparison)
+    answer_test: bool = True  # also drop one the checker answers from one page
+    exclude: frozenset[str] = frozenset()  # questions a human review dropped
 
 
 def page_links(folder: Path, docs: Sequence[Document]) -> frozenset[tuple[str, str]]:
@@ -709,10 +771,9 @@ def single_page_answers(question: str, doc: Document, checker: LLMClient) -> boo
     return verdict is not False
 
 
-def both_pages_answer(qa: QAItem, doc_a: Document, doc_b: Document, checker: LLMClient) -> bool:
-    """Does the checker, given both pages, give the gold answer? Its answer must
+def _gives_gold(qa: QAItem, prompt: str, checker: LLMClient) -> bool:
+    """Does the checker's answer to ``prompt`` match the gold answer? It must
     contain the gold answer (or an alias), or be a whole-word part of it."""
-    prompt = _BOTH_PROMPT.format(question=qa.question, text_a=doc_a.text, text_b=doc_b.text)
     data = extract_json(checker.complete(prompt, system=CHECK_SYSTEM, response_format=JSON_MODE))
     got = normalize(_clean_str(data.get("answer"))) if isinstance(data, dict) else ""
     if not got or got in ("null", "none"):
@@ -721,15 +782,129 @@ def both_pages_answer(qa: QAItem, doc_a: Document, doc_b: Document, checker: LLM
     return any(_has_span(got, g) for g in gold) or _has_span(gold[0], got)
 
 
-def check_multihop(qa: QAItem, doc_a: Document, doc_b: Document, checker: LLMClient) -> str:
+def both_pages_answer(qa: QAItem, doc_a: Document, doc_b: Document, checker: LLMClient) -> bool:
+    """Does the checker, given both pages, give the gold answer?"""
+    prompt = _BOTH_PROMPT.format(question=qa.question, text_a=doc_a.text, text_b=doc_b.text)
+    return _gives_gold(qa, prompt, checker)
+
+
+def one_page_gives_answer(qa: QAItem, doc: Document, checker: LLMClient) -> bool:
+    """Does the checker, asked to answer from ``doc`` alone, give the gold answer?
+    This catches a question whose clause about the other page is decoration."""
+    return _gives_gold(qa, _ONE_PROMPT.format(question=qa.question, text=doc.text), checker)
+
+
+def check_multihop(
+    qa: QAItem,
+    doc_a: Document,
+    doc_b: Document,
+    checker: LLMClient,
+    *,
+    answer_test: bool = True,
+) -> str:
     """``"kept"`` when the two pages together answer ``qa`` and neither alone
-    does, else why not (``"unsupported"`` or ``"answerable_alone"``)."""
+    does, else why not: ``"unsupported"`` (both pages do not give the gold
+    answer), ``"answerable_alone"`` (the checker judges one page enough) or
+    ``"guessable_alone"`` (asked to answer from one page, it gives the gold answer)."""
     if not both_pages_answer(qa, doc_a, doc_b, checker):
         return "unsupported"
     if single_page_answers(qa.question, doc_a, checker) or single_page_answers(
         qa.question, doc_b, checker
     ):
         return "answerable_alone"
+    if answer_test and (
+        one_page_gives_answer(qa, doc_a, checker) or one_page_gives_answer(qa, doc_b, checker)
+    ):
+        return "guessable_alone"
+    return "kept"
+
+
+def validate_comparison(
+    item: Mapping[str, object], doc_a: Document, doc_b: Document
+) -> tuple[QAItem | None, str]:
+    """A two-page comparison: one question naming both options (``answer``, the
+    winner, and ``other``) word for word, and each evidence sentence verbatim on
+    its own page, no single page holding both. ``other`` becomes a distractor, so
+    a reply naming both options goes to the judge."""
+    question = _clean_str(item.get("question"))
+    answer = _clean_str(item.get("answer")).rstrip(".")
+    other = _clean_str(item.get("other")).rstrip(".")
+    ev_a = _clean_str(item.get("evidence_a"))
+    ev_b = _clean_str(item.get("evidence_b"))
+    if not question or not answer or not other or not ev_a or not ev_b:
+        return None, "no_evidence"
+    if question.count("?") > 1 or _COMPOUND.search(question):
+        return None, "compound"
+    if (
+        any(not MIN_EVIDENCE_WORDS <= len(e.split()) <= MAX_EVIDENCE_WORDS for e in (ev_a, ev_b))
+        or len(answer.split()) > MAX_ANSWER_WORDS
+        or len(other.split()) > MAX_ANSWER_WORDS
+    ):
+        return None, "bad_length"
+    norm_q, norm_ans, norm_other = normalize(question), normalize(answer), normalize(other)
+    if (
+        not _has_span(norm_q, norm_ans)
+        or not _has_span(norm_q, norm_other)
+        or _has_span(norm_ans, norm_other)
+        or _has_span(norm_other, norm_ans)
+    ):
+        return None, "no_answer"  # both options must be named, and differ
+    text_a, text_b = normalize(doc_a.text), normalize(doc_b.text)
+    norm_a, norm_b = normalize(ev_a), normalize(ev_b)
+    if norm_a not in text_a or norm_b not in text_b:
+        return None, "no_evidence"
+    if norm_a == norm_b or (norm_b in text_a) or (norm_a in text_b):
+        return None, "same_page"
+    return (
+        QAItem(
+            id="",
+            question=question if question.endswith("?") else question + "?",
+            answer=answer,
+            qtype="comparison",
+            gold_doc_ids=(doc_a.id, doc_b.id),
+            evidence=(ev_a, ev_b),
+            distractors=(other,),
+        ),
+        "kept",
+    )
+
+
+def _names_winner(qa: QAItem, docs: Sequence[Document], checker: LLMClient) -> bool:
+    """Asked to pick an option from ``docs`` only, does the checker name the winner
+    and not the other option?"""
+    if len(docs) == 1:
+        documents = f"Document:\n<<<\n{docs[0].text}\n>>>"
+    else:
+        documents = "\n\n".join(f"Document {i}:\n<<<\n{d.text}\n>>>" for i, d in enumerate(docs, 1))
+    prompt = _PICK_PROMPT.format(question=qa.question, documents=documents)
+    data = extract_json(checker.complete(prompt, system=CHECK_SYSTEM, response_format=JSON_MODE))
+    got = normalize(_clean_str(data.get("answer"))) if isinstance(data, dict) else ""
+    return _has_span(got, normalize(qa.answer)) and not any(
+        _has_span(got, normalize(d)) for d in qa.distractors
+    )
+
+
+def check_comparison(
+    qa: QAItem,
+    doc_a: Document,
+    doc_b: Document,
+    checker: LLMClient,
+    *,
+    answer_test: bool = True,
+) -> str:
+    """``"kept"`` when the checker, given both pages, names the winner (and not
+    the other option), judges that neither page alone answers, and (with
+    ``answer_test``) asked to answer from one page does not name the winner:
+    that catches a comparison whose two values both sit on one page. A lucky
+    one-page guess drops a good question too, which errs on the safe side."""
+    if not _names_winner(qa, (doc_a, doc_b), checker):
+        return "unsupported"
+    if single_page_answers(qa.question, doc_a, checker) or single_page_answers(
+        qa.question, doc_b, checker
+    ):
+        return "answerable_alone"
+    if answer_test and any(_names_winner(qa, (d,), checker) for d in (doc_a, doc_b)):
+        return "guessable_alone"
     return "kept"
 
 
@@ -745,8 +920,10 @@ def write_multihop(
 
     For each page pair (``similar_pairs``) the writer proposes ``plan.per_pair``
     questions; they are tried in order and the first that passes
-    ``validate_multihop`` and ``check_multihop`` is kept. Pairs are taken a batch
-    at a time, in order, until ``plan.n`` questions are kept.
+    ``validate_multihop`` and ``check_multihop`` (``validate_comparison`` and
+    ``check_comparison`` for ``plan.style == "comparison"``) is kept, unless a
+    review listed it in ``plan.exclude``. Pairs are taken a batch at a time, in
+    order, until ``plan.n`` questions are kept.
     """
     pairs = similar_pairs(
         docs,
@@ -758,8 +935,13 @@ def write_multihop(
 
     def ask(pair: tuple[Document, Document, float]) -> list[tuple[QAItem | None, str]]:
         a, b, _ = pair
-        prompt = MULTIHOP_PROMPT.format(
-            title_a=a.title, text_a=a.text, title_b=b.title, text_b=b.text, n=plan.per_pair
+        template = COMPARISON_PROMPT if plan.style == "comparison" else MULTIHOP_PROMPT
+        prompt = template.format(
+            title_a=a.title,
+            text_a=_cap_words(a.text, plan.page_words),
+            title_b=b.title,
+            text_b=_cap_words(b.text, plan.page_words),
+            n=plan.per_pair,
         )
         data = extract_json(writer.complete(prompt, system=QA_SYSTEM, response_format=JSON_MODE))
         items = data.get("qa") if isinstance(data, dict) else data
@@ -771,15 +953,21 @@ def write_multihop(
             if found:
                 out.append((None, "unchecked"))
                 continue
-            qa, why = validate_multihop(raw, a, b)
-            if qa is not None:
-                why = check_multihop(qa, a, b, checker)
-                qa = qa if why == "kept" else None
+            if plan.style == "comparison":
+                qa, why = validate_comparison(raw, a, b)
+                if qa is not None:
+                    why = check_comparison(qa, a, b, checker, answer_test=plan.answer_test)
+            else:
+                qa, why = validate_multihop(raw, a, b)
+                if qa is not None:
+                    why = check_multihop(qa, a, b, checker, answer_test=plan.answer_test)
+            qa = qa if why == "kept" else None
             found = qa is not None
             out.append((qa, why))
         return out
 
     counts = dict.fromkeys(_MULTIHOP_STATS, 0)
+    excluded = {normalize(q) for q in plan.exclude}
     kept: list[QAItem] = []
     seen: set[str] = set()
     tried = 0
@@ -794,6 +982,9 @@ def write_multihop(
                     counts[why] += 1
                     continue
                 key = normalize(qa.question)
+                if key in excluded:
+                    counts["excluded"] += 1
+                    continue
                 if key in seen:
                     counts["duplicate"] += 1
                     continue
@@ -892,6 +1083,7 @@ def build_real_corpus(
     workers: int = 1,
     n_single: int | None = None,
     multihop: MultihopPlan | None = None,
+    exclude_unanswerable: Collection[str] = (),
 ) -> tuple[Corpus, dict[str, object]]:
     """The corpus and a report of what was kept and dropped.
 
@@ -905,7 +1097,9 @@ def build_real_corpus(
     qa, stats = write_qa(pages, writer, per_doc=per_doc, workers=workers)
     proposed = write_unanswerable(pages, writer, n=n_unanswerable * 2)
     kept_unanswerable = verify_unanswerable(proposed, docs, checker, workers=workers)
-    unanswerable = kept_unanswerable[:n_unanswerable]
+    excluded = {normalize(q) for q in exclude_unanswerable}
+    reviewed = [q for q in kept_unanswerable if normalize(q) not in excluded]
+    unanswerable = reviewed[:n_unanswerable]
     single = cap_single(qa, n_single, random.Random(f"{seed}:realdocs:{name}:single"))
     hops: list[QAItem] = []
     hop_stats: dict[str, int] = {}
@@ -920,6 +1114,7 @@ def build_real_corpus(
             q.gold_doc_ids,
             q.evidence,
             aliases=q.aliases,
+            distractors=q.distractors,
         )
         for i, q in enumerate([*single, *hops], 1)
     ]
@@ -937,13 +1132,14 @@ def build_real_corpus(
             "proposed": len(proposed),
             "verified": len(kept_unanswerable),
             "kept": len(unanswerable),
+            **({"excluded": len(kept_unanswerable) - len(reviewed)} if excluded else {}),
         },
     }
     if len(single) < len(qa):
         report["single_cap"] = {"cap": n_single, "dropped": len(qa) - len(single)}
     if multihop is not None:
         report["multihop"] = hop_stats
-        qtypes = ("single", "numeric", "multihop", "unanswerable")
+        qtypes = ("single", "numeric", "multihop", "comparison", "unanswerable")
     report["qtypes"] = {t: sum(q.qtype == t for q in items) for t in qtypes}
     return corpus, report
 

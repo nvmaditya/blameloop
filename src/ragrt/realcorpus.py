@@ -31,6 +31,10 @@ def _plan(cfg: AppConfig, folder: Path, pages: list[Document]) -> MultihopPlan:
         per_pair=mh.per_pair,
         max_per_page=mh.max_per_page,
         max_similarity=mh.max_similarity,
+        page_words=mh.page_words,
+        style=mh.style,
+        answer_test=mh.answer_test,
+        exclude=frozenset(mh.exclude),
         links=page_links(folder, pages),
     )
 
@@ -63,6 +67,7 @@ def run_realcorpus(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
         n_unanswerable=rc.n_unanswerable,
         workers=cfg.llm.workers,
         n_single=rc.n_single,
+        exclude_unanswerable=rc.exclude_unanswerable,
         multihop=_plan(cfg, folder, pages) if rc.multihop.enabled else None,
     )
     out = cfg.resolve_path(rc.out) if rc.out else cfg.resolve_path(Path("corpora") / rc.name)

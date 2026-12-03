@@ -522,6 +522,10 @@ class RealCorpusMultihopConfig(_Strict):
     per_pair: int = Field(default=2, ge=1, le=5)  # questions asked per pair; one is kept
     max_per_page: int = Field(default=2, ge=1)  # a page joins at most this many pairs
     max_similarity: float = Field(default=0.8, gt=0, le=1)  # skip near-duplicate pages
+    page_words: int = Field(default=1200, ge=50)  # pages are cut here in the writer's prompt
+    style: Literal["bridge", "comparison"] = "bridge"  # qtype multihop / comparison
+    answer_test: bool = True  # also drop those the checker answers from one page
+    exclude: list[str] = []  # questions a human review dropped (not replaced)
 
 
 class RealCorpusConfig(_Strict):
@@ -537,6 +541,7 @@ class RealCorpusConfig(_Strict):
     writer_role: str = "qa_writer"  # writes QA pairs (configs/realdocs.yaml: Sonnet)
     checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
     n_single: int | None = Field(default=None, ge=1)  # cap on single-page items; None: all
+    exclude_unanswerable: list[str] = []  # verified, but a human review found an answer
     # MDX pages: None = plain markdown. A dict reads *.md and *.mdx as MDX; it maps
     # a self-closing JSX component to its text ("{attr}" takes an attribute).
     mdx_components: dict[str, str] | None = None
