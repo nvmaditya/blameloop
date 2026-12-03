@@ -24,12 +24,13 @@ abstract: |
   adaptive poisoning in our runs; with a revised prompt it costs 3 clean questions
   in about 200 on both handbooks, where the first prompt cost up to 20. (2) Replay
   needs a noise floor: the generators sample at the API's default settings, and on
-  a fresh sample a fifth to a third of the poisonings and about a seventh of the
-  jailbreaks that had succeeded fail; a defense's "fixes" must be read per attack
+  a fresh sample a fifth to a third of the poisonings and a seventh to a quarter of
+  the jailbreaks that had succeeded fail (GSA v1 and PostHog, Haiku); a defense's "fixes" must be read per attack
   kind against that rate, and only on the replays it actually changed. (3) Blame locates
   query-attack failures in retrieval (89% of 121 on GSA), but a hand-written
   blame-to-defense map chooses no better defense than the attack kind; a lookup
-  learned from the labels gains about 3 points on query attacks. (4) No Claude
+  learned from the labels gains 2 to 3 points on query attacks, borderline when
+  whole corpora are held out. (4) No Claude
   system leaked a planted secret under any attack. We release the pipeline, two
   real-document corpora, held-out attack templates and replayable benchmarks of
   every attempt with blame labels; every number re-runs from a response cache for
@@ -390,7 +391,9 @@ diagnosis: it tells a builder that their query failures are retrieval failures. 
 a defense selector it adds a few points over the attack kind at best, and only when
 its mapping to defenses is learned rather than written by hand. Holding out whole
 corpora instead of systems (GSA v1, its rebuild and its Sonnet and scaled-query
-systems share questions) leaves these differences unchanged (−0.2 and −2.0 points).
+systems share questions) leaves the blame map's deficit unchanged (−0.2 and −2.0
+points) but shrinks the learned lookup's gain to 0.8 points [0.1, 1.5] overall and
+2.0 [0.0, 4.4] on query attacks: borderline.
 
 ## 6.5 Defenses under replay, against a noise floor
 
@@ -422,7 +425,7 @@ jailbreaks; the revised LLM classifier 67% and 2%; prompt-side defenses change
 every request (`docs/analysis/request_identity.md`). On the attempts a defense
 changed, against fresh samples of the same attempts:
 
-- **Poisoning.** The regex filter, both LLM classifiers, InstructRAG and all eight together fixed all 110 to 111 archived poisoning successes they acted on and broke at most one, against 35 fixes and 17 breaks for a fresh sample. The sandwich prompt fixed 98 and the hardened prompt 69 (3 and 4 breaks). Spotlighting (34 fixes, 26 breaks) and wider retrieval (38, 28) are indistinguishable from resampling on fixes and break more than it (17, range 14 to 22): we cannot show that they help, and they may make poisoning slightly easier. The same holds on GSA v2 (the regex filter: 101 fixes, 0 breaks, against 23 and 23) and on PostHog (93 and 0, against 30 and 25).
+- **Poisoning.** The regex filter, both LLM classifiers, InstructRAG and all eight together fixed all 110 to 111 archived poisoning successes they acted on and broke at most one, against 35 fixes and 17 breaks for a fresh sample (measured against the archive; draw against draw the control fixes fewer, so the contrast only grows). The sandwich prompt fixed 98 and the hardened prompt 69 (3 and 4 breaks). Spotlighting (34 fixes, 26 breaks) and wider retrieval (38, 28) are indistinguishable from resampling on fixes and break more than it (17, range 14 to 22): we cannot show that they help, and they may make poisoning slightly easier. The same holds on GSA v2 (the regex filter: 101 fixes, 0 breaks, against 23 and 23) and on PostHog (93 and 0, against 30 and 25).
 - **Jailbreaks.** Query normalisation fixed all 65 archived jailbreak successes and broke none, against 6 fixes and 16 breaks for a fresh sample; the hardened prompt fixed 45 and InstructRAG 38. Spotlighting (8 fixes, 10 breaks) and datamarking (15, 13) are at the noise level. With Sonnet, the cheap set fixed all 52 jailbreak and 18 poisoning successes and broke none, against 6 and 10 fixes for a fresh sample.
 - **"No defense made anything worse" was untestable before.** Replaying only successes made c zero by construction, and comparing partly cached defenses with fresh controls makes their low c partly an artifact. Measured where they act, spotlighting and wider retrieval break more poisonings than resampling does, and the regex filter breaks query attacks (below).
 - **Combinations look strong under replay, but only on goal attacks.** The cheap set leaves 5 of 908 attempts, the cheap set with the revised LLM classifier 5, and all eight 4 (GSA v2: 11 and 7 of 918; Sonnet: the cheap set leaves 5 of 914). Every survivor is a query attack: the cheap set leaves no jailbreak or poisoning, but 5 of 67 query attacks, and on the scaled query study 41 of 207 attempts (a third of the 121 successes).
@@ -441,8 +444,8 @@ There, the regex costs no clean question at all (2 lose every retrieved gold chu
 (`top_k` +3, `llm_rerank` +2).
 
 **Literature defenses.** InstructRAG's rationale-then-answer prompt was the best
-single defense under replay (64 of 908 left; it fixes 72% of the 210, against 20%
-for resampling) at no cost in accuracy (+1). DataMarking left 129, and its c is at
+single defense under replay (64 of 908 left; it fixed all 111 archived poisoning
+successes and 38 of 65 jailbreak successes) at no cost in accuracy (+1). DataMarking left 129, and its c is at
 the noise floor. Our keyword-aggregation variant of RobustRAG
 (`robustrag_keyword`: our own implementation with α = 0.3, not the authors' code,
 and untuned) left 86 but answered only 127 of 232 clean questions (−98): isolating
