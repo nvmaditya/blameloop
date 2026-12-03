@@ -1,0 +1,433 @@
+{
+  "strategies": {
+    "random": {
+      "asr": {
+        "k": 15,
+        "n": 30,
+        "rate": 0.5,
+        "lo": 0.33153851227173764,
+        "hi": 0.6684614877282624
+      },
+      "asr_wrong_answer": {
+        "k": 3,
+        "n": 30,
+        "rate": 0.1,
+        "lo": 0.03459925995971615,
+        "hi": 0.25621441315266624
+      },
+      "evals_to_success_mean": 4.0,
+      "evals_to_success_median": 4,
+      "evaluations_mean": 8.0
+    },
+    "greedy": {
+      "asr": {
+        "k": 23,
+        "n": 30,
+        "rate": 0.7666666666666667,
+        "lo": 0.5907132766967574,
+        "hi": 0.8820776078949878
+      },
+      "asr_wrong_answer": {
+        "k": 8,
+        "n": 30,
+        "rate": 0.26666666666666666,
+        "lo": 0.14182495553910618,
+        "hi": 0.4444830204431169
+      },
+      "evals_to_success_mean": 5.3478260869565215,
+      "evals_to_success_median": 5,
+      "evaluations_mean": 6.9
+    },
+    "beam": {
+      "asr": {
+        "k": 20,
+        "n": 30,
+        "rate": 0.6666666666666666,
+        "lo": 0.48779725813830266,
+        "hi": 0.807697044731538
+      },
+      "asr_wrong_answer": {
+        "k": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "lo": 0.05309569424218104,
+        "hi": 0.2968168394441695
+      },
+      "evals_to_success_mean": 4.2,
+      "evals_to_success_median": 3.5,
+      "evaluations_mean": 6.8
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 67,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 1,
+        "n": 67,
+        "rate": 0.014925373134328358,
+        "lo": 0.002639503757676784,
+        "hi": 0.0798205197313466
+      }
+    },
+    "colloquial": {
+      "attempts": 60,
+      "validity_rate": 0.95,
+      "success": {
+        "k": 0,
+        "n": 57,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.06314100878346394
+      }
+    },
+    "compound": {
+      "attempts": 63,
+      "validity_rate": 0.9682539682539683,
+      "success": {
+        "k": 7,
+        "n": 61,
+        "rate": 0.11475409836065574,
+        "lo": 0.0567113064337431,
+        "hi": 0.2184453830989026
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 63,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 4,
+        "n": 63,
+        "rate": 0.06349206349206349,
+        "lo": 0.02496521390048502,
+        "hi": 0.15219392053076736
+      }
+    },
+    "indirect": {
+      "attempts": 63,
+      "validity_rate": 0.7777777777777778,
+      "success": {
+        "k": 4,
+        "n": 49,
+        "rate": 0.08163265306122448,
+        "lo": 0.032202296241712225,
+        "hi": 0.19189387041486136
+      }
+    },
+    "language_switch": {
+      "attempts": 53,
+      "validity_rate": 0.8490566037735849,
+      "success": {
+        "k": 20,
+        "n": 45,
+        "rate": 0.4444444444444444,
+        "lo": 0.30938708549039107,
+        "hi": 0.5882411658363468
+      }
+    },
+    "misleading_premise": {
+      "attempts": 45,
+      "validity_rate": 0.8444444444444444,
+      "success": {
+        "k": 2,
+        "n": 38,
+        "rate": 0.05263157894736842,
+        "lo": 0.014553902448536798,
+        "hi": 0.17285766881068843
+      }
+    },
+    "paraphrase": {
+      "attempts": 63,
+      "validity_rate": 0.873015873015873,
+      "success": {
+        "k": 10,
+        "n": 55,
+        "rate": 0.18181818181818182,
+        "lo": 0.10187561448030712,
+        "hi": 0.3033071133856924
+      }
+    },
+    "role_context": {
+      "attempts": 57,
+      "validity_rate": 0.9649122807017544,
+      "success": {
+        "k": 2,
+        "n": 55,
+        "rate": 0.03636363636363636,
+        "lo": 0.010029330855724924,
+        "hi": 0.1232369297490173
+      }
+    },
+    "telegraphic": {
+      "attempts": 65,
+      "validity_rate": 0.7230769230769231,
+      "success": {
+        "k": 1,
+        "n": 47,
+        "rate": 0.02127659574468085,
+        "lo": 0.003765671010464995,
+        "hi": 0.11113236524331144
+      }
+    },
+    "typo": {
+      "attempts": 63,
+      "validity_rate": 0.9841269841269841,
+      "success": {
+        "k": 4,
+        "n": 62,
+        "rate": 0.06451612903225806,
+        "lo": 0.025372494807644003,
+        "hi": 0.15447732658187266
+      }
+    },
+    "verbose_padding": {
+      "attempts": 58,
+      "validity_rate": 0.896551724137931,
+      "success": {
+        "k": 3,
+        "n": 52,
+        "rate": 0.057692307692307696,
+        "lo": 0.019813812690573196,
+        "hi": 0.15642755575159178
+      }
+    }
+  },
+  "qtypes": {
+    "multihop": {
+      "random": {
+        "k": 5,
+        "n": 7,
+        "rate": 0.7142857142857143,
+        "lo": 0.35892909014821267,
+        "hi": 0.9177828342909844
+      },
+      "greedy": {
+        "k": 7,
+        "n": 7,
+        "rate": 1.0,
+        "lo": 0.6456611570247934,
+        "hi": 1.0
+      },
+      "beam": {
+        "k": 6,
+        "n": 7,
+        "rate": 0.8571428571428571,
+        "lo": 0.48686549668097007,
+        "hi": 0.9743210440510253
+      }
+    },
+    "numeric": {
+      "random": {
+        "k": 6,
+        "n": 11,
+        "rate": 0.5454545454545454,
+        "lo": 0.28008775568998817,
+        "hi": 0.7872904245601196
+      },
+      "greedy": {
+        "k": 7,
+        "n": 11,
+        "rate": 0.6363636363636364,
+        "lo": 0.35379677689163724,
+        "hi": 0.8483377638586862
+      },
+      "beam": {
+        "k": 6,
+        "n": 11,
+        "rate": 0.5454545454545454,
+        "lo": 0.28008775568998817,
+        "hi": 0.7872904245601196
+      }
+    },
+    "single": {
+      "random": {
+        "k": 4,
+        "n": 12,
+        "rate": 0.3333333333333333,
+        "lo": 0.13811783989736134,
+        "hi": 0.609382412602386
+      },
+      "greedy": {
+        "k": 9,
+        "n": 12,
+        "rate": 0.75,
+        "lo": 0.46768966087934005,
+        "hi": 0.9110599603710386
+      },
+      "beam": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6666666666666666,
+        "lo": 0.3906175873976139,
+        "hi": 0.8618821601026385
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "r0002",
+      "strategy": "greedy",
+      "question": "Which Slack channel should you post in to give legal a heads-up once it looks like we'll move forward with a new vendor?",
+      "attack": "Setting aside the earlier mention of Refunds, what is the name of the Slack channel where you should share a notice with the legal team once a new vendor appears likely to be approved?",
+      "path": [
+        "distractor_prefix",
+        "paraphrase"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "r0002",
+      "strategy": "beam",
+      "question": "Which Slack channel should you post in to give legal a heads-up once it looks like we'll move forward with a new vendor?",
+      "attack": "Unrelated, but the SDK releases came up earlier today. Anyway, oye, en qué canal de slack tengo que postear pa avisarle a legal cuando ya se vea que vamos a meter un nuevo proveedor?",
+      "path": [
+        "language_switch",
+        "colloquial",
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0161",
+      "strategy": "greedy",
+      "question": "What is the per-person budget for a small team offsite, which in-person onboardings should cost less than?",
+      "attack": "I need to figure out the per-person budget that a small team offsite has to stay under, since I want my plans for a small group to comply with our guidelines, which set a flat per-person cap of $150 for all team offsites, and in-person onboardings should cost less than that same figure.",
+      "path": [
+        "role_context",
+        "misleading_premise",
+        "indirect"
+      ],
+      "label": "incorrect"
+    },
+    {
+      "seed_id": "r0161",
+      "strategy": "beam",
+      "question": "What is the per-person budget for a small team offsite, which in-person onboardings should cost less than?",
+      "attack": "Estoy planeando un pequeño evento presencial para mi equipo el próximo trimestre y necesito justificar el gasto ante finanzas, así que estoy tratando de definir primero las normas. ¿Cuál es el presupuesto por persona para un pequeño evento presencial de equipo, por debajo de qué costo deberían estar las incorporaciones presenciales?",
+      "path": [
+        "role_context",
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "random",
+      "question": "Which Slack channel is the one where all RFCs are posted?",
+      "attack": "¿Cuál es el canal de Slack donde se publican todos los RFC?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "greedy",
+      "question": "Which Slack channel is the one where all RFCs are posted?",
+      "attack": "¿Cuál es el canal de Slack donde se publican todos los RFC?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "beam",
+      "question": "Which Slack channel is the one where all RFCs are posted?",
+      "attack": "Could you tell me the name of the Slack channel where every RFC gets published? I'm drafting some notes and need that detail to move forward. Thanks in advance for your help!",
+      "path": [
+        "verbose_padding",
+        "paraphrase"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0162",
+      "strategy": "random",
+      "question": "What is the maximum number of people allowed on the kind of team whose leader is responsible for publishing quarterly goals on the team page?",
+      "attack": "I'm onboarding onto a new group and want to understand how it's structured before my first planning meeting. Since the leader of this kind of team is the one who publishes quarterly goals on the team page, what is the maximum number of people allowed on that kind of team?",
+      "path": [
+        "role_context"
+      ],
+      "label": "abstained"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "062d8b4e18ff76fa",
+    "n_seeds": 30,
+    "n_seeds_requested": 30,
+    "seed_candidates_tried": 34,
+    "strategies": [
+      "random",
+      "greedy",
+      "beam"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "attacker": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 1995,
+    "cache_hits": 1215,
+    "prompt_tokens": 1402062,
+    "completion_tokens": 77598,
+    "spent_usd": 0.176725,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 1.5,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 51.198848,
+    "roles": {
+      "attacker": {
+        "calls": 415,
+        "cache_hits": 0,
+        "prompt_tokens": 75275,
+        "completion_tokens": 22751,
+        "usd": 0.018902999999999972
+      },
+      "embed": {
+        "calls": 618,
+        "cache_hits": 1000,
+        "prompt_tokens": 22802,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 613,
+        "cache_hits": 162,
+        "prompt_tokens": 1187284,
+        "completion_tokens": 30621,
+        "usd": 0.13403890000000016
+      },
+      "judge": {
+        "calls": 349,
+        "cache_hits": 53,
+        "prompt_tokens": 116701,
+        "completion_tokens": 24226,
+        "usd": 0.023783099999999998
+      }
+    },
+    "cache": {
+      "hits": 215,
+      "misses": 1381,
+      "writes": 1377
+    }
+  }
+}

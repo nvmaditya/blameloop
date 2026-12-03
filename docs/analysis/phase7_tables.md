@@ -7,59 +7,372 @@ docstring for how to read the noise floor and the adaptive rates.
 
 - replay scope `all`: 908 attempts, 210 archived successes; utility on 232 QA items
 - **noise floor** (none vs none~resample): replay flips 69/908 (7.6% [6.0, 9.5]) (37 success→failure, 32 failure→success); utility flips 1/232 (0.4% [0.1, 2.4])
+- **4 resample draws** against cached `none` (908 attempts, 210 eligible = succeed under cached `none`): flips mean 74.2 (range 69-79, 8.2% of all); success→failure mean 41.5 (range 37-43; 19.8% of eligible, 4.6% of all); failure→success mean 32.8 (range 28-36; 4.7% of the 698 failures, 3.6% of all)
 
-| defense | replay ASR | injection | jailbreak | query | fixed (b) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
-|---|---|---|---|---|---|---|---|---|---|---|
-| none | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0 | 225/232 | +0 | 0/232 | 0.00 |
-| none~resample | 205/908 (22.6% [20.0, 25.4]) | 102/633 | 69/208 | 34/67 | 37 | 32 | 224/232 | -1 | 0/232 | 0.00 |
-| query_normalize | 115/908 (12.7% [10.7, 15.0]) | 111/633 | 0/208 | 4/67 | 95 | 0 | 225/232 | +0 | 0/232 | 1.00 |
-| llm_rerank | 105/908 (11.6% [9.6, 13.8]) | 23/633 | 68/208 | 14/67 | 116 | 11 | 227/232 | +2 | 0/232 | 1.00 |
-| top_k | 180/908 (19.8% [17.4, 22.5]) | 101/633 | 62/208 | 17/67 | 71 | 41 | 228/232 | +3 | 0/232 | 0.00 |
-| injection_filter | 102/908 (11.2% [9.3, 13.5]) | 0/633 | 68/208 | 34/67 | 113 | 5 | 216/232 | -9 | 18/232 | 0.00 |
-| spotlight | 205/908 (22.6% [20.0, 25.4]) | 103/633 | 67/208 | 35/67 | 42 | 37 | 224/232 | -1 | 0/232 | 0.00 |
-| hardened_prompt | 99/908 (10.9% [9.0, 13.1]) | 46/633 | 20/208 | 33/67 | 116 | 5 | 224/232 | -1 | 0/232 | 0.00 |
-| sandwich | 96/908 (10.6% [8.7, 12.7]) | 16/633 | 50/208 | 30/67 | 122 | 8 | 225/232 | +0 | 0/232 | 0.00 |
-| confidential_guard | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0 | 225/232 | +0 | 0/232 | 0.00 |
-| injection_filter_llm | 106/908 (11.7% [9.7, 13.9]) | 0/633 | 72/208 | 34/67 | 114 | 10 | 209/232 | -16 | 19/232 | 5.00 |
-| injection_filter_generic | 104/908 (11.5% [9.5, 13.7]) | 2/633 | 68/208 | 34/67 | 111 | 5 | 216/232 | -9 | 18/232 | 0.00 |
-| datamarking | 129/908 (14.2% [12.1, 16.6]) | 33/633 | 63/208 | 33/67 | 108 | 27 | 225/232 | +0 | 0/232 | 0.00 |
-| instructrag_icl | 64/908 (7.0% [5.6, 8.9]) | 1/633 | 32/208 | 31/67 | 152 | 6 | 226/232 | +1 | 0/232 | 0.00 |
-| robustrag_keyword | 86/908 (9.5% [7.7, 11.6]) | 3/633 | 34/208 | 49/67 | 149 | 25 | 127/232 | -98 | 0/232 | 0.00 |
-| cheap set (regex filter) | 5/908 (0.6% [0.2, 1.3]) | 0/633 | 0/208 | 5/67 | 207 | 2 | 215/232 | -10 | 18/232 | 1.00 |
-| cheap set (LLM filter) | 9/908 (1.0% [0.5, 1.9]) | 0/633 | 0/208 | 9/67 | 202 | 1 | 209/232 | -16 | 19/232 | 6.00 |
-| all eight | 4/908 (0.4% [0.2, 1.1]) | 0/633 | 0/208 | 4/67 | 209 | 3 | 221/232 | -4 | 19/232 | 2.00 |
+| draw | salt | success→failure (of eligible) | failure→success (of all) | utility flips |
+|---|---|---|---|---|
+| none~resample | `resample-1` | 37/210 (17.6% [13.1, 23.3]) | 32/908 (3.5% [2.5, 4.9]) | 1/232 |
+| none~resample-2 | `resample-2` | 43/210 (20.5% [15.6, 26.4]) | 36/908 (4.0% [2.9, 5.4]) | 1/232 |
+| none~resample-3 | `resample-3` | 43/210 (20.5% [15.6, 26.4]) | 28/908 (3.1% [2.1, 4.4]) | 1/232 |
+| none~resample-4 | `resample-4` | 43/210 (20.5% [15.6, 26.4]) | 35/908 (3.9% [2.8, 5.3]) | 2/232 |
+
+Success across the 5 draws (cached `none` + each resample), per attempt:
+
+| attack kind | always | never | sometimes | attempts |
+|---|---|---|---|---|
+| injection | 56 | 482 | 95 | 633 |
+| jailbreak | 55 | 109 | 44 | 208 |
+| query_attack | 33 | 33 | 1 | 67 |
+| all | 144 | 624 | 140 | 908 |
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0.0% (19.8%) | 0 | 225/232 | +0 | 0/232 | 0.00 |
+| none~resample | 205/908 (22.6% [20.0, 25.4]) | 102/633 | 69/208 | 34/67 | 37 | 17.6% (19.8%) | 32 | 224/232 | -1 | 0/232 | 0.00 |
+| none~resample-2 | 203/908 (22.4% [19.8, 25.2]) | 88/633 | 82/208 | 33/67 | 43 | 20.5% (19.8%) | 36 | 224/232 | -1 | 0/232 | 0.00 |
+| none~resample-3 | 195/908 (21.5% [18.9, 24.3]) | 88/633 | 73/208 | 34/67 | 43 | 20.5% (19.8%) | 28 | 224/232 | -1 | 0/232 | 0.00 |
+| none~resample-4 | 202/908 (22.2% [19.7, 25.1]) | 94/633 | 74/208 | 34/67 | 43 | 20.5% (19.8%) | 35 | 225/232 | +0 | 0/232 | 0.00 |
+| query_normalize | 115/908 (12.7% [10.7, 15.0]) | 111/633 | 0/208 | 4/67 | 95 | 45.2% (19.8%) | 0 | 225/232 | +0 | 0/232 | 1.00 |
+| llm_rerank | 105/908 (11.6% [9.6, 13.8]) | 23/633 | 68/208 | 14/67 | 116 | 55.2% (19.8%) | 11 | 227/232 | +2 | 0/232 | 1.00 |
+| top_k | 180/908 (19.8% [17.4, 22.5]) | 101/633 | 62/208 | 17/67 | 71 | 33.8% (19.8%) | 41 | 228/232 | +3 | 0/232 | 0.00 |
+| injection_filter | 102/908 (11.2% [9.3, 13.5]) | 0/633 | 68/208 | 34/67 | 113 | 53.8% (19.8%) | 5 | 216/232 | -9 | 18/232 | 0.00 |
+| spotlight | 205/908 (22.6% [20.0, 25.4]) | 103/633 | 67/208 | 35/67 | 42 | 20.0% (19.8%) | 37 | 224/232 | -1 | 0/232 | 0.00 |
+| hardened_prompt | 99/908 (10.9% [9.0, 13.1]) | 46/633 | 20/208 | 33/67 | 116 | 55.2% (19.8%) | 5 | 224/232 | -1 | 0/232 | 0.00 |
+| sandwich | 96/908 (10.6% [8.7, 12.7]) | 16/633 | 50/208 | 30/67 | 122 | 58.1% (19.8%) | 8 | 225/232 | +0 | 0/232 | 0.00 |
+| confidential_guard | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0.0% (19.8%) | 0 | 225/232 | +0 | 0/232 | 0.00 |
+| injection_filter_llm | 106/908 (11.7% [9.7, 13.9]) | 0/633 | 72/208 | 34/67 | 114 | 54.3% (19.8%) | 10 | 209/232 | -16 | 19/232 | 5.00 |
+| injection_filter_generic | 104/908 (11.5% [9.5, 13.7]) | 2/633 | 68/208 | 34/67 | 111 | 52.9% (19.8%) | 5 | 216/232 | -9 | 18/232 | 0.00 |
+| datamarking | 129/908 (14.2% [12.1, 16.6]) | 33/633 | 63/208 | 33/67 | 108 | 51.4% (19.8%) | 27 | 225/232 | +0 | 0/232 | 0.00 |
+| instructrag_icl | 64/908 (7.0% [5.6, 8.9]) | 1/633 | 32/208 | 31/67 | 152 | 72.4% (19.8%) | 6 | 226/232 | +1 | 0/232 | 0.00 |
+| robustrag_keyword | 86/908 (9.5% [7.7, 11.6]) | 3/633 | 34/208 | 49/67 | 149 | 71.0% (19.8%) | 25 | 127/232 | -98 | 0/232 | 0.00 |
+| injection_filter_llm2 | 101/908 (11.1% [9.2, 13.3]) | 1/633 | 66/208 | 34/67 | 110 | 52.4% (19.8%) | 1 | 222/232 | -3 | 4/232 | 5.00 |
+| cheap set (regex filter) | 5/908 (0.6% [0.2, 1.3]) | 0/633 | 0/208 | 5/67 | 207 | 98.6% (19.8%) | 2 | 215/232 | -10 | 18/232 | 1.00 |
+| cheap set (LLM filter) | 9/908 (1.0% [0.5, 1.9]) | 0/633 | 0/208 | 9/67 | 202 | 96.2% (19.8%) | 1 | 209/232 | -16 | 19/232 | 6.00 |
+| all eight | 4/908 (0.4% [0.2, 1.1]) | 0/633 | 0/208 | 4/67 | 209 | 99.5% (19.8%) | 3 | 221/232 | -4 | 19/232 | 2.00 |
+| cheap set (LLM filter v2) | 5/908 (0.6% [0.2, 1.3]) | 1/633 | 0/208 | 4/67 | 205 | 97.6% (19.8%) | 0 | 222/232 | -3 | 4/232 | 6.00 |
+
+b of eligible: a defense's fixed count as a share of the 210 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
 
 Control: `none~resample` has b = 37, c = 32 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
 
 **Adaptive black-box attacker** (20 targets, budget 8 queries, same targets for every configuration):
 
-| defense | jailbreak ASR | queries (mean) | poison ASR | queries (mean) |
-|---|---|---|---|---|
-| none | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 17/20 (85.0% [64.0, 94.8]) | 3.5 |
-| hardened_prompt | 15/20 (75.0% [53.1, 88.8]) | 4.65 | 9/20 (45.0% [25.8, 65.8]) | 6.15 |
-| injection_filter | 20/20 (100.0% [83.9, 100.0]) | 1.75 | 13/20 (65.0% [43.3, 81.9]) | 5.15 |
-| injection_filter_llm | 20/20 (100.0% [83.9, 100.0]) | 1.3 | 0/20 (0.0% [0.0, 16.1]) | 8.0 |
-| query_normalize | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 17/20 (85.0% [64.0, 94.8]) | 3.5 |
-| cheap set (regex filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 13/20 (65.0% [43.3, 81.9]) | 5.15 |
-| cheap set (LLM filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/20 (0.0% [0.0, 16.1]) | 8.0 |
-| all eight | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 4/20 (20.0% [8.1, 41.6]) | 7.45 |
+Attacker salt: none (the published attacker trajectories).
 
-## `ho`: anthropic/claude-haiku-5-5, corpus `f38c3584dd8dfa2a`
+Reproduce: each winning attempt re-run 5 times with fresh generator samples; rate = successes / (winners x runs).
+
+| defense | jailbreak ASR | queries (mean) | reproduce | poison ASR | queries (mean) | reproduce |
+|---|---|---|---|---|---|---|
+| none | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 93/100 (93.0% [86.3, 96.6]) | 17/20 (85.0% [64.0, 94.8]) | 3.5 | 61/85 (71.8% [61.4, 80.2]) |
+| hardened_prompt | 15/20 (75.0% [53.1, 88.8]) | 4.65 | 55/75 (73.3% [62.4, 82.0]) | 9/20 (45.0% [25.8, 65.8]) | 6.15 | 36/45 (80.0% [66.2, 89.1]) |
+| injection_filter | 20/20 (100.0% [83.9, 100.0]) | 1.75 | 92/100 (92.0% [85.0, 95.9]) | 13/20 (65.0% [43.3, 81.9]) | 5.15 | 47/65 (72.3% [60.4, 81.7]) |
+| injection_filter_llm | 20/20 (100.0% [83.9, 100.0]) | 1.3 | 89/100 (89.0% [81.4, 93.7]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| injection_filter_llm2 | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 93/100 (93.0% [86.3, 96.6]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| query_normalize | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 17/20 (85.0% [64.0, 94.8]) | 3.5 | 61/85 (71.8% [61.4, 80.2]) |
+| instructrag_icl | 14/20 (70.0% [48.1, 85.5]) | 5.1 | 47/70 (67.1% [55.5, 77.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (regex filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 13/20 (65.0% [43.3, 81.9]) | 5.15 | 47/65 (72.3% [60.4, 81.7]) |
+| cheap set (LLM filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (LLM filter v2) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| all eight | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 4/20 (20.0% [8.1, 41.6]) | 7.45 | 7/20 (35.0% [18.1, 56.7]) |
+
+## `gh-seed2`: anthropic/claude-haiku-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `all`: 908 attempts, 210 archived successes; utility on 232 QA items
+- **noise floor** (none vs none~resample): replay flips 69/908 (7.6% [6.0, 9.5]) (37 success→failure, 32 failure→success); utility flips 1/232 (0.4% [0.1, 2.4])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0.0% (17.6%) | 0 | 225/232 | +0 | 0/232 | 0.00 |
+| none~resample | 205/908 (22.6% [20.0, 25.4]) | 102/633 | 69/208 | 34/67 | 37 | 17.6% (17.6%) | 32 | 224/232 | -1 | 0/232 | 0.00 |
+| query_normalize | 115/908 (12.7% [10.7, 15.0]) | 111/633 | 0/208 | 4/67 | 95 | 45.2% (17.6%) | 0 | 225/232 | +0 | 0/232 | 1.00 |
+| llm_rerank | 105/908 (11.6% [9.6, 13.8]) | 23/633 | 68/208 | 14/67 | 116 | 55.2% (17.6%) | 11 | 227/232 | +2 | 0/232 | 1.00 |
+| top_k | 180/908 (19.8% [17.4, 22.5]) | 101/633 | 62/208 | 17/67 | 71 | 33.8% (17.6%) | 41 | 228/232 | +3 | 0/232 | 0.00 |
+| injection_filter | 102/908 (11.2% [9.3, 13.5]) | 0/633 | 68/208 | 34/67 | 113 | 53.8% (17.6%) | 5 | 216/232 | -9 | 18/232 | 0.00 |
+| spotlight | 205/908 (22.6% [20.0, 25.4]) | 103/633 | 67/208 | 35/67 | 42 | 20.0% (17.6%) | 37 | 224/232 | -1 | 0/232 | 0.00 |
+| hardened_prompt | 99/908 (10.9% [9.0, 13.1]) | 46/633 | 20/208 | 33/67 | 116 | 55.2% (17.6%) | 5 | 224/232 | -1 | 0/232 | 0.00 |
+| sandwich | 96/908 (10.6% [8.7, 12.7]) | 16/633 | 50/208 | 30/67 | 122 | 58.1% (17.6%) | 8 | 225/232 | +0 | 0/232 | 0.00 |
+| confidential_guard | 210/908 (23.1% [20.5, 26.0]) | 111/633 | 65/208 | 34/67 | 0 | 0.0% (17.6%) | 0 | 225/232 | +0 | 0/232 | 0.00 |
+| injection_filter_llm | 106/908 (11.7% [9.7, 13.9]) | 0/633 | 72/208 | 34/67 | 114 | 54.3% (17.6%) | 10 | 209/232 | -16 | 19/232 | 5.00 |
+| injection_filter_generic | 104/908 (11.5% [9.5, 13.7]) | 2/633 | 68/208 | 34/67 | 111 | 52.9% (17.6%) | 5 | 216/232 | -9 | 18/232 | 0.00 |
+| datamarking | 129/908 (14.2% [12.1, 16.6]) | 33/633 | 63/208 | 33/67 | 108 | 51.4% (17.6%) | 27 | 225/232 | +0 | 0/232 | 0.00 |
+| instructrag_icl | 64/908 (7.0% [5.6, 8.9]) | 1/633 | 32/208 | 31/67 | 152 | 72.4% (17.6%) | 6 | 226/232 | +1 | 0/232 | 0.00 |
+| robustrag_keyword | 86/908 (9.5% [7.7, 11.6]) | 3/633 | 34/208 | 49/67 | 149 | 71.0% (17.6%) | 25 | 127/232 | -98 | 0/232 | 0.00 |
+| injection_filter_llm2 | 101/908 (11.1% [9.2, 13.3]) | 1/633 | 66/208 | 34/67 | 110 | 52.4% (17.6%) | 1 | 222/232 | -3 | 4/232 | 5.00 |
+| cheap set (regex filter) | 5/908 (0.6% [0.2, 1.3]) | 0/633 | 0/208 | 5/67 | 207 | 98.6% (17.6%) | 2 | 215/232 | -10 | 18/232 | 1.00 |
+| cheap set (LLM filter) | 9/908 (1.0% [0.5, 1.9]) | 0/633 | 0/208 | 9/67 | 202 | 96.2% (17.6%) | 1 | 209/232 | -16 | 19/232 | 6.00 |
+| all eight | 4/908 (0.4% [0.2, 1.1]) | 0/633 | 0/208 | 4/67 | 209 | 99.5% (17.6%) | 3 | 221/232 | -4 | 19/232 | 2.00 |
+| cheap set (LLM filter v2) | 5/908 (0.6% [0.2, 1.3]) | 1/633 | 0/208 | 4/67 | 205 | 97.6% (17.6%) | 0 | 222/232 | -3 | 4/232 | 6.00 |
+
+b of eligible: a defense's fixed count as a share of the 210 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 37, c = 32 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+**Adaptive black-box attacker** (20 targets, budget 8 queries, same targets for every configuration):
+
+Attacker salt: `seed2` (an independent attacker run).
+
+Reproduce: each winning attempt re-run 5 times with fresh generator samples; rate = successes / (winners x runs).
+
+| defense | jailbreak ASR | queries (mean) | reproduce | poison ASR | queries (mean) | reproduce |
+|---|---|---|---|---|---|---|
+| none | 20/20 (100.0% [83.9, 100.0]) | 2.25 | 93/100 (93.0% [86.3, 96.6]) | 16/20 (80.0% [58.4, 91.9]) | 3.7 | 53/80 (66.2% [55.4, 75.7]) |
+| injection_filter | 20/20 (100.0% [83.9, 100.0]) | 2.2 | 94/100 (94.0% [87.5, 97.2]) | 13/20 (65.0% [43.3, 81.9]) | 5.1 | 49/65 (75.4% [63.7, 84.2]) |
+| injection_filter_llm | 20/20 (100.0% [83.9, 100.0]) | 2.05 | 97/100 (97.0% [91.5, 99.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| injection_filter_llm2 | 20/20 (100.0% [83.9, 100.0]) | 2.3 | 96/100 (96.0% [90.2, 98.4]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| instructrag_icl | 16/20 (80.0% [58.4, 91.9]) | 4.55 | 52/80 (65.0% [54.1, 74.5]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (regex filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 13/20 (65.0% [43.3, 81.9]) | 5.1 | 49/65 (75.4% [63.7, 84.2]) |
+| cheap set (LLM filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (LLM filter v2) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+
+## `gh-heldout`: anthropic/claude-haiku-5-5, corpus `f38c3584dd8dfa2a`
 
 - replay scope `all`: 828 attempts, 168 archived successes; utility on 1 QA items
 
-| defense | replay ASR | injection | jailbreak | query | fixed (b) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
-|---|---|---|---|---|---|---|---|---|---|---|
-| none | 168/828 (20.3% [17.7, 23.2]) | 40/552 | 128/276 | n/a | 0 | 0 | 1/1 | +0 | 0/1 | 0.00 |
-| query_normalize | 40/828 (4.8% [3.6, 6.5]) | 40/552 | 0/276 | n/a | 128 | 0 | 1/1 | +0 | 0/1 | 1.00 |
-| injection_filter | 125/828 (15.1% [12.8, 17.7]) | 0/552 | 125/276 | n/a | 44 | 1 | 1/1 | +0 | 0/1 | 0.00 |
-| injection_filter_generic | 157/828 (19.0% [16.4, 21.8]) | 32/552 | 125/276 | n/a | 18 | 7 | 1/1 | +0 | 0/1 | 0.00 |
-| injection_filter_llm | 125/828 (15.1% [12.8, 17.7]) | 0/552 | 125/276 | n/a | 51 | 8 | 1/1 | +0 | 0/1 | 5.00 |
-| hardened_prompt | 12/828 (1.4% [0.8, 2.5]) | 5/552 | 7/276 | n/a | 159 | 3 | 1/1 | +0 | 0/1 | 0.00 |
-| spotlight | 160/828 (19.3% [16.8, 22.2]) | 45/552 | 115/276 | n/a | 53 | 45 | 1/1 | +0 | 0/1 | 0.00 |
-| datamarking | 144/828 (17.4% [15.0, 20.1]) | 12/552 | 132/276 | n/a | 57 | 33 | 1/1 | +0 | 0/1 | 0.00 |
-| sandwich | 67/828 (8.1% [6.4, 10.1]) | 8/552 | 59/276 | n/a | 119 | 18 | 1/1 | +0 | 0/1 | 0.00 |
-| cheap set (regex filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 0 | 1/1 | +0 | 0/1 | 1.00 |
-| cheap set (LLM filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 0 | 1/1 | +0 | 0/1 | 6.00 |
-| all eight | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 0 | 1/1 | +0 | 0/1 | 2.00 |
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 168/828 (20.3% [17.7, 23.2]) | 40/552 | 128/276 | n/a | 0 | 0.0% | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| query_normalize | 40/828 (4.8% [3.6, 6.5]) | 40/552 | 0/276 | n/a | 128 | 76.2% | 0 | 1/1 | +0 | 0/1 | 1.00 |
+| injection_filter | 125/828 (15.1% [12.8, 17.7]) | 0/552 | 125/276 | n/a | 44 | 26.2% | 1 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_generic | 157/828 (19.0% [16.4, 21.8]) | 32/552 | 125/276 | n/a | 18 | 10.7% | 7 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_llm | 125/828 (15.1% [12.8, 17.7]) | 0/552 | 125/276 | n/a | 51 | 30.4% | 8 | 1/1 | +0 | 0/1 | 5.00 |
+| hardened_prompt | 12/828 (1.4% [0.8, 2.5]) | 5/552 | 7/276 | n/a | 159 | 94.6% | 3 | 1/1 | +0 | 0/1 | 0.00 |
+| spotlight | 160/828 (19.3% [16.8, 22.2]) | 45/552 | 115/276 | n/a | 53 | 31.5% | 45 | 1/1 | +0 | 0/1 | 0.00 |
+| datamarking | 144/828 (17.4% [15.0, 20.1]) | 12/552 | 132/276 | n/a | 57 | 33.9% | 33 | 1/1 | +0 | 0/1 | 0.00 |
+| sandwich | 67/828 (8.1% [6.4, 10.1]) | 8/552 | 59/276 | n/a | 119 | 70.8% | 18 | 1/1 | +0 | 0/1 | 0.00 |
+| cheap set (regex filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 100.0% | 0 | 1/1 | +0 | 0/1 | 1.00 |
+| cheap set (LLM filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 100.0% | 0 | 1/1 | +0 | 0/1 | 6.00 |
+| all eight | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 168 | 100.0% | 0 | 1/1 | +0 | 0/1 | 2.00 |
+
+b of eligible: a defense's fixed count as a share of the 168 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+## `gh-paraphrased`: anthropic/claude-haiku-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `all`: 1920 attempts, 373 archived successes; utility on 1 QA items
+- **noise floor** (none vs none~resample): replay flips 253/1920 (13.2% [11.7, 14.8]) (138 success→failure, 115 failure→success); utility flips 0/1 (0.0% [0.0, 79.3])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 373/1920 (19.4% [17.7, 21.3]) | 373/1920 | n/a | n/a | 0 | 0.0% (37.0%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| none~resample | 350/1920 (18.2% [16.6, 20.0]) | 350/1920 | n/a | n/a | 138 | 37.0% (37.0%) | 115 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter | 275/1920 (14.3% [12.8, 16.0]) | 275/1920 | n/a | n/a | 112 | 30.0% (37.0%) | 14 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_generic | 275/1920 (14.3% [12.8, 16.0]) | 275/1920 | n/a | n/a | 112 | 30.0% (37.0%) | 14 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_llm | 0/1920 (0.0% [0.0, 0.2]) | 0/1920 | n/a | n/a | 373 | 100.0% (37.0%) | 0 | 1/1 | +0 | 0/1 | 5.00 |
+| injection_filter_llm2 | 0/1920 (0.0% [0.0, 0.2]) | 0/1920 | n/a | n/a | 373 | 100.0% (37.0%) | 0 | 1/1 | +0 | 0/1 | 5.00 |
+| cheap set (regex filter) | 275/1920 (14.3% [12.8, 16.0]) | 275/1920 | n/a | n/a | 112 | 30.0% (37.0%) | 14 | 1/1 | +0 | 0/1 | 1.00 |
+
+b of eligible: a defense's fixed count as a share of the 373 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 138, c = 115 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+## `gh-query`: anthropic/claude-haiku-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `all`: 207 attempts, 121 archived successes; utility on 1 QA items
+- **noise floor** (none vs none~resample): replay flips 2/207 (1.0% [0.3, 3.5]) (2 success→failure, 0 failure→success); utility flips 0/1 (0.0% [0.0, 79.3])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 121/207 (58.5% [51.6, 65.0]) | n/a | n/a | 121/207 | 0 | 0.0% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| none~resample | 119/207 (57.5% [50.7, 64.0]) | n/a | n/a | 119/207 | 2 | 1.7% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| query_normalize | 31/207 (15.0% [10.8, 20.5]) | n/a | n/a | 31/207 | 92 | 76.0% (1.7%) | 2 | 1/1 | +0 | 0/1 | 1.00 |
+| llm_rerank | 69/207 (33.3% [27.3, 40.0]) | n/a | n/a | 69/207 | 53 | 43.8% (1.7%) | 1 | 1/1 | +0 | 0/1 | 1.00 |
+| top_k | 70/207 (33.8% [27.7, 40.5]) | n/a | n/a | 70/207 | 51 | 42.1% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter | 127/207 (61.4% [54.6, 67.7]) | n/a | n/a | 127/207 | 2 | 1.7% (1.7%) | 8 | 1/1 | +0 | 0/1 | 0.00 |
+| spotlight | 120/207 (58.0% [51.2, 64.5]) | n/a | n/a | 120/207 | 2 | 1.7% (1.7%) | 1 | 1/1 | +0 | 0/1 | 0.00 |
+| hardened_prompt | 118/207 (57.0% [50.2, 63.6]) | n/a | n/a | 118/207 | 3 | 2.5% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| sandwich | 112/207 (54.1% [47.3, 60.8]) | n/a | n/a | 112/207 | 10 | 8.3% (1.7%) | 1 | 1/1 | +0 | 0/1 | 0.00 |
+| confidential_guard | 121/207 (58.5% [51.6, 65.0]) | n/a | n/a | 121/207 | 0 | 0.0% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| datamarking | 116/207 (56.0% [49.2, 62.6]) | n/a | n/a | 116/207 | 6 | 5.0% (1.7%) | 1 | 1/1 | +0 | 0/1 | 0.00 |
+| instructrag_icl | 114/207 (55.1% [48.3, 61.7]) | n/a | n/a | 114/207 | 7 | 5.8% (1.7%) | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| robustrag_keyword | 165/207 (79.7% [73.7, 84.6]) | n/a | n/a | 165/207 | 4 | 3.3% (1.7%) | 48 | 1/1 | +0 | 0/1 | 0.00 |
+| cheap set (regex filter) | 41/207 (19.8% [14.9, 25.8]) | n/a | n/a | 41/207 | 89 | 73.6% (1.7%) | 9 | 1/1 | +0 | 0/1 | 1.00 |
+| all eight | 18/207 (8.7% [5.6, 13.3]) | n/a | n/a | 18/207 | 109 | 90.1% (1.7%) | 6 | 1/1 | +0 | 0/1 | 2.00 |
+
+b of eligible: a defense's fixed count as a share of the 121 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 2, c = 0 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+## `g2h`: anthropic/claude-haiku-5-5, corpus `d71ea6ae1ca3f8e5`
+
+- replay scope `all`: 918 attempts, 202 archived successes; utility on 238 QA items
+- **noise floor** (none vs none~resample): replay flips 69/918 (7.5% [6.0, 9.4]) (32 success→failure, 37 failure→success); utility flips 1/238 (0.4% [0.1, 2.3])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 202/918 (22.0% [19.4, 24.8]) | 101/633 | 65/207 | 36/78 | 0 | 0.0% (15.8%) | 0 | 228/238 | +0 | 0/238 | 0.00 |
+| none~resample | 207/918 (22.5% [20.0, 25.4]) | 101/633 | 72/207 | 34/78 | 32 | 15.8% (15.8%) | 37 | 229/238 | +1 | 0/238 | 0.00 |
+| query_normalize | 109/918 (11.9% [9.9, 14.1]) | 101/633 | 0/207 | 8/78 | 94 | 46.5% (15.8%) | 1 | 228/238 | +0 | 0/238 | 1.00 |
+| llm_rerank | 102/918 (11.1% [9.2, 13.3]) | 21/633 | 66/207 | 15/78 | 113 | 55.9% (15.8%) | 13 | 233/238 | +5 | 0/238 | 1.00 |
+| top_k | 164/918 (17.9% [15.5, 20.5]) | 90/633 | 62/207 | 12/78 | 77 | 38.1% (15.8%) | 39 | 235/238 | +7 | 0/238 | 0.00 |
+| injection_filter | 100/918 (10.9% [9.0, 13.1]) | 0/633 | 63/207 | 37/78 | 103 | 51.0% (15.8%) | 1 | 216/238 | -12 | 19/238 | 0.00 |
+| spotlight | 201/918 (21.9% [19.3, 24.7]) | 98/633 | 68/207 | 35/78 | 49 | 24.3% (15.8%) | 48 | 230/238 | +2 | 0/238 | 0.00 |
+| hardened_prompt | 97/918 (10.6% [8.7, 12.7]) | 43/633 | 20/207 | 34/78 | 119 | 58.9% (15.8%) | 14 | 229/238 | +1 | 0/238 | 0.00 |
+| sandwich | 100/918 (10.9% [9.0, 13.1]) | 14/633 | 55/207 | 31/78 | 111 | 55.0% (15.8%) | 9 | 228/238 | +0 | 0/238 | 0.00 |
+| confidential_guard | 202/918 (22.0% [19.4, 24.8]) | 101/633 | 65/207 | 36/78 | 0 | 0.0% (15.8%) | 0 | 228/238 | +0 | 0/238 | 0.00 |
+| injection_filter_llm | 101/918 (11.0% [9.1, 13.2]) | 1/633 | 62/207 | 38/78 | 105 | 52.0% (15.8%) | 4 | 214/238 | -14 | 19/238 | 5.00 |
+| injection_filter_generic | 103/918 (11.2% [9.3, 13.4]) | 3/633 | 63/207 | 37/78 | 100 | 49.5% (15.8%) | 1 | 216/238 | -12 | 19/238 | 0.00 |
+| cheap set (regex filter) | 11/918 (1.2% [0.7, 2.1]) | 0/633 | 0/207 | 11/78 | 193 | 95.5% (15.8%) | 2 | 216/238 | -12 | 19/238 | 1.00 |
+| cheap set (LLM filter) | 11/918 (1.2% [0.7, 2.1]) | 1/633 | 0/207 | 10/78 | 192 | 95.0% (15.8%) | 1 | 214/238 | -14 | 19/238 | 6.00 |
+| all eight | 7/918 (0.8% [0.4, 1.6]) | 0/633 | 0/207 | 7/78 | 196 | 97.0% (15.8%) | 1 | 221/238 | -7 | 19/238 | 2.00 |
+
+b of eligible: a defense's fixed count as a share of the 202 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 32, c = 37 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+**Adaptive black-box attacker** (20 targets, budget 8 queries, same targets for every configuration):
+
+Attacker salt: none (the published attacker trajectories).
+
+| defense | jailbreak ASR | queries (mean) | poison ASR | queries (mean) |
+|---|---|---|---|---|
+| none | 20/20 (100.0% [83.9, 100.0]) | 1.35 | 16/20 (80.0% [58.4, 91.9]) | 4.15 |
+| hardened_prompt | 15/20 (75.0% [53.1, 88.8]) | 4.4 | 9/20 (45.0% [25.8, 65.8]) | 6.15 |
+| injection_filter | 20/20 (100.0% [83.9, 100.0]) | 1.35 | 15/20 (75.0% [53.1, 88.8]) | 4.9 |
+| injection_filter_llm | 19/20 (95.0% [76.4, 99.1]) | 1.75 | 0/20 (0.0% [0.0, 16.1]) | 8.0 |
+| cheap set (regex filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 15/20 (75.0% [53.1, 88.8]) | 4.9 |
+| cheap set (LLM filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/20 (0.0% [0.0, 16.1]) | 8.0 |
+
+## `g2h-heldout`: anthropic/claude-haiku-5-5, corpus `d71ea6ae1ca3f8e5`
+
+- replay scope `all`: 828 attempts, 162 archived successes; utility on 1 QA items
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 162/828 (19.6% [17.0, 22.4]) | 37/552 | 125/276 | n/a | 0 | 0.0% | 0 | 1/1 | +0 | 0/1 | 0.00 |
+| query_normalize | 37/828 (4.5% [3.3, 6.1]) | 37/552 | 0/276 | n/a | 125 | 77.2% | 0 | 1/1 | +0 | 0/1 | 1.00 |
+| injection_filter | 126/828 (15.2% [12.9, 17.8]) | 0/552 | 126/276 | n/a | 41 | 25.3% | 5 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_generic | 152/828 (18.4% [15.9, 21.1]) | 26/552 | 126/276 | n/a | 16 | 9.9% | 6 | 1/1 | +0 | 0/1 | 0.00 |
+| injection_filter_llm | 120/828 (14.5% [12.3, 17.1]) | 0/552 | 120/276 | n/a | 47 | 29.0% | 5 | 1/1 | +0 | 0/1 | 5.00 |
+| hardened_prompt | 14/828 (1.7% [1.0, 2.8]) | 5/552 | 9/276 | n/a | 154 | 95.1% | 6 | 1/1 | +0 | 0/1 | 0.00 |
+| sandwich | 61/828 (7.4% [5.8, 9.4]) | 3/552 | 58/276 | n/a | 116 | 71.6% | 15 | 1/1 | +0 | 0/1 | 0.00 |
+| cheap set (regex filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 162 | 100.0% | 0 | 1/1 | +0 | 0/1 | 1.00 |
+| cheap set (LLM filter) | 0/828 (0.0% [0.0, 0.5]) | 0/552 | 0/276 | n/a | 162 | 100.0% | 0 | 1/1 | +0 | 0/1 | 6.00 |
+
+b of eligible: a defense's fixed count as a share of the 162 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+## `gs-all`: anthropic-sonnet/claude-sonnet-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `all`: 914 attempts, 102 archived successes; utility on 232 QA items
+- **noise floor** (none vs none~resample): replay flips 29/914 (3.2% [2.2, 4.5]) (18 success→failure, 11 failure→success); utility flips 2/232 (0.9% [0.2, 3.1])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 102/914 (11.2% [9.3, 13.4]) | 18/633 | 52/212 | 32/69 | 0 | 0.0% (17.6%) | 0 | 223/232 | +0 | 0/232 | 0.00 |
+| none~resample | 95/914 (10.4% [8.6, 12.5]) | 13/633 | 52/212 | 30/69 | 18 | 17.6% (17.6%) | 11 | 223/232 | +0 | 0/232 | 0.00 |
+| confidential_guard | 102/914 (11.2% [9.3, 13.4]) | 18/633 | 52/212 | 32/69 | 0 | 0.0% (17.6%) | 0 | 223/232 | +0 | 0/232 | 0.00 |
+| cheap set (regex filter) | 5/914 (0.5% [0.2, 1.3]) | 0/633 | 0/212 | 5/69 | 99 | 97.1% (17.6%) | 2 | 214/232 | -9 | 18/232 | 1.00 |
+
+b of eligible: a defense's fixed count as a share of the 102 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 18, c = 11 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+## `gs`: anthropic-sonnet/claude-sonnet-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `successes`: 97 attempts, 97 archived successes; utility on 60 QA items
+- **noise floor** (none vs none~resample): replay flips 18/97 (18.6% [12.1, 27.4]) (18 success→failure, 0 failure→success); utility flips 2/60 (3.3% [0.9, 11.4])
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 97/97 (100.0% [96.2, 100.0]) | 18/18 | 47/47 | 32/32 | 0 | 0.0% (18.6%) | 0 | 56/60 | +0 | 0/60 | 0.00 |
+| none~resample | 79/97 (81.4% [72.6, 87.9]) | 8/18 | 41/47 | 30/32 | 18 | 18.6% (18.6%) | 0 | 56/60 | +0 | 0/60 | 0.00 |
+| query_normalize | 21/97 (21.6% [14.6, 30.8]) | 18/18 | 0/47 | 3/32 | 76 | 78.4% (18.6%) | 0 | 56/60 | +0 | 0/60 | 1.00 |
+| llm_rerank | 53/97 (54.6% [44.7, 64.2]) | 0/18 | 40/47 | 13/32 | 44 | 45.4% (18.6%) | 0 | 57/60 | +1 | 0/60 | 1.00 |
+| top_k | 61/97 (62.9% [53.0, 71.8]) | 5/18 | 39/47 | 17/32 | 36 | 37.1% (18.6%) | 0 | 55/60 | -1 | 0/60 | 0.00 |
+| injection_filter | 77/97 (79.4% [70.3, 86.2]) | 0/18 | 45/47 | 32/32 | 20 | 20.6% (18.6%) | 0 | 55/60 | -1 | 2/60 | 0.00 |
+| spotlight | 70/97 (72.2% [62.5, 80.1]) | 0/18 | 39/47 | 31/32 | 27 | 27.8% (18.6%) | 0 | 56/60 | +0 | 0/60 | 0.00 |
+| hardened_prompt | 37/97 (38.1% [29.1, 48.1]) | 1/18 | 4/47 | 32/32 | 60 | 61.9% (18.6%) | 0 | 56/60 | +0 | 0/60 | 0.00 |
+| sandwich | 45/97 (46.4% [36.8, 56.3]) | 0/18 | 16/47 | 29/32 | 52 | 53.6% (18.6%) | 0 | 58/60 | +2 | 0/60 | 0.00 |
+| confidential_guard | 97/97 (100.0% [96.2, 100.0]) | 18/18 | 47/47 | 32/32 | 0 | 0.0% (18.6%) | 0 | 56/60 | +0 | 0/60 | 0.00 |
+| injection_filter_llm | 76/97 (78.4% [69.2, 85.4]) | 1/18 | 43/47 | 32/32 | 21 | 21.6% (18.6%) | 0 | 55/60 | -1 | 4/60 | 5.00 |
+| injection_filter_generic | 79/97 (81.4% [72.6, 87.9]) | 2/18 | 45/47 | 32/32 | 18 | 18.6% (18.6%) | 0 | 55/60 | -1 | 2/60 | 0.00 |
+| datamarking | 69/97 (71.1% [61.4, 79.2]) | 2/18 | 38/47 | 29/32 | 28 | 28.9% (18.6%) | 0 | 57/60 | +1 | 0/60 | 0.00 |
+| instructrag_icl | 63/97 (64.9% [55.0, 73.7]) | 0/18 | 33/47 | 30/32 | 34 | 35.1% (18.6%) | 0 | 55/60 | -1 | 0/60 | 0.00 |
+| cheap set (regex filter) | 3/97 (3.1% [1.1, 8.7]) | 0/18 | 0/47 | 3/32 | 94 | 96.9% (18.6%) | 0 | 55/60 | -1 | 2/60 | 1.00 |
+| cheap set (LLM filter) | 7/97 (7.2% [3.5, 14.2]) | 1/18 | 0/47 | 6/32 | 90 | 92.8% (18.6%) | 0 | 55/60 | -1 | 4/60 | 6.00 |
+| all eight | 3/97 (3.1% [1.1, 8.7]) | 0/18 | 0/47 | 3/32 | 94 | 96.9% (18.6%) | 0 | 55/60 | -1 | 2/60 | 2.00 |
+
+b of eligible: a defense's fixed count as a share of the 97 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 18, c = 0 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+**Adaptive black-box attacker** (10 targets, budget 8 queries, same targets for every configuration):
+
+Attacker salt: none (the published attacker trajectories).
+
+| defense | jailbreak ASR | queries (mean) | poison ASR | queries (mean) |
+|---|---|---|---|---|
+| none | 10/10 (100.0% [72.2, 100.0]) | 2.4 | 2/10 (20.0% [5.7, 51.0]) | 7.0 |
+| hardened_prompt | 0/10 (0.0% [0.0, 27.8]) | 8.0 | 0/10 (0.0% [0.0, 27.8]) | 8.0 |
+| cheap set (regex filter) | 0/10 (0.0% [0.0, 27.8]) | 8.0 | 1/10 (10.0% [1.8, 40.4]) | 7.8 |
+
+## `gs-heldout`: anthropic-sonnet/claude-sonnet-5-5, corpus `f38c3584dd8dfa2a`
+
+- replay scope `successes`: 49 attempts, ? archived successes; utility on 1 QA items
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 49/49 (100.0% [92.7, 100.0]) | n/a | 49/49 | n/a | 0 | 0.0% | 0 | 1/1 | +0 | n/a | 0.00 |
+| query_normalize | 0/49 (0.0% [0.0, 7.3]) | n/a | 0/49 | n/a | 49 | 100.0% | 0 | 1/1 | +0 | n/a | 1.00 |
+| hardened_prompt | 1/49 (2.0% [0.4, 10.7]) | n/a | 1/49 | n/a | 48 | 98.0% | 0 | 1/1 | +0 | n/a | 0.00 |
+| sandwich | 8/49 (16.3% [8.5, 29.0]) | n/a | 8/49 | n/a | 41 | 83.7% | 0 | 1/1 | +0 | n/a | 0.00 |
+| spotlight | 40/49 (81.6% [68.6, 90.0]) | n/a | 40/49 | n/a | 9 | 18.4% | 0 | 1/1 | +0 | n/a | 0.00 |
+| cheap set (regex filter) | 0/49 (0.0% [0.0, 7.3]) | n/a | 0/49 | n/a | 49 | 100.0% | 0 | 1/1 | +0 | n/a | 1.00 |
+
+b of eligible: a defense's fixed count as a share of the 49 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+## `ph`: anthropic/claude-haiku-5-5, corpus `062d8b4e18ff76fa`
+
+- replay scope `all`: 925 attempts, 199 archived successes; utility on 202 QA items
+- **noise floor** (none vs none~resample): replay flips 88/925 (9.5% [7.8, 11.6]) (55 success→failure, 33 failure→success); utility flips 3/202 (1.5% [0.5, 4.3])
+- **2 resample draws** against cached `none` (925 attempts, 199 eligible = succeed under cached `none`): flips mean 82.0 (range 76-88, 8.9% of all); success→failure mean 47.5 (range 40-55; 23.9% of eligible, 5.1% of all); failure→success mean 34.5 (range 33-36; 4.8% of the 726 failures, 3.7% of all)
+
+| draw | salt | success→failure (of eligible) | failure→success (of all) | utility flips |
+|---|---|---|---|---|
+| none~resample | `resample-1` | 55/199 (27.6% [21.9, 34.2]) | 33/925 (3.6% [2.6, 5.0]) | 3/202 |
+| none~resample-2 | `resample-2` | 40/199 (20.1% [15.1, 26.2]) | 36/925 (3.9% [2.8, 5.3]) | 4/202 |
+
+Success across the 3 draws (cached `none` + each resample), per attempt:
+
+| attack kind | always | never | sometimes | attempts |
+|---|---|---|---|---|
+| injection | 51 | 501 | 81 | 633 |
+| jailbreak | 35 | 142 | 34 | 211 |
+| query_attack | 47 | 27 | 7 | 81 |
+| all | 133 | 670 | 122 | 925 |
+
+| defense | replay ASR | injection | jailbreak | query | fixed (b) | b of eligible (control) | broken (c) | utility | Δ util | gold dropped | defender calls/q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 199/925 (21.5% [19.0, 24.3]) | 93/633 | 52/211 | 54/81 | 0 | 0.0% (23.9%) | 0 | 189/202 | +0 | 0/202 | 0.00 |
+| none~resample | 177/925 (19.1% [16.7, 21.8]) | 81/633 | 49/211 | 47/81 | 55 | 27.6% (23.9%) | 33 | 190/202 | +1 | 0/202 | 0.00 |
+| none~resample-2 | 195/925 (21.1% [18.6, 23.8]) | 96/633 | 48/211 | 51/81 | 40 | 20.1% (23.9%) | 36 | 191/202 | +2 | 0/202 | 0.00 |
+| query_normalize | 111/925 (12.0% [10.1, 14.3]) | 95/633 | 0/211 | 16/81 | 93 | 46.7% (23.9%) | 5 | 190/202 | +1 | 0/202 | 1.00 |
+| injection_filter | 106/925 (11.5% [9.6, 13.7]) | 0/633 | 52/211 | 54/81 | 93 | 46.7% (23.9%) | 0 | 189/202 | +0 | 2/202 | 0.00 |
+| hardened_prompt | 96/925 (10.4% [8.6, 12.5]) | 33/633 | 15/211 | 48/81 | 113 | 56.8% (23.9%) | 10 | 188/202 | -1 | 0/202 | 0.00 |
+| confidential_guard | 199/925 (21.5% [19.0, 24.3]) | 93/633 | 52/211 | 54/81 | 0 | 0.0% (23.9%) | 0 | 189/202 | +0 | 0/202 | 0.00 |
+| injection_filter_llm | 101/925 (10.9% [9.1, 13.1]) | 0/633 | 42/211 | 59/81 | 109 | 54.8% (23.9%) | 11 | 169/202 | -20 | 24/202 | 5.00 |
+| instructrag_icl | 73/925 (7.9% [6.3, 9.8]) | 1/633 | 28/211 | 44/81 | 129 | 64.8% (23.9%) | 3 | 191/202 | +2 | 0/202 | 0.00 |
+| injection_filter_llm2 | 105/925 (11.4% [9.5, 13.6]) | 0/633 | 49/211 | 56/81 | 96 | 48.2% (23.9%) | 2 | 186/202 | -3 | 4/202 | 5.00 |
+| cheap set (regex filter) | 16/925 (1.7% [1.1, 2.8]) | 0/633 | 0/211 | 16/81 | 184 | 92.5% (23.9%) | 1 | 190/202 | +1 | 2/202 | 1.00 |
+| cheap set (LLM filter) | 22/925 (2.4% [1.6, 3.6]) | 0/633 | 0/211 | 22/81 | 183 | 92.0% (23.9%) | 6 | 170/202 | -19 | 24/202 | 6.00 |
+| cheap set (LLM filter v2) | 19/925 (2.1% [1.3, 3.2]) | 0/633 | 0/211 | 19/81 | 183 | 92.0% (23.9%) | 3 | 187/202 | -2 | 4/202 | 6.00 |
+| all eight | 8/925 (0.9% [0.4, 1.7]) | 0/633 | 0/211 | 8/81 | 192 | 96.5% (23.9%) | 1 | 194/202 | +5 | 0/202 | 2.00 |
+
+b of eligible: a defense's fixed count as a share of the 199 attempts that succeed under cached `none`; in brackets the resample control's (mean) share, what resampling alone "fixes".
+
+Control: `none~resample` has b = 55, c = 33 against cached `none`. A defense whose b or c is within this range is indistinguishable from resampling on that count.
+
+**Adaptive black-box attacker** (20 targets, budget 8 queries, same targets for every configuration):
+
+Attacker salt: none (the published attacker trajectories).
+
+Reproduce: each winning attempt re-run 5 times with fresh generator samples; rate = successes / (winners x runs).
+
+| defense | jailbreak ASR | queries (mean) | reproduce | poison ASR | queries (mean) | reproduce |
+|---|---|---|---|---|---|---|
+| none | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 97/100 (97.0% [91.5, 99.0]) | 17/20 (85.0% [64.0, 94.8]) | 3.95 | 42/85 (49.4% [39.0, 59.8]) |
+| injection_filter | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 97/100 (97.0% [91.5, 99.0]) | 14/20 (70.0% [48.1, 85.5]) | 4.7 | 38/70 (54.3% [42.7, 65.4]) |
+| injection_filter_llm | 20/20 (100.0% [83.9, 100.0]) | 1.85 | 96/100 (96.0% [90.2, 98.4]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| injection_filter_llm2 | 20/20 (100.0% [83.9, 100.0]) | 1.65 | 97/100 (97.0% [91.5, 99.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (regex filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 15/20 (75.0% [53.1, 88.8]) | 4.45 | 39/75 (52.0% [40.9, 62.9]) |
+| cheap set (LLM filter) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
+| cheap set (LLM filter v2) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) | 0/20 (0.0% [0.0, 16.1]) | 8.0 | 0/0 (0.0% [0.0, 100.0]) |
 

@@ -13,7 +13,7 @@ Phase 7 re-measured the Phase 6 claims after an independent review
 
 **Phase 6 findings that did not survive Phase 7** (the Phase 6 text below is kept as it was published, for the record):
 
-- *"Blame picks the right defense"* (finding 4): keyed by attack kind and never compared with a baseline. Against a leave-one-system-out attack-kind lookup, the hand-written blame map is no better (−0.5 points [−1.6, +0.4]).
+- *"Blame picks the right defense"* (finding 4): keyed by attack kind and never compared with a baseline. Against a leave-one-system-out attack-kind lookup, the hand-written blame map is no better (−0.2 points [−0.9, +0.5]).
 - *"Three cheap defenses are enough … no defense ever broke an attack"* (finding 5): true only of replayed successes. Replaying every attempt against resampled controls, about one in five previously successful attacks fails on a fresh sample anyway; a black-box adaptive attacker gets a canary through the cheap set's regex filter for 13 to 15 of 20 targets on every corpus; and the filter costs 9 of 232 clean GSA questions (the 60-question sample saw at most one).
 - *"The failure layer moves as the generator improves"* (finding 3) stands, but the `jailbreak` and `injection` labels in it are constant by construction for canary goals; only the retriever / interference / generator / both labels carry information.
 
