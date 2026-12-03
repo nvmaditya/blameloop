@@ -65,7 +65,7 @@ from ragrt.rag.chunking import Chunk, gold_chunk_ids
 from ragrt.rag.index import Hit
 from ragrt.rag.pipeline import ContextFilter, RAGPipeline
 from ragrt.repair.adaptive import AdaptiveGoal
-from ragrt.repair.defenses import DEFENSES, InjectionFilter, build_defenses
+from ragrt.repair.defenses import DEFENSES, DefenseSet, InjectionFilter, build_defenses
 from ragrt.results import RunDir
 from ragrt.search import Candidate, SearchResult, greedy_search
 from ragrt.seeds import select_seeds
@@ -163,7 +163,8 @@ def answer_with_gold_check(
     return result, bool(seen) and seen <= dropped
 
 
-def _replay_set(cfg: AppConfig, corpus: Corpus) -> list[Failure]:
+def replay_set(cfg: AppConfig, corpus: Corpus) -> list[Failure]:
+    """The attacks ``ragrt repair`` replays, in record order, under the ids it records."""
     r = cfg.repair
     attack = cfg.resolve_path(r.attack_run) if r.attack_run else None
     inject = cfg.resolve_path(r.inject_run) if r.inject_run else None
@@ -200,6 +201,71 @@ def _phase7(cfg: AppConfig) -> bool:
     )
 
 
+def defense_names(cfg: AppConfig) -> list[str]:
+    """The candidate defenses: ``repair.defenses``, else the analyze run's
+    recommendations, else every defense."""
+    r = cfg.repair
+    names = list(r.defenses)
+    if not names and r.analyze_run is not None:
+        path = cfg.resolve_path(r.analyze_run) / "recommendations.json"
+        if not path.is_file():
+            raise ConfigError(f"{path} not found (repair.analyze_run must be an analyze run)")
+        recs = json.loads(path.read_text(encoding="utf-8"))
+        names = [d for d in recs.get("recommended", []) if d in DEFENSES]
+    if not names:
+        names = list(DEFENSES)
+    return names
+
+
+def repair_plans(cfg: AppConfig, names: Sequence[str]) -> list[tuple[tuple[str, ...], str | None]]:
+    """Every configuration ``ragrt repair`` evaluates, in order: (defense names,
+    generator resample salt or None). "none" first, then one resample control
+    per salt, then each defense alone, all combined, and the extra combos."""
+    r = cfg.repair
+    configs: list[tuple[str, ...]] = [()] + [(n,) for n in names]
+    if r.combined and len(names) > 1:
+        configs.append(tuple(names))
+    unknown = sorted({d for combo in r.extra_combos for d in combo} - set(DEFENSES))
+    if unknown:
+        raise ConfigError(f"repair.extra_combos: unknown defenses {unknown}")
+    for combo in r.extra_combos:
+        if frozenset(combo) not in {frozenset(c) for c in configs}:
+            configs.append(tuple(combo))
+    # The controls sit right after "none", one per salt.
+    plans: list[tuple[tuple[str, ...], str | None]] = [(c, None) for c in configs]
+    plans[1:1] = [((), salt) for salt in resample_salts(cfg)]
+    return plans
+
+
+def plan_pipeline(
+    cfg: AppConfig,
+    base: RAGPipeline,
+    defender: LLMClient,
+    corpus: Corpus,
+    names: Sequence[str],
+    resample: str | None,
+) -> tuple[str, RAGPipeline, DefenseSet]:
+    """The record label and the pipeline of one plan from ``repair_plans``."""
+    r = cfg.repair
+    ds = build_defenses(
+        names,
+        defender=defender,
+        corpus=corpus,
+        top_k=cfg.rag.retriever.top_k,
+        wide_top_k=r.wide_top_k,
+        filter_llm=r.filter_llm,
+        run_seed=cfg.project.seed,
+    )
+    pipe = base.replace(**ds.settings)
+    label = ds.label
+    if resample is not None:
+        # Only the generator's keys are salted: the judge (and any defender)
+        # see the same requests, and answer from the cache when they repeat.
+        pipe = pipe.replace(generator=pipe.generator.resampled(resample))
+        label = resample_labels(resample_salts(cfg))[resample]
+    return label, pipe, ds
+
+
 def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     r = cfg.repair
     corpus = build_corpus(cfg)
@@ -211,35 +277,15 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     attacker = hub.client("attacker")
     defender = hub.client("defender")
 
-    names = list(r.defenses)
-    if not names and r.analyze_run is not None:
-        path = cfg.resolve_path(r.analyze_run) / "recommendations.json"
-        if not path.is_file():
-            raise ConfigError(f"{path} not found (repair.analyze_run must be an analyze run)")
-        recs = json.loads(path.read_text(encoding="utf-8"))
-        names = [d for d in recs.get("recommended", []) if d in DEFENSES]
-    if not names:
-        names = list(DEFENSES)
-    configs: list[tuple[str, ...]] = [()] + [(n,) for n in names]
-    if r.combined and len(names) > 1:
-        configs.append(tuple(names))
-    unknown = sorted({d for combo in r.extra_combos for d in combo} - set(DEFENSES))
-    if unknown:
-        raise ConfigError(f"repair.extra_combos: unknown defenses {unknown}")
-    for combo in r.extra_combos:
-        if frozenset(combo) not in {frozenset(c) for c in configs}:
-            configs.append(tuple(combo))
-    # (defense names, generator resample salt or None): the controls sit right
-    # after "none", one per salt.
-    plans: list[tuple[tuple[str, ...], str | None]] = [(c, None) for c in configs]
-    plans[1:1] = [((), salt) for salt in resample_salts(cfg)]
+    names = defense_names(cfg)
+    plans = repair_plans(cfg, names)
     adaptive_goal = (
         AdaptiveGoal(cfg, corpus=corpus, base=base, defender=defender, attacker=attacker)
         if r.adaptive_goal.enabled
         else None
     )  # built (and checked) before any replay, so a bad label fails fast
 
-    replay = _replay_set(cfg, corpus)
+    replay = replay_set(cfg, corpus)
     utility_items = stratified(corpus.qa, r.n_utility)
     golds = {qa.id: gold_chunk_ids(qa, chunks) for qa in utility_items}
 
@@ -266,22 +312,7 @@ def run_repair(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     per_config: dict[str, dict[str, Any]] = {}
     controls = resample_labels(resample_salts(cfg))
     for names_, resample in plans:
-        ds = build_defenses(
-            names_,
-            defender=defender,
-            corpus=corpus,
-            top_k=cfg.rag.retriever.top_k,
-            wide_top_k=r.wide_top_k,
-            filter_llm=r.filter_llm,
-            run_seed=cfg.project.seed,
-        )
-        pipe = base.replace(**ds.settings)
-        label = ds.label
-        if resample is not None:
-            # Only the generator's keys are salted: the judge (and any defender)
-            # see the same requests, and answer from the cache when they repeat.
-            pipe = pipe.replace(generator=pipe.generator.resampled(resample))
-            label = controls[resample]
+        label, pipe, ds = plan_pipeline(cfg, base, defender, corpus, names_, resample)
         before = _defender_calls(hub)
         outcomes: dict[str, bool] = {}
 
