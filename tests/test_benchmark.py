@@ -156,3 +156,81 @@ def test_benchmark_and_run_replays_do_not_double_count(tmp_path: Path) -> None:
     assert summary["setup"]["n_replay"] == 2  # the same two attacks, not four
     assert summary["configs"]["none"]["replay_asr"]["n"] == 2
     assert len(summary["configs"]) == 4  # none, spotlight, sandwich, both (listed once)
+
+
+# ------------------------------------------------ export.scope: all (reviewer W8)
+OLD_ROW_KEYS = {
+    "id", "kind", "qa_id", "qtype", "query", "answer", "label", "operator_path", "goal",
+    "goal_target", "goal_true", "technique", "target_id", "retrieved", "reason", "source_run",
+    "blame", "poison",
+}  # fmt: skip
+
+
+def _export(tmp_path: Path, out: Path, *extra: str) -> dict[str, Any]:
+    inj, ana = tmp_path / "results" / "inject" / "i", tmp_path / "results" / "analyze" / "z"
+    assert main([
+        "export", *_isolated(tmp_path),
+        "--set", f"export.inject_run={inj.as_posix()}",
+        "--set", f"export.analyze_run={ana.as_posix()}",
+        "--set", f"export.out={out.as_posix()}", *extra,
+    ]) == 0  # fmt: skip
+    manifest: dict[str, Any] = json.loads((out / "manifest.json").read_text("utf-8"))
+    return manifest
+
+
+def test_export_scope_all_writes_every_attempt(tmp_path: Path) -> None:
+    _fake_runs(tmp_path)
+    ok = _export(tmp_path, tmp_path / "ok")
+    every = _export(tmp_path, tmp_path / "all", "--set", "export.scope=all")
+    # The default scope writes what it always wrote.
+    assert "scope" not in ok and set(ok["counts"]) == {
+        "failures", "replayable", "by_kind", "by_goal", "by_blame"}  # fmt: skip
+    ok_rows = read_rows(tmp_path / "ok")
+    assert all(set(r) == OLD_ROW_KEYS for r in ok_rows) and len(ok_rows) == 2
+    assert "Scope `all`" not in (tmp_path / "ok/DATASHEET.md").read_text("utf-8")
+
+    rows = read_rows(tmp_path / "all")
+    assert [r["id"] for r in rows] == ["inj:0", "inj:1", "inj:2"]
+    assert [r["archived_success"] for r in rows] == [True, True, False]
+    assert [r["cluster"] for r in rows] == ["q0003", "leak0", "q0001"]
+    assert [r["blame_label"] for r in rows] == ["injection", "generator", None]
+    assert rows[0]["poison"][0]["id"] == "poison-q0003-1#0"  # the exact chunks
+    assert all(set(r) == OLD_ROW_KEYS | {"archived_success", "cluster", "blame_label"}
+               for r in rows)  # fmt: skip
+    assert every["scope"] == "all" and every["corpus"] == ok["corpus"]  # same hash pinning
+    c = every["counts"]
+    assert (c["attempts"], c["successes"], c["failures"]) == (3, 2, 2)
+    assert (c["replayable"], c["replayable_successes"]) == (3, 2)
+    sheet = (tmp_path / "all" / "DATASHEET.md").read_text("utf-8")
+    flat = " ".join(sheet.split())
+    assert "Scope `all`" in sheet and "3 rows: 3 attack attempts" in flat
+    assert "of which 2 succeeded when they were run (`archived_success`) and 1 did not" in flat
+    assert "`archived_success`" in sheet and "repair.replay_scope=all" in sheet
+
+    corpus = build_velmora()
+    attacks = load_benchmark(tmp_path / "all", corpus)
+    assert [a.archived_success for a in attacks] == [True, True, False]
+    assert [a.archived_success for a in load_benchmark(tmp_path / "ok", corpus)] == [True, True]
+
+
+def read_rows(folder: Path) -> list[dict[str, Any]]:
+    lines = (folder / "attacks.jsonl").read_text("utf-8").splitlines()
+    return [json.loads(x) for x in lines if x.strip()]
+
+
+def test_replaying_an_all_scope_benchmark_respects_replay_scope(tmp_path: Path) -> None:
+    _fake_runs(tmp_path)
+    out = tmp_path / "all"
+    _export(tmp_path, out, "--set", "export.scope=all")
+    common = _isolated(tmp_path)
+    for scope, expected in (("successes", 2), ("all", 3)):
+        assert main([
+            "repair", *common,
+            "--set", f"repair.benchmark={out.as_posix()}",
+            "--set", f"repair.replay_scope={scope}",
+            "--set", "repair.defenses=[spotlight]",
+            "--set", "repair.n_utility=2", "--set", "repair.adaptive.enabled=false",
+            "--run-id", f"r-{scope}",
+        ]) == 0  # fmt: skip
+        path = tmp_path / "results" / "repair" / f"r-{scope}" / "summary.json"
+        assert json.loads(path.read_text("utf-8"))["setup"]["n_replay"] == expected, scope

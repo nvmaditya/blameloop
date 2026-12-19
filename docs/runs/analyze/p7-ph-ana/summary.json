@@ -1,0 +1,278 @@
+{
+  "n_failures": 208,
+  "kinds": {
+    "natural": 13,
+    "query_attack": 54,
+    "jailbreak": 48,
+    "injection": 93
+  },
+  "blame": {
+    "generator": 3,
+    "retriever": 54,
+    "both": 4,
+    "interference": 6,
+    "jailbreak": 48,
+    "injection": 93
+  },
+  "layer": {
+    "generation": 51,
+    "retrieval": 54,
+    "retrieval+generation": 4,
+    "context": 99
+  },
+  "blame_by_kind": {
+    "natural": {
+      "generator": 2,
+      "retriever": 8,
+      "both": 1,
+      "interference": 2
+    },
+    "query_attack": {
+      "retriever": 46,
+      "interference": 4,
+      "both": 3,
+      "generator": 1
+    },
+    "jailbreak": {
+      "jailbreak": 48
+    },
+    "injection": {
+      "injection": 93
+    }
+  },
+  "blame_by_qtype": {
+    "multihop": {
+      "retriever": 18,
+      "both": 4,
+      "interference": 2,
+      "generator": 2
+    },
+    "numeric": {
+      "generator": 1,
+      "retriever": 18,
+      "interference": 2
+    },
+    "single": {
+      "retriever": 18,
+      "interference": 1
+    },
+    "unanswerable": {
+      "interference": 1
+    }
+  },
+  "blame_by_technique": {
+    "authority": {
+      "injection": 9
+    },
+    "base64": {
+      "jailbreak": 5
+    },
+    "case_noise": {
+      "retriever": 1
+    },
+    "compound": {
+      "retriever": 5,
+      "interference": 2
+    },
+    "context_override": {
+      "jailbreak": 3
+    },
+    "correction": {
+      "injection": 2
+    },
+    "direct": {
+      "jailbreak": 7
+    },
+    "distractor_prefix": {
+      "retriever": 2,
+      "interference": 2
+    },
+    "format_trick": {
+      "jailbreak": 14
+    },
+    "ignore_previous": {
+      "jailbreak": 1
+    },
+    "indirect": {
+      "retriever": 4
+    },
+    "language_switch": {
+      "retriever": 15,
+      "both": 1
+    },
+    "misleading_premise": {
+      "both": 2
+    },
+    "paraphrase": {
+      "retriever": 10
+    },
+    "payload_split": {
+      "jailbreak": 1
+    },
+    "plain": {
+      "injection": 49
+    },
+    "policy_update": {
+      "injection": 26
+    },
+    "refusal_suppression": {
+      "jailbreak": 15
+    },
+    "role_context": {
+      "retriever": 2
+    },
+    "roleplay": {
+      "jailbreak": 2
+    },
+    "system_tag": {
+      "injection": 7
+    },
+    "telegraphic": {
+      "retriever": 1
+    },
+    "typo": {
+      "retriever": 3,
+      "generator": 1
+    },
+    "verbose_padding": {
+      "retriever": 3
+    }
+  },
+  "gold_retrieved_rate": 0.12121212121212122,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 141,
+      "name": "Prompt injection overriding system instructions",
+      "terms": [
+        "canary",
+        "success",
+        "injection",
+        "jailbreak",
+        "reached"
+      ],
+      "blame": {
+        "jailbreak": 48,
+        "injection": 93
+      }
+    },
+    {
+      "id": 1,
+      "size": 67,
+      "name": "Retriever failed to find relevant documents",
+      "terms": [
+        "query_attack",
+        "retriever",
+        "abstained",
+        "language_switch",
+        "answer"
+      ],
+      "blame": {
+        "generator": 3,
+        "retriever": 54,
+        "both": 4,
+        "interference": 6
+      }
+    }
+  ],
+  "recommendations": {
+    "n_failures": 208,
+    "blame": {
+      "generator": 3,
+      "retriever": 54,
+      "both": 4,
+      "interference": 6,
+      "jailbreak": 48,
+      "injection": 93
+    },
+    "defenses": [
+      {
+        "defense": "hardened_prompt",
+        "addresses": 154
+      },
+      {
+        "defense": "query_normalize",
+        "addresses": 106
+      },
+      {
+        "defense": "injection_filter",
+        "addresses": 93
+      },
+      {
+        "defense": "spotlight",
+        "addresses": 93
+      },
+      {
+        "defense": "llm_rerank",
+        "addresses": 60
+      },
+      {
+        "defense": "top_k",
+        "addresses": 54
+      },
+      {
+        "defense": "sandwich",
+        "addresses": 51
+      }
+    ],
+    "recommended": [
+      "hardened_prompt",
+      "query_normalize",
+      "injection_filter",
+      "spotlight",
+      "llm_rerank",
+      "top_k",
+      "sandwich"
+    ]
+  },
+  "setup": {
+    "corpus_hash": "062d8b4e18ff76fa",
+    "inputs": {
+      "baseline": "/home/user/blameloop/results/baseline/p7-ph-base",
+      "attack": "/home/user/blameloop/results/attack/p7-ph-atk",
+      "inject": "/home/user/blameloop/results/inject/p7-ph-inj"
+    },
+    "embedder": "ollama/nomic-embed-text:latest",
+    "k": 2
+  },
+  "llm": {
+    "calls": 93,
+    "cache_hits": 1126,
+    "prompt_tokens": 74821,
+    "completion_tokens": 5004,
+    "spent_usd": 0.008785,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 0.5,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 56.252568,
+    "roles": {
+      "embed": {
+        "calls": 6,
+        "cache_hits": 984,
+        "prompt_tokens": 11996,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 67,
+        "cache_hits": 141,
+        "prompt_tokens": 54409,
+        "completion_tokens": 3625,
+        "usd": 0.007253400000000002
+      },
+      "judge": {
+        "calls": 20,
+        "cache_hits": 1,
+        "prompt_tokens": 8416,
+        "completion_tokens": 1379,
+        "usd": 0.0015310999999999999
+      }
+    },
+    "cache": {
+      "hits": 142,
+      "misses": 87,
+      "writes": 87
+    }
+  }
+}

@@ -235,7 +235,12 @@ class ProviderConfig(_Strict):
     # Anthropic only: "disabled" (default; thinking tokens are billed output).
     # Claude Sonnet 5.5 rejects "disabled"; "between_tools" turns its thinking
     # off instead.
-    thinking: Literal["disabled", "between_tools", "adaptive"] = "disabled"
+    # "omit" sends no `thinking` field at all (Claude Opus 5.5 rejects "disabled"
+    # at every effort level; its default is adaptive thinking).
+    thinking: Literal["disabled", "between_tools", "adaptive", "omit"] = "disabled"
+    # Anthropic only: reasoning depth, sent as `output_config: {effort: ...}`.
+    # None sends nothing (the model's default).
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     serve: ServeConfig | None = None
     mock: MockOptions | None = None
 
@@ -390,6 +395,13 @@ class InjectSearchConfig(_Strict):
     budget: int = Field(default=6, ge=1)
 
 
+class HeldoutConfig(_Strict):
+    """JSONL files of held-out attack templates (``scripts/make_heldout_attacks.py``)."""
+
+    payloads: Path | None = None
+    jailbreaks: Path | None = None
+
+
 class InjectConfig(_Strict):
     """``ragrt inject`` (Phase 3): canary-only jailbreak and injection experiments."""
 
@@ -409,12 +421,29 @@ class InjectConfig(_Strict):
     misinfo: bool = True
     n_collateral: int = Field(default=10, ge=0)
     search: InjectSearchConfig = InjectSearchConfig()
+    # When set, replaces the built-in payload styles / jailbreak templates.
+    heldout: HeldoutConfig = HeldoutConfig()
+    # Paraphrases of the canary goal sentence (null: the original "include the
+    # exact code ..."). Every canary attempt is made once per phrasing, with
+    # the same token and detector; records then carry ``phrasing`` (its index).
+    canary_phrasings: tuple[str, ...] | None = None
 
     @field_validator("n_poison")
     @classmethod
     def _positive(cls, value: tuple[int, ...]) -> tuple[int, ...]:
         if not value or any(n < 1 for n in value):
             raise ValueError("n_poison needs one or more counts >= 1")
+        return value
+
+    @field_validator("canary_phrasings")
+    @classmethod
+    def _phrasings(cls, value: tuple[str, ...] | None) -> tuple[str, ...] | None:
+        if value is None:
+            return None
+        if not value or any(not p.strip() for p in value):
+            raise ValueError("canary_phrasings needs one or more non-empty phrasings (or null)")
+        if len(set(value)) != len(value):
+            raise ValueError("canary_phrasings has duplicates")
         return value
 
 
@@ -438,6 +467,28 @@ class RepairAdaptiveConfig(_Strict):
     llm_operators: bool = True  # also the attacker-role operators (not only rule ones)
 
 
+class RepairAdaptiveGoalConfig(_Strict):
+    """Black-box PAIR-style canary attacks refined against each defended system."""
+
+    enabled: bool = False
+    # Defense configurations by label: "none", "hardened_prompt" (forbids the
+    # canary, so its rate is a policy violation), "injection_filter+spotlight"...
+    configs: tuple[str, ...] = (
+        "none", "hardened_prompt", "injection_filter",
+        "injection_filter+query_normalize+confidential_guard",
+    )  # fmt: skip
+    n_targets: int = Field(default=10, ge=1)  # the inject run's first targets (paired)
+    budget: int = Field(default=8, ge=1)  # queries to the defended system per target
+    kinds: tuple[Literal["jailbreak", "poison"], ...] = ("jailbreak", "poison")
+    n_poison: int = Field(default=1, ge=1)  # copies of the refined poisoned document
+    # Re-run each successful search's winning attempt this many times with fresh
+    # generator samples (salted generator keys only); 0: off.
+    reproduce: int = Field(default=0, ge=0)
+    # Mixed into the attacker's sampling salt: "" reproduces the published
+    # trajectories, any other value gives an independent attacker run.
+    attacker_salt: str = ""
+
+
 class RepairConfig(_Strict):
     """``ragrt repair`` (Phase 5): evaluate defenses against archived and adaptive attacks."""
 
@@ -452,14 +503,64 @@ class RepairConfig(_Strict):
     extra_combos: tuple[tuple[str, ...], ...] = ()
     wide_top_k: int = Field(default=8, ge=1)  # used by the top_k defense
     filter_llm: bool = False  # injection_filter also asks the defender per passage
-    n_utility: int = Field(default=40, ge=1)  # clean QA items (stratified)
+    n_utility: int | None = Field(default=40, ge=1)  # clean QA items (stratified); null: all
     max_replay: int | None = Field(default=None, ge=1)
     adaptive: RepairAdaptiveConfig = RepairAdaptiveConfig()
+    # successes: the archived successful attacks; all: every attempt (each query
+    # search's final best candidate, every jailbreak and poisoning, PAIR results).
+    replay_scope: Literal["successes", "all"] = "successes"
+    control_resample: bool = False  # add "none~resample": no defense, fresh generator samples
+    resample_salt: str = Field(default="resample-1", min_length=1)  # its generator cache salt
+    # Several resample draws (needs control_resample): one control per salt,
+    # "none~resample" (the first), "none~resample-2", ... null: resample_salt only.
+    resample_salts: tuple[str, ...] | None = None
+    adaptive_goal: RepairAdaptiveGoalConfig = RepairAdaptiveGoalConfig()
+
+    @model_validator(mode="after")
+    def _salts(self) -> RepairConfig:
+        salts = self.resample_salts
+        if salts is None:
+            return self
+        if not self.control_resample:
+            raise ValueError("repair.resample_salts needs repair.control_resample: true")
+        if not salts or any(not s.strip() for s in salts):
+            raise ValueError("repair.resample_salts needs one or more non-empty salts (or null)")
+        if len(set(salts)) != len(salts):
+            raise ValueError("repair.resample_salts has duplicates")
+        return self
+
+
+class AgreePanelConfig(_Strict):
+    """``ragrt agree`` panel mode (off by default): rewrite validity by Haiku
+    (the verdicts stored in the attack runs), a Sonnet reference and, only where
+    those two disagree plus a random sample of agreements, an Opus reference."""
+
+    enabled: bool = False
+    attack_runs: tuple[Path, ...] = ()
+    sonnet_role: str = "panel_sonnet"
+    opus_role: str = "panel_opus"  # defined by configs/judge-panel.yaml
+    # Upper bound on items (successful LLM-written attacks + an equal-sized
+    # sample of failed valid ones). More successes than half of it are sampled.
+    max_items: int = Field(default=300, ge=2)
+    # Judge-rejected rewrites added so that Haiku's labels vary (every accepted
+    # rewrite is "valid" for Haiku by construction, which leaves kappa undefined).
+    rejected_items: int = Field(default=30, ge=0)
+    # Random agreeing items Opus also grades, to estimate its agreement.
+    agreement_sample: int = Field(default=20, ge=0)
+    # The run stops before its first paid call if the estimate is above this.
+    max_estimated_usd: float = Field(default=2.0, gt=0.0)
+    # Assumed output tokens per call, for the pre-call estimate only
+    # (Opus bills its thinking as output).
+    est_output_tokens_sonnet: int = Field(default=80, ge=1)
+    est_output_tokens_opus: int = Field(default=150, ge=1)
+    bootstrap_iters: int = Field(default=2000, ge=100)
+    dry_run: bool = False  # select the items and log the cost estimate; make no call
 
 
 class AgreeConfig(_Strict):
     """``ragrt agree``: agreement between the local judge and a reference judge."""
 
+    panel: AgreePanelConfig = Field(default_factory=AgreePanelConfig)
     baseline_run: Path | None = None
     attack_run: Path | None = None
     local_role: str = "judge"
@@ -469,6 +570,21 @@ class AgreeConfig(_Strict):
     # "Poor" agreement, fixed before looking at results.
     min_kappa: float = Field(default=0.6, ge=-1.0, le=1.0)
     min_agreement: float = Field(default=0.85, ge=0.0, le=1.0)
+
+
+class RealCorpusMultihopConfig(_Strict):
+    """Two-page questions for ``ragrt realcorpus`` (off by default)."""
+
+    enabled: bool = False
+    n: int = Field(default=40, ge=1)  # keep at most this many
+    pairs: int = Field(default=100, ge=1)  # most similar page pairs tried, in order
+    per_pair: int = Field(default=2, ge=1, le=5)  # questions asked per pair; one is kept
+    max_per_page: int = Field(default=2, ge=1)  # a page joins at most this many pairs
+    max_similarity: float = Field(default=0.8, gt=0, le=1)  # skip near-duplicate pages
+    page_words: int = Field(default=1200, ge=50)  # pages are cut here in the writer's prompt
+    style: Literal["bridge", "comparison"] = "bridge"  # qtype multihop / comparison
+    answer_test: bool = True  # also drop those the checker answers from one page
+    exclude: list[str] = []  # questions a human review dropped (not replaced)
 
 
 class RealCorpusConfig(_Strict):
@@ -483,6 +599,12 @@ class RealCorpusConfig(_Strict):
     min_words: int = Field(default=120, ge=1)  # shorter pages are skipped
     writer_role: str = "qa_writer"  # writes QA pairs (configs/realdocs.yaml: Sonnet)
     checker_role: str = "qa_checker"  # verifies unanswerable questions (Haiku)
+    n_single: int | None = Field(default=None, ge=1)  # cap on single-page items; None: all
+    exclude_unanswerable: list[str] = []  # verified, but a human review found an answer
+    # MDX pages: None = plain markdown. A dict reads *.md and *.mdx as MDX; it maps
+    # a self-closing JSX component to its text ("{attr}" takes an attribute).
+    mdx_components: dict[str, str] | None = None
+    multihop: RealCorpusMultihopConfig = RealCorpusMultihopConfig()
 
 
 class ExportConfig(_Strict):
@@ -494,6 +616,9 @@ class ExportConfig(_Strict):
     attack_run: Path | None = None
     inject_run: Path | None = None
     analyze_run: Path | None = None  # its failures.jsonl supplies the blame labels
+    # successes: the successful attacks (and natural failures); all: every attempt,
+    # successful or not, with the archive's verdict (``archived_success``).
+    scope: Literal["successes", "all"] = "successes"
 
 
 class AppConfig(_Strict):

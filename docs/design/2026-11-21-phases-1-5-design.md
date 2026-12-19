@@ -29,7 +29,7 @@ Phase 6 runs the experiments at scale and is out of scope here.
 
 ### Non-goals
 
-- Phase 6 scale and the paper write-up.
+- Phase 6 scale and the write-up of the results.
 - A UI.
 - Distributed or async execution.
 - Fine-tuning.
