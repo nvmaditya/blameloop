@@ -3,7 +3,7 @@
 | Start here | |
 |---|---|
 | [Architecture](architecture.md) | How the attack, blame and repair loop fits together, with diagrams |
-| [Results](results.md) | Phase 6: two corpora, three generators, every count behind every rate |
+| [Results](results.md) | The current numbers (two real handbooks, adaptive and held-out attacks), then the earlier phases, every count behind every rate |
 | [Reproducing every number](reproducing.md) | The exact command behind each result, and replaying every run with no model and no key |
 | [Run records](runs/) | Manifest, summary and report of every published run |
 | [The benchmark](benchmark.md) | Replayable attacks with blame labels, and how to test your own defense on them |
@@ -23,10 +23,12 @@ Each phase was planned, built, measured and reviewed before the next one started
 | 4: Failure analysis | [m4](milestones/m4.md) | [plan](plans/2026-11-21-phase-4-failure-analysis.md) |
 | 5: Repair | [m5](milestones/m5.md) | [plan](plans/2026-11-21-phase-5-repair.md) |
 | 6: Claude, a real corpus, the benchmark | [m6](milestones/m6.md) | |
+| 7: Re-measuring the Phase 6 claims after review | [m7](milestones/m7.md) | |
 
 ## Experiments and design
 
 - [Design of Phases 1 to 5](design/2026-11-21-phases-1-5-design.md)
 - [Judge agreement study](experiments/2026-11-21-judge-agreement.md): how often the local judge agrees with Claude
 - [Local model setup](setup/local-llm.md)
-- [Source and license of the real-document corpus](../corpora/gsa-handbook/SOURCE.md)
+- Source and license of the real-document corpora: [GSA handbook](../corpora/gsa-handbook/SOURCE.md), [PostHog handbook](../corpora/posthog-handbook/SOURCE.md)
+- [Human annotation kit](annotation/README.md) for rewrite validity
