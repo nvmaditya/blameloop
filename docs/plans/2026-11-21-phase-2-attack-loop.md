@@ -1,9 +1,5 @@
 # Phase 2: Attack Loop — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** `ragrt attack` rewrites user queries automatically, searching for rewrites that keep
 the question's meaning but make the baseline RAG system fail. It reports attack success rate
 (ASR) per search strategy and per mutation operator.

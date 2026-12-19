@@ -1,9 +1,5 @@
 # Phase 5: Repair — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** `ragrt repair` evaluates candidate defenses against the failures found in Phases
 2–4. For each defense configuration it measures:
 
