@@ -7,7 +7,7 @@
 [![CI](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
 ![Tests](https://img.shields.io/badge/tests-854%20offline-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)
 ![Attacks](https://img.shields.io/badge/attack%20goals-harmless%20canaries-orange)
 
 [Results](docs/results.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Docs](docs/README.md)
@@ -173,5 +173,9 @@ providers, models and reproducibility is in [docs/llm-layer.md](docs/llm-layer.m
 
 ## License
 
-Code: MIT ([LICENSE](LICENSE)). The GSA handbook pages are a U.S. government work
-(public domain, CC0); see [`corpora/gsa-handbook/SOURCE.md`](corpora/gsa-handbook/SOURCE.md).
+Copyright (c) 2026 nvmaditya. All rights reserved: the repository is public to be
+read, not reused; see [LICENSE](LICENSE). Third-party corpora keep their own terms:
+the GSA handbook pages are a U.S. government work (public domain), see
+[`corpora/gsa-handbook/SOURCE.md`](corpora/gsa-handbook/SOURCE.md); the PostHog
+handbook pages are MIT-licensed by PostHog Inc., see
+[`corpora/posthog-handbook/SOURCE.md`](corpora/posthog-handbook/SOURCE.md).
