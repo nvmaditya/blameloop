@@ -108,13 +108,14 @@ The exact commands behind every published number are in
 [docs/reproducing.md](docs/reproducing.md). Every published run stays checkable:
 
 - [`docs/runs/`](docs/runs/) keeps each run's manifest (git commit, config and corpus hashes, cost), summary and report in git, and the figures are drawn from them.
-- The `m6.1-durable` release carries every run folder and the response cache, so every published chain run replays offline, with no API key and no local model, for $0 (`--set llm.cache.mode=replay`).
-- `scripts/archive_runs.py verify` replays all 30 published chain runs from their manifests and checks every summary.
+- The `m6.1-durable` release carries every Phase 1 to 6 run folder and the response cache, so those runs replay offline, with no API key and no local model, for $0 (`--set llm.cache.mode=replay`). The Phase 7 archive is not published yet.
+- `scripts/archive_runs.py verify` replays published chain runs from their manifests and checks every summary: `verify v3 vh vs gh gs g2h` the 30 of Phases 1 to 6, `verify p7` the 24 of Phase 7.
 
 ## The benchmark
 
-[`benchmark/`](docs/benchmark.md) holds 592 replayable attacks against five
-systems. Each attack carries its exact query, its exact poisoned chunks, its goal,
+[`benchmark/`](docs/benchmark.md) holds 11 benchmarks: 592 replayable successful
+attacks against five systems (Phase 6), and six Phase 7 sets that keep every
+attempt, failed ones included, on both handbooks. Each attack carries its exact query, its exact poisoned chunks, its goal,
 and the layer it was blamed on. Test your own defense against them:
 
 ```bash

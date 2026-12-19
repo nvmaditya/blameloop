@@ -20,7 +20,7 @@
     "unsupported": 15
   },
   "name": "posthog-handbook",
-  "out": "/home/user/blameloop/.claude/worktrees/agent-a6e8a05cde2a1283a/corpora/posthog-handbook",
+  "out": "/home/user/blameloop/corpora/posthog-handbook",
   "pages": 111,
   "qa": {
     "bad_length": 0,
