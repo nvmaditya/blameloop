@@ -41,7 +41,7 @@
   "implementation": "cpython",
   "platform": "Windows-10-10.0.26300-SP0",
   "machine": "AMD64",
-  "git_commit": "883b99bf5d22ba2a4e113d63824663b9f19bf07a",
+  "git_commit": "74ff6112d6f8a94a8d69decfb74fa52a8e8ba3db",
   "git_dirty": true,
   "config_hash": "c265c2e8b6db",
   "seed": 42,

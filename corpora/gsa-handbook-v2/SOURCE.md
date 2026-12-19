@@ -30,7 +30,7 @@ Rebuild: `scripts/fetch_gsa_handbook.sh`, then `ragrt realcorpus` (see
 ## This build (v2)
 
 `gsa-handbook-v2` is the same 114 pages, cleaned with markdown cleaner v2
-(commit `e11dc15` and later): wrapped list items stay whole, a bare `<` and
+(commit `f311f01` and later): wrapped list items stay whole, a bare `<` and
 placeholders like `<team>` are kept, Slack channel names are kept, Liquid
 comments, reference-link definitions and footnotes are removed, and HTML
 entities are unescaped. Claude Sonnet 5.5 wrote new question-answer pairs:
