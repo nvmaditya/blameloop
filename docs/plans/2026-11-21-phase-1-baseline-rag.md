@@ -1,9 +1,5 @@
 # Phase 1: Baseline RAG — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** a reproducible baseline RAG system on a synthetic corpus, with retrieval and answer
 metrics, available through `ragrt baseline`, together with the LLM-layer pieces later phases
 need: embeddings, the Anthropic provider and a dollar ledger.

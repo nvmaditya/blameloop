@@ -1,9 +1,5 @@
 # Phase 4: Failure Analysis — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** `ragrt analyze` collects the failures found by the baseline (Phase 1), the query
 attacks (Phase 2) and the jailbreak/injection runs (Phase 3). It then:
 
