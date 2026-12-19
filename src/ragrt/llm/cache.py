@@ -1,8 +1,11 @@
 """On-disk response cache (SQLite) so re-running an experiment costs nothing.
 
 Key = SHA-256 of (schema version, provider name, model, messages, sampling
-params, seed, response_format, cache_salt). Anything that can change the
-output is in the key; anything that cannot (timeouts, base_url) is not.
+params, seed, response_format, cache_salt, and a resample salt when one is
+set). Anything that can change the output is in the key; anything that cannot
+(timeouts, base_url) is not. A resample salt (``LLMClient.resampled``) is the
+one deliberate exception: it changes only the key, to draw a fresh reply to
+an identical request.
 Model weights are identified by the server alias, which by convention names
 the quantisation (e.g. ``llama-3.2-3b-instruct-q4_k_m``): change the alias
 when you change the GGUF file.

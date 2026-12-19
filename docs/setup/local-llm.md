@@ -6,7 +6,7 @@ Both machines download the same Hugging Face **repo and file name** for each mod
 load the same quantisation. Ollama still works (`provider: ollama`) but is not the default.
 
 > Hugging Face uploaders sometimes re-upload a file under the same name, for example to fix a
-> chat template, and nothing here detects that. Run the paper's official numbers on one machine
+> chat template, and nothing here detects that. Run the published numbers on one machine
 > and keep its cache file. Phase 1 will record GGUF checksums in run manifests.
 
 All commands below are single lines, so they work unchanged in PowerShell (Windows) and in
@@ -92,7 +92,7 @@ uv run python -m ragrt.llm.smoke --set llm.roles.smoke.provider=llamacpp_tiny --
   change the alias too: the alias is part of the cache key.
 - `--parallel 1`: a single slot keeps outputs independent of how requests are batched.
 - Determinism: requests use `temperature 0` and a fixed `seed`. CUDA and Metal can still differ
-  in the last bits, so the official numbers for the paper should come from **one machine**, and
+  in the last bits, so the published numbers should come from **one machine**, and
   the cache file (`.cache/llm/responses.sqlite`) is what makes a run exactly repeatable
   (`--set llm.cache.mode=replay`).
 

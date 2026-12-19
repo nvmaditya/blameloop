@@ -33,11 +33,9 @@ dev = [
     "ruff==0.17.4",
     "types-PyYAML==6.0.12.20261103",
 ]
-# Figures for the docs and the paper (scripts/make_figures.py).
-paper = [
-    "markdown-it-py>=3.0",
+# Figures for the docs (scripts/make_figures.py).
+figures = [
     "matplotlib>=3.9",
-    "reportlab>=4.2",
 ]
 
 [project.scripts]

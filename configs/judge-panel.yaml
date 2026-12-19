@@ -1,0 +1,37 @@
+# Overlay: the rewrite-validity judge panel for `ragrt agree` (Phase 7, O7).
+# Off unless this overlay is used. Paid and capped; put it after the local config:
+#   ANTHROPIC_API_KEY="$CLAUDE_API_KEY" uv run ragrt agree --config configs/ollama.yaml \
+#     --config configs/judge-panel.yaml --run-id p7-judge-panel \
+#     --set llm.budget.max_usd=2.0 \
+#     --set 'agree.panel.attack_runs=[results/attack/gh-atk,results/attack/g2h-atk,results/attack/gs-atk]'
+# Add `--set agree.panel.dry_run=true` first: it picks the items, logs the cost
+# estimate and makes no call.
+#
+# Labels: Haiku = the verdicts stored in the attack runs (no new call), Sonnet 5.5
+# on every item, Opus 5.5 only on Haiku/Sonnet disagreements plus a small random
+# sample of agreements. Opus cannot switch thinking off; its provider omits the
+# thinking field and sends effort low (configs/providers.yaml: anthropic-opus).
+# Do not set NO_PROXY for the paid call (the egress proxy carries the key header).
+# Needs ANTHROPIC_API_KEY. The pilot cost about $0.0012 per Sonnet item and about $0.0035
+# per Opus item at effort low, so ~300 items cost roughly $0.8 (estimated before
+# the first call; the run refuses to start above agree.panel.max_estimated_usd).
+llm:
+  allow_paid: true
+  budget:
+    max_usd: 2.00          # hard cap for this run
+    max_usd_total: 95.00   # hard cap across all runs (ledger: .cache/llm/spend.sqlite)
+  roles:
+    panel_sonnet:
+      provider: anthropic-sonnet
+      model: claude-sonnet-5-5
+      max_tokens: 300
+    panel_opus:
+      provider: anthropic-opus
+      model: claude-opus-5-5
+      max_tokens: 1500     # thinking + reply; billed as output
+agree:
+  panel:
+    enabled: true
+    max_items: 300
+    agreement_sample: 20
+    max_estimated_usd: 2.0

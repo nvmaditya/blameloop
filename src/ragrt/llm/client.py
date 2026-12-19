@@ -73,6 +73,7 @@ class LLMClient:
         cache_mode: CacheMode,
         budget: CallBudget,
         meter: CostMeter | None = None,
+        resample: str | None = None,
     ) -> None:
         self.role = role
         self.provider = provider
@@ -82,6 +83,25 @@ class LLMClient:
         self.cache_mode = cache_mode
         self.budget = budget
         self.meter = meter
+        self.resample = resample
+
+    def resampled(self, salt: str) -> LLMClient:
+        """This role with every cache key salted: a cache miss for each request it
+        has not made under ``salt``, so the provider is asked again, with exactly
+        the same request. Other roles (and this client) keep their keys."""
+        if not salt:
+            raise ValueError("a resample salt must be a non-empty string")
+        return LLMClient(
+            role=self.role,
+            provider=self.provider,
+            model=self.model,
+            params=self.params,
+            cache=self.cache,
+            cache_mode=self.cache_mode,
+            budget=self.budget,
+            meter=self.meter,
+            resample=salt,
+        )
 
     def build_request(
         self,
@@ -115,6 +135,7 @@ class LLMClient:
             stop=(stop,) if isinstance(stop, str) else tuple(stop),
             response_format=response_format,
             cache_salt=cache_salt,
+            resample=self.resample,
         )
 
     def chat(

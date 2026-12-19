@@ -477,6 +477,50 @@ def test_sonnet_thinking_is_switched_off_with_between_tools(key: None) -> None:
     assert "temperature" not in call and "top_p" not in call
 
 
+def test_opus_omits_thinking_and_sends_effort(key: None) -> None:
+    # Opus 5.5 rejects thinking "disabled"; depth is set with output_config.effort.
+    thinking_block = SimpleNamespace(type="thinking", thinking="hmm", signature="x")
+    text_block = SimpleNamespace(type="text", text='{"same": true}')
+    message = SimpleNamespace(
+        content=[thinking_block, text_block],
+        usage=SimpleNamespace(input_tokens=300, output_tokens=900),  # includes thinking
+        stop_reason="end_turn",
+        model="claude-opus-5-5",
+    )
+    fake = FakeClient(message)
+    provider = AnthropicProvider(
+        "anthropic-opus",
+        _cfg(allowed_models=["claude-opus-5-5"], thinking="omit", effort="low"),
+        allow_paid=True,
+        client=fake,
+    )
+    response = provider.complete(_req(model="claude-opus-5-5"))
+    call = fake.calls[0]
+    assert "thinking" not in call
+    assert call["output_config"] == {"effort": "low"}
+    assert not {"temperature", "top_p", "seed", "top_k"} & set(call)
+    assert response.text == '{"same": true}'  # the thinking block is not part of the text
+    assert response.usage == Usage(300, 900)  # thinking output is billed and counted
+
+
+def test_default_providers_send_no_output_config(key: None) -> None:
+    fake = FakeClient(_message("ok"))
+    AnthropicProvider("anthropic", _cfg(), allow_paid=True, client=fake).complete(_req())
+    assert "output_config" not in fake.calls[0]
+
+
+def test_opus_provider_preset_and_price() -> None:
+    from ragrt.config import load_config
+    from ragrt.llm.pricing import PriceTable
+
+    cfg = load_config(["configs/ollama.yaml"])
+    opus = cfg.providers["anthropic-opus"]
+    assert opus.thinking == "omit" and opus.effort == "low"
+    assert opus.allowed_models == ("claude-opus-5-5",)
+    price = PriceTable.load(Path("configs/pricing.yaml")).prices["claude-opus-5-5"]
+    assert (price.input_per_mtok, price.output_per_mtok) == (4.0, 20.0)
+
+
 def test_phase6_overlays_route_every_role_to_claude() -> None:
     from ragrt.config import load_config
 
@@ -489,4 +533,4 @@ def test_phase6_overlays_route_every_role_to_claude() -> None:
     )
     assert sonnet.llm.roles["generator"].model == "claude-sonnet-5-5"
     assert sonnet.llm.roles["judge"].model == "claude-haiku-5-5"
-    assert sonnet.llm.budget.max_usd_total == 40.0
+    assert sonnet.llm.budget.max_usd_total == 95.0

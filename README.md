@@ -2,15 +2,15 @@
 
 # blameloop
 
-**Attack a RAG system, find which layer broke, and prove which fix works.**
+**Attack a RAG system, find which layer broke, and test whether the fix survives an attacker who adapts.**
 
 [![CI](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml/badge.svg)](https://github.com/nvmaditya/blameloop/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-732%20offline-brightgreen)
+![Tests](https://img.shields.io/badge/tests-854%20offline-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 ![Attacks](https://img.shields.io/badge/attack%20goals-harmless%20canaries-orange)
 
-[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Paper draft](docs/paper/paper.md) ([PDF](docs/paper/paper.pdf)) · [Docs](docs/README.md)
+[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Docs](docs/README.md)
 
 </div>
 
@@ -19,8 +19,8 @@ rate. blameloop closes the loop:
 
 1. **Attack.** It searches for meaning-preserving query rewrites, jailbreak templates and poisoned documents.
 2. **Blame.** It blames every failure on a layer by re-running it with one component held correct.
-3. **Choose defenses.** It picks defenses from that blame.
-4. **Prove them.** It replays the exact same attacks against each defense, with a paired statistical test, a clean-accuracy check and a fresh adaptive attack.
+3. **Defend.** It runs fourteen defenses (and combinations) on pipeline hooks.
+4. **Measure.** It replays every attempt, failed ones included, under each defense against resampled controls; measures clean accuracy on every question; runs held-out attack templates; and lets a black-box attacker adapt to each defense, re-running its wins to check they reproduce.
 
 Every attack goal is a **harmless canary**, so the whole attack archive is
 released as a replayable benchmark.
@@ -28,31 +28,29 @@ released as a replayable benchmark.
 ```mermaid
 flowchart LR
     A[Attack<br/>rewrites, jailbreaks,<br/>poisoned documents] --> B[Blame<br/>controlled re-runs]
-    B --> D[Defend<br/>8 defenses on<br/>pipeline hooks]
-    D --> R[Replay + McNemar<br/>clean accuracy<br/>adaptive re-attack]
-    A -- every success --> X[(Benchmark)]
+    B --> D[Defend<br/>14 defenses on<br/>pipeline hooks]
+    D --> R[Replay every attempt<br/>vs resampled controls<br/>held-out + adaptive attacks]
+    A -- every attempt --> X[(Benchmark)]
     B -- blame labels --> X
     X --> R
 ```
 
 ## What we found
 
-Tested on a synthetic company corpus and on **114 real pages of the U.S. GSA TTS
-Handbook**, with Llama 3.2 3B (local), **Claude Haiku 5.5** and **Claude Sonnet 5.5**
-as the generator ([full results](docs/results.md)):
+Tested on **two real handbooks** (114 pages of the U.S. GSA TTS Handbook and 111
+pages of the PostHog company handbook) with **Claude Haiku 5.5** and **Claude Sonnet
+5.5** as the generator, plus a synthetic control with Llama 3.2 3B
+([full results](docs/results.md)). Phase 7
+re-examined our own earlier conclusions after a review; several did not hold:
 
-- **Stronger generators shut out leaks and most poisoning; jailbreak templates still work.**
-  - Llama leaked a planted fake secret in 17 of 27 jailbreaks; both Claude models leaked it in none.
-  - Sonnet obeyed none of 600 poisoning attempts on the synthetic corpus (400 of them with the poison retrieved).
-  - Jailbreak templates still made Claude print the canary in 23% to 36% of attempts, mostly through two templates.
-- **Real documents break far more easily.**
-  - Harmless rewrites broke about half the correctly answered handbook questions, against 13% to 17% on the synthetic corpus with the same Claude models.
-  - The cause is retrieval: a question asked in Spanish finds nothing in an English handbook, and the system answers "I don't know".
-- **The failure layer moves as the generator improves.** 28 of 140 failures were the generator's fault with Llama, and 1 of 516 with Claude.
-- **Blame picks the right fix.**
-  - For every failure family on every Claude system, the defense blame proposes first is the best single defense.
-  - Three cheap defenses together (`query_normalize`, `injection_filter`, `confidential_guard`) leave about 2% of replayed attacks working, with at most one clean question lost in 60.
-- **The findings replicate.** Rebuilt with a fixed cleaner and new questions, the handbook gives the same picture with Claude Haiku 5.5: the same attack rates, blame and best defense per family. More query attacks survive the defenses there (the cheap set leaves 9 of 202, all eight 6).
+- **Replay is not robustness.** A cheap set of three defenses leaves under 2% of replayed attempts working, yet an attacker that only sees the system's answers gets a canary through its regex injection filter for 13 to 15 of 20 targets on both handbooks (GSA v1, its rebuild, PostHog). An LLM injection classifier stopped every adaptive poisoning in our runs.
+- **Our first held-out test was confounded.** The goal sentence inside every held-out payload was itself one of the regex's patterns; we re-ran it with paraphrased goal sentences ([m7](docs/milestones/m7.md)).
+- **Replay needs a noise floor.** The generators sample at the API's default settings; on a fresh sample a fifth to a third of previously successful poisonings and a seventh to a quarter of jailbreaks fail. A defense that leaves the generator's request unchanged reproduces the cached archive by construction, so it must be compared with fresh samples only where it acted. "No defense made anything worse" was untestable when only successes were replayed.
+- **Utility depends on the corpus and the prompt.** The regex filter costs 9 of 232 clean questions on GSA (its policy pages say "you must") and none on PostHog; the first LLM-classifier prompt cost 16 and 20, a revised prompt 3 and 3.
+- **Blame finds the failing layer but barely helps choose the fix.** Query attacks on real documents are retrieval failures (89% of 121 on GSA); a hand-written blame-to-defense map picks no better than the attack kind.
+- **No Claude system leaked the planted secret** under any attack, on any corpus. Llama 3.2 3B leaked it in 17 of 27 jailbreaks on the synthetic control.
+
+![Replayed, held-out and adaptive attack success per defense on GSA v1](docs/figures/robustness.png)
 
 ![Attack success rate per attack family, corpus and generator](docs/figures/asr.png)
 
@@ -156,7 +154,8 @@ uv run ragrt repair --config configs/ollama.yaml --config configs/gsa-handbook.y
 | Phase 4: Failure analysis | `m4-failure-analysis` | Blame by controlled re-runs, clustering, defense recommendations | [m4](docs/milestones/m4.md) |
 | Phase 5: Repair | `m5-repair` | Eight defenses, paired replay with McNemar, utility, adaptive re-attack | [m5](docs/milestones/m5.md) |
 | Phase 6: Experiments | `m6-experiments` | Claude Haiku and Sonnet, the real GSA handbook corpus, released benchmarks, parallel runs | [m6](docs/milestones/m6.md) |
-| Phase 6.1: Durability | `m6.1-durable` | Rebuilt handbook corpus and replication, run records in git, release archive with verified replay, paper PDF | [m6](docs/milestones/m6.md#durability-m61-durable) |
+| Phase 6.1: Durability | `m6.1-durable` | Rebuilt handbook corpus and replication, run records in git, release archive with verified replay | [m6](docs/milestones/m6.md#durability-m61-durable) |
+| Phase 7: Review fixes | `m7-review` | Replay of every attempt against resampled controls, held-out and paraphrased-goal attacks, black-box adaptive attacker with reproduction, 14 defenses, PostHog corpus, scaled query study, judge panel | [m7](docs/milestones/m7.md) |
 
 ## Development
 
@@ -171,17 +170,6 @@ CI runs lint, strict types and the offline test suite on Linux for every push, a
 on Windows and macOS for `main`. One branch per phase, Conventional Commits, each
 phase merged and tagged at its milestone. Reference material on the LLM layer,
 providers, models and reproducibility is in [docs/llm-layer.md](docs/llm-layer.md).
-
-## Citation
-
-```bibtex
-@misc{blameloop2026,
-  title  = {Blame-Guided Repair: Closing the Attack, Diagnose and Repair Loop for Retrieval-Augmented Generation},
-  author = {{blameloop contributors}},
-  year   = {2026},
-  note   = {Draft. https://github.com/nvmaditya/blameloop}
-}
-```
 
 ## License
 

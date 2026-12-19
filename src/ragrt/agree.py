@@ -141,6 +141,10 @@ def agreement_stats(local: Sequence[str], reference: Sequence[str]) -> dict[str,
 
 def run_agree(cfg: AppConfig, hub: LLMHub, run: RunDir) -> dict[str, Any]:
     g = cfg.agree
+    if g.panel.enabled:
+        from ragrt.agree_panel import run_panel
+
+        return run_panel(cfg, hub, run)
     if g.baseline_run is None and g.attack_run is None:
         raise ConfigError("give agree.baseline_run and/or agree.attack_run")
     if g.reference_role not in cfg.llm.roles:

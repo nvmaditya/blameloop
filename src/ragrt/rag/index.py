@@ -99,7 +99,7 @@ class DenseIndex:
     """Brute-force cosine similarity over L2-normalised chunk embeddings.
 
     A few thousand chunks fit in memory many times over, and an exact search
-    has no approximation error to explain in a paper.
+    has no approximation error to explain in the results.
     """
 
     name = "dense"
