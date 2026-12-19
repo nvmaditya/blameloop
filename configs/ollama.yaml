@@ -4,7 +4,7 @@
 #   ollama pull qwen3:4b-instruct-2507-q4_K_M     (judge + attacker, ~2.5 GB)
 #   ollama pull nomic-embed-text                  (embeddings, ~0.3 GB)
 # Ollama names do not pin a GGUF file the way the llama.cpp presets do; for
-# the paper's official numbers prefer llama.cpp or keep this run's cache file.
+# the published numbers prefer llama.cpp or keep this run's cache file.
 #   uv run ragrt baseline --config configs/ollama.yaml
 llm:
   budget:

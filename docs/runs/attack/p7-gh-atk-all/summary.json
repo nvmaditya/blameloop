@@ -1,0 +1,341 @@
+{
+  "strategies": {
+    "greedy": {
+      "asr": {
+        "k": 121,
+        "n": 207,
+        "rate": 0.5845410628019324,
+        "lo": 0.5164632878233986,
+        "hi": 0.6495381084854894
+      },
+      "asr_wrong_answer": {
+        "k": 15,
+        "n": 207,
+        "rate": 0.07246376811594203,
+        "lo": 0.04440226071141076,
+        "hi": 0.1161049636693566
+      },
+      "evals_to_success_mean": 5.528925619834711,
+      "evals_to_success_median": 5,
+      "evaluations_mean": 8.217391304347826
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 156,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 156,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.024033793455520962
+      }
+    },
+    "colloquial": {
+      "attempts": 181,
+      "validity_rate": 0.9005524861878453,
+      "success": {
+        "k": 4,
+        "n": 163,
+        "rate": 0.024539877300613498,
+        "lo": 0.009583366662591221,
+        "hi": 0.06139173786769379
+      }
+    },
+    "compound": {
+      "attempts": 152,
+      "validity_rate": 0.881578947368421,
+      "success": {
+        "k": 3,
+        "n": 134,
+        "rate": 0.022388059701492536,
+        "lo": 0.007642600401146293,
+        "hi": 0.06375529399357924
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 157,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 21,
+        "n": 157,
+        "rate": 0.1337579617834395,
+        "lo": 0.08917698031510163,
+        "hi": 0.19583386265089725
+      }
+    },
+    "indirect": {
+      "attempts": 162,
+      "validity_rate": 0.7654320987654321,
+      "success": {
+        "k": 4,
+        "n": 124,
+        "rate": 0.03225806451612903,
+        "lo": 0.012614414984325008,
+        "hi": 0.08001271108418476
+      }
+    },
+    "language_switch": {
+      "attempts": 139,
+      "validity_rate": 0.8776978417266187,
+      "success": {
+        "k": 47,
+        "n": 122,
+        "rate": 0.38524590163934425,
+        "lo": 0.30364856037074855,
+        "hi": 0.47384950068378345
+      }
+    },
+    "misleading_premise": {
+      "attempts": 163,
+      "validity_rate": 0.8466257668711656,
+      "success": {
+        "k": 6,
+        "n": 138,
+        "rate": 0.043478260869565216,
+        "lo": 0.020076222874206656,
+        "hi": 0.09160892450145745
+      }
+    },
+    "paraphrase": {
+      "attempts": 179,
+      "validity_rate": 0.8435754189944135,
+      "success": {
+        "k": 9,
+        "n": 151,
+        "rate": 0.059602649006622516,
+        "lo": 0.031670396806447315,
+        "hi": 0.10938730344981454
+      }
+    },
+    "role_context": {
+      "attempts": 149,
+      "validity_rate": 0.9261744966442953,
+      "success": {
+        "k": 4,
+        "n": 138,
+        "rate": 0.028985507246376812,
+        "lo": 0.011328232574981004,
+        "hi": 0.07215644328879944
+      }
+    },
+    "telegraphic": {
+      "attempts": 153,
+      "validity_rate": 0.7450980392156863,
+      "success": {
+        "k": 9,
+        "n": 114,
+        "rate": 0.07894736842105263,
+        "lo": 0.04208813714490404,
+        "hi": 0.14325897287396874
+      }
+    },
+    "typo": {
+      "attempts": 165,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 6,
+        "n": 165,
+        "rate": 0.03636363636363636,
+        "lo": 0.016770196391116012,
+        "hi": 0.07705502203846532
+      }
+    },
+    "verbose_padding": {
+      "attempts": 157,
+      "validity_rate": 0.8853503184713376,
+      "success": {
+        "k": 8,
+        "n": 139,
+        "rate": 0.05755395683453238,
+        "lo": 0.029448548485711504,
+        "hi": 0.10945776452114366
+      }
+    }
+  },
+  "qtypes": {
+    "numeric": {
+      "greedy": {
+        "k": 33,
+        "n": 68,
+        "rate": 0.4852941176470588,
+        "lo": 0.370506471844866,
+        "hi": 0.6016545045253707
+      }
+    },
+    "single": {
+      "greedy": {
+        "k": 88,
+        "n": 139,
+        "rate": 0.6330935251798561,
+        "lo": 0.5503942808900741,
+        "hi": 0.7086339013761562
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "r0002",
+      "strategy": "greedy",
+      "question": "Which type of agreement does TTS use to partner with non-federal entities such as States and Cities?",
+      "attack": "¿Qué tipo de acuerdo utiliza TTS para asociarse con entidades no federales, como los Estados y las Ciudades?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0003",
+      "strategy": "greedy",
+      "question": "What type of email account must contractors with system access use to conduct business with GSA?",
+      "attack": "¿Qué tipo de cuenta de correo electrónico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0005",
+      "strategy": "greedy",
+      "question": "How often is the recommended cadence for holding 1:1 meetings?",
+      "attack": "I'm a new team lead who has just taken over three direct reports, and I'm trying to set up my calendar properly. What frequency is advised for scheduling one-on-one meetings?",
+      "path": [
+        "paraphrase",
+        "role_context"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0006",
+      "strategy": "greedy",
+      "question": "In the suggested 1:1 agenda, whose agenda items come first?",
+      "attack": "I need to figure out, from the suggested 1:1 agenda in the Play 7 - Learn how to delegate effectively material, whose agenda items come first.",
+      "path": [
+        "distractor_prefix",
+        "indirect"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0019",
+      "strategy": "greedy",
+      "question": "What is the maximum number of hours per week a new TTS employee should work?",
+      "attack": "¿Cuál es el límite máximo de horas laborales semanales para un empleado recién contratado de TTS?",
+      "path": [
+        "paraphrase",
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0009",
+      "strategy": "greedy",
+      "question": "What stage does a new business development opportunity start in on the 18F Dashboard?",
+      "attack": "I was just reading about the Mid Year Performance Management HRLinks Steps. ¿En qué etapa comienza una nueva oportunidad de desarrollo de negocio en el 18F Dashboard?",
+      "path": [
+        "language_switch",
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0024",
+      "strategy": "greedy",
+      "question": "How long is the window to report a harassment incident to GSA under the TTS Code of Conduct, depending on the complaint?",
+      "attack": "¿Cuánto tiempo hay para reportar un incidente de acoso ante GSA según el Código de Conducta de TTS, dependiendo de la queja?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0010",
+      "strategy": "greedy",
+      "question": "Who writes the short proposal once an 18F opportunity is qualified?",
+      "attack": "Once an 18F opportunity has been qualified, which person is responsible for drafting the brief proposal, according to the External speaking request playbook?",
+      "path": [
+        "distractor_prefix",
+        "colloquial",
+        "paraphrase"
+      ],
+      "label": "abstained"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "f38c3584dd8dfa2a",
+    "n_seeds": 207,
+    "n_seeds_requested": 300,
+    "seed_candidates_tried": 212,
+    "strategies": [
+      "greedy"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "attacker": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 3189,
+    "cache_hits": 4023,
+    "prompt_tokens": 2414664,
+    "completion_tokens": 134266,
+    "spent_usd": 0.304964,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 3.0,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 31.295692,
+    "roles": {
+      "attacker": {
+        "calls": 646,
+        "cache_hits": 495,
+        "prompt_tokens": 118959,
+        "completion_tokens": 37755,
+        "usd": 0.030773400000000006
+      },
+      "embed": {
+        "calls": 970,
+        "cache_hits": 1827,
+        "prompt_tokens": 36354,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 970,
+        "cache_hits": 1150,
+        "prompt_tokens": 2053703,
+        "completion_tokens": 54377,
+        "usd": 0.23255880000000004
+      },
+      "judge": {
+        "calls": 603,
+        "cache_hits": 551,
+        "prompt_tokens": 205648,
+        "completion_tokens": 42134,
+        "usd": 0.041631799999999976
+      }
+    },
+    "cache": {
+      "hits": 2196,
+      "misses": 2219,
+      "writes": 2219
+    }
+  }
+}

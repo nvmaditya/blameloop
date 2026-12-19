@@ -13,7 +13,7 @@ docs, and ``scripts/make_figures.py`` draws the figures from them.
 attack archives, failures) and consistent copies of the response and embedding
 caches, plus ``SHA256SUMS`` inside the archive, and records the archive's own
 SHA-256 in ``docs/runs/ARCHIVES.sha256``. With it unpacked, every published chain
-run (the 30 that ``verify`` checks) re-runs from the cache with
+run in that archive re-runs from the cache with
 ``--set llm.cache.mode=replay``: no API key, no local model, no cost (see
 docs/reproducing.md). The judge-agreement and corpus-build records are kept for
 reference; replaying them needs inputs outside the archive (earlier runs, the
@@ -69,9 +69,41 @@ ALLOWED = ("results/", ".cache/llm/")  # the only places unpack may write
 ARCHIVES = RECORDS / "ARCHIVES.sha256"  # sha256 of every released archive
 
 
+# Phase 7 (reviewer fixes): scaled query attacks, held-out attacks, replay of every
+# attempt with a resampling control, adaptive attacks, variance seeds, the PostHog
+# corpus. `verify p7` replays all of them.
+PHASE7 = (
+    ("attack", "p7-gh-atk-all"),
+    ("analyze", "p7-gh-ana-all"),
+    ("repair", "p7-gh-rep-q"),
+    ("inject", "p7-gh-inj-ho"),
+    ("inject", "p7-g2h-inj-ho"),
+    ("inject", "p7-gs-inj-ho"),
+    ("repair", "p7-gh-rep-all"),
+    ("repair", "p7-g2h-rep-all"),
+    ("repair", "p7-gs-rep"),
+    ("repair", "p7-gh-rep-ho"),
+    ("repair", "p7-g2h-rep-ho"),
+    ("repair", "p7-gs-rep-ho"),
+    ("repair", "p7-gs-rep-all"),
+    ("inject", "p7-gh-inj-hop"),
+    ("repair", "p7-gh-rep-hop"),
+    ("repair", "p7-gh-rep-r2"),
+    ("repair", "p7-gh-rep-r3"),
+    ("attack", "p7-g2h-atk-s7"),
+    ("attack", "p7-g2h-atk-s13"),
+    ("baseline", "p7-ph-base"),
+    ("attack", "p7-ph-atk"),
+    ("inject", "p7-ph-inj"),
+    ("analyze", "p7-ph-ana"),
+    ("repair", "p7-ph-rep"),
+    ("agree", "p7-panel-pub"),
+)
+
+
 def published() -> list[tuple[str, str]]:
     runs = [(phase, f"{p}-{suffix}") for p in SYSTEMS for phase, suffix in CHAIN.items()]
-    return runs + list(EXTRA)
+    return runs + list(EXTRA) + list(PHASE7)
 
 
 def records() -> int:
@@ -343,7 +375,11 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("archive", type=Path)
     u.add_argument("--force", action="store_true")
     v = sub.add_parser("verify")
-    v.add_argument("systems", nargs="*", help=f"run-id prefixes (default: all of {SYSTEMS})")
+    v.add_argument(
+        "systems",
+        nargs="*",
+        help=f"run-id prefixes: {SYSTEMS} for Phases 1 to 6, p7 for Phase 7 (default: all)",
+    )
     v.add_argument("--phase", action="append", choices=list(CHAIN), help="only these phases")
     a = ap.parse_args(argv)
     if a.cmd == "records":

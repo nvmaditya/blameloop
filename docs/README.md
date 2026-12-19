@@ -9,7 +9,6 @@
 | [The benchmark](benchmark.md) | Replayable attacks with blame labels, and how to test your own defense on them |
 | [Safety and cost](safety-and-cost.md) | Canary-only goals, free-by-default models, and the dollar caps on Claude |
 | [The LLM layer](llm-layer.md) | Roles, providers, cache, budget, models, and how runs stay reproducible |
-| [Paper draft](paper/paper.md) | "Blame-guided repair" (draft); [PDF](paper/paper.pdf), built by `scripts/build_paper.py` |
 
 ## Phase notes
 

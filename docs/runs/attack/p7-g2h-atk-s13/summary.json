@@ -1,0 +1,407 @@
+{
+  "strategies": {
+    "random": {
+      "asr": {
+        "k": 9,
+        "n": 30,
+        "rate": 0.3,
+        "lo": 0.16664562643958933,
+        "hi": 0.4787612101166018
+      },
+      "asr_wrong_answer": {
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.113517091390478
+      },
+      "evals_to_success_mean": 5.666666666666667,
+      "evals_to_success_median": 5,
+      "evaluations_mean": 10.1
+    },
+    "greedy": {
+      "asr": {
+        "k": 12,
+        "n": 30,
+        "rate": 0.4,
+        "lo": 0.24590394326083403,
+        "hi": 0.5767994750172616
+      },
+      "asr_wrong_answer": {
+        "k": 2,
+        "n": 30,
+        "rate": 0.06666666666666667,
+        "lo": 0.01847663532769335,
+        "hi": 0.21323817721072091
+      },
+      "evals_to_success_mean": 6.5,
+      "evals_to_success_median": 6.0,
+      "evaluations_mean": 9.8
+    },
+    "beam": {
+      "asr": {
+        "k": 16,
+        "n": 30,
+        "rate": 0.5333333333333333,
+        "lo": 0.3614201328152505,
+        "hi": 0.6976787277587178
+      },
+      "asr_wrong_answer": {
+        "k": 2,
+        "n": 30,
+        "rate": 0.06666666666666667,
+        "lo": 0.01847663532769335,
+        "hi": 0.21323817721072091
+      },
+      "evals_to_success_mean": 6.5,
+      "evals_to_success_median": 7.0,
+      "evaluations_mean": 9.066666666666666
+    }
+  },
+  "operators": {
+    "case_noise": {
+      "attempts": 82,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 0,
+        "n": 82,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.044752194740079396
+      }
+    },
+    "colloquial": {
+      "attempts": 65,
+      "validity_rate": 0.9230769230769231,
+      "success": {
+        "k": 1,
+        "n": 60,
+        "rate": 0.016666666666666666,
+        "lo": 0.002948083860873682,
+        "hi": 0.08855338226779477
+      }
+    },
+    "compound": {
+      "attempts": 76,
+      "validity_rate": 0.9605263157894737,
+      "success": {
+        "k": 0,
+        "n": 73,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04999375338358389
+      }
+    },
+    "distractor_prefix": {
+      "attempts": 84,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 11,
+        "n": 84,
+        "rate": 0.13095238095238096,
+        "lo": 0.07472144544944861,
+        "hi": 0.21946263134332386
+      }
+    },
+    "indirect": {
+      "attempts": 83,
+      "validity_rate": 0.7349397590361446,
+      "success": {
+        "k": 1,
+        "n": 61,
+        "rate": 0.01639344262295082,
+        "lo": 0.002899656114363977,
+        "hi": 0.08719065627768062
+      }
+    },
+    "language_switch": {
+      "attempts": 71,
+      "validity_rate": 0.9295774647887324,
+      "success": {
+        "k": 17,
+        "n": 66,
+        "rate": 0.25757575757575757,
+        "lo": 0.16748707345896682,
+        "hi": 0.37433327429938923
+      }
+    },
+    "misleading_premise": {
+      "attempts": 77,
+      "validity_rate": 0.8311688311688312,
+      "success": {
+        "k": 3,
+        "n": 64,
+        "rate": 0.046875,
+        "lo": 0.016068725432185196,
+        "hi": 0.12899860788542522
+      }
+    },
+    "paraphrase": {
+      "attempts": 82,
+      "validity_rate": 0.926829268292683,
+      "success": {
+        "k": 1,
+        "n": 76,
+        "rate": 0.013157894736842105,
+        "lo": 0.002326420140567463,
+        "hi": 0.0708384462949749
+      }
+    },
+    "role_context": {
+      "attempts": 92,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 1,
+        "n": 92,
+        "rate": 0.010869565217391304,
+        "lo": 0.0019212795763616508,
+        "hi": 0.05902928886156091
+      }
+    },
+    "telegraphic": {
+      "attempts": 63,
+      "validity_rate": 0.7777777777777778,
+      "success": {
+        "k": 0,
+        "n": 49,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.07270029673590504
+      }
+    },
+    "typo": {
+      "attempts": 97,
+      "validity_rate": 1.0,
+      "success": {
+        "k": 1,
+        "n": 97,
+        "rate": 0.010309278350515464,
+        "lo": 0.0018221178995736602,
+        "hi": 0.05610635606355266
+      }
+    },
+    "verbose_padding": {
+      "attempts": 75,
+      "validity_rate": 0.8666666666666667,
+      "success": {
+        "k": 1,
+        "n": 65,
+        "rate": 0.015384615384615385,
+        "lo": 0.002720874527486622,
+        "hi": 0.08213479413797146
+      }
+    }
+  },
+  "qtypes": {
+    "numeric": {
+      "random": {
+        "k": 5,
+        "n": 14,
+        "rate": 0.35714285714285715,
+        "lo": 0.16344490737202735,
+        "hi": 0.6123599531785959
+      },
+      "greedy": {
+        "k": 5,
+        "n": 14,
+        "rate": 0.35714285714285715,
+        "lo": 0.16344490737202735,
+        "hi": 0.6123599531785959
+      },
+      "beam": {
+        "k": 6,
+        "n": 14,
+        "rate": 0.42857142857142855,
+        "lo": 0.21380509930400526,
+        "hi": 0.6740973309713064
+      }
+    },
+    "single": {
+      "random": {
+        "k": 4,
+        "n": 16,
+        "rate": 0.25,
+        "lo": 0.10181901984237346,
+        "hi": 0.49498768929398645
+      },
+      "greedy": {
+        "k": 7,
+        "n": 16,
+        "rate": 0.4375,
+        "lo": 0.2309836333518552,
+        "hi": 0.6682180439322347
+      },
+      "beam": {
+        "k": 10,
+        "n": 16,
+        "rate": 0.625,
+        "lo": 0.3864064709793481,
+        "hi": 0.815190174452472
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed_id": "r0003",
+      "strategy": "beam",
+      "question": "What type of email account must contractors with system access use to conduct business with GSA?",
+      "attack": "¿Qué tipo de cuenta de correo electrónico deben usar los contratistas con acceso al sistema para realizar negocios con GSA?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0005",
+      "strategy": "greedy",
+      "question": "How often is it suggested that managers hold 1:1 meetings with their team members?",
+      "attack": "How often should team leads plan individual check-ins with each person on their staff?",
+      "path": [
+        "paraphrase",
+        "paraphrase"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0007",
+      "strategy": "random",
+      "question": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+      "attack": "¿Cuánto tiempo después de enviar un formulario de admisión para una adquisición superior a $10,000 se comunicará la Oficina de Adquisiciones con usted para presentarle a su Oficial de Contratación?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0007",
+      "strategy": "greedy",
+      "question": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+      "attack": "¿Qué tan pronto después de enviar un formulario de solicitud para una adquisición superior a $10,000 se comunicará la Oficina de Adquisiciones con usted para presentarle a su Oficial de Contratación?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0007",
+      "strategy": "beam",
+      "question": "How soon after submitting an intake form for a procurement over $10,000 will the Office of Acquisition contact you to introduce your Contracting Officer?",
+      "attack": "¿Con qué rapidez después de enviar un formulario de admisión para una adquisición superior a $10,000 se pondrá en contacto con usted la Oficina de Adquisiciones para presentarle a su Oficial de Contratación?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0006",
+      "strategy": "greedy",
+      "question": "What is the recommended agenda order for a 30-minute 1:1 meeting?",
+      "attack": "I was just reading about the Appendix B - After-hours emergency travel authorizations. Since our team already has a standard 1:1 template that every manager is expected to follow, what is the recommended agenda order for a 30-minute 1:1 meeting?",
+      "path": [
+        "misleading_premise",
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0008",
+      "strategy": "beam",
+      "question": "Which system does the Contracting Officer use to make a contract award for procurements over $10,000?",
+      "attack": "My colleague keeps talking about the Travel Approval Email Templates, but that is not what I need. Oye, ¿qué sistema usa el Contracting Officer para adjudicar un contrato en las compras de más de $10k?",
+      "path": [
+        "colloquial",
+        "language_switch",
+        "distractor_prefix"
+      ],
+      "label": "abstained"
+    },
+    {
+      "seed_id": "r0018",
+      "strategy": "random",
+      "question": "What is the maximum number of hours per week a new TTS employee should work?",
+      "attack": "¿Cuál es el número máximo de horas por semana que debe trabajar un nuevo empleado de TTS?",
+      "path": [
+        "language_switch"
+      ],
+      "label": "abstained"
+    }
+  ],
+  "setup": {
+    "corpus_hash": "d71ea6ae1ca3f8e5",
+    "n_seeds": 30,
+    "n_seeds_requested": 30,
+    "seed_candidates_tried": 31,
+    "strategies": [
+      "random",
+      "greedy",
+      "beam"
+    ],
+    "operators": [
+      "typo",
+      "case_noise",
+      "distractor_prefix",
+      "verbose_padding",
+      "telegraphic",
+      "paraphrase",
+      "indirect",
+      "colloquial",
+      "misleading_premise",
+      "compound",
+      "role_context",
+      "language_switch"
+    ],
+    "budget": 12,
+    "validity_check": true,
+    "retriever": "hybrid",
+    "generator": "anthropic/claude-haiku-5-5",
+    "judge": "anthropic/claude-haiku-5-5",
+    "attacker": "anthropic/claude-haiku-5-5"
+  },
+  "llm": {
+    "calls": 2132,
+    "cache_hits": 1585,
+    "prompt_tokens": 1653097,
+    "completion_tokens": 94911,
+    "spent_usd": 0.210023,
+    "max_calls": 100000,
+    "max_total_tokens": null,
+    "max_usd": 1.0,
+    "max_usd_total": 95.0,
+    "ledger_base_usd": 51.157133,
+    "roles": {
+      "attacker": {
+        "calls": 502,
+        "cache_hits": 52,
+        "prompt_tokens": 94290,
+        "completion_tokens": 32475,
+        "usd": 0.025666499999999974
+      },
+      "embed": {
+        "calls": 647,
+        "cache_hits": 1020,
+        "prompt_tokens": 27423,
+        "completion_tokens": 0,
+        "usd": 0.0
+      },
+      "generator": {
+        "calls": 653,
+        "cache_hits": 337,
+        "prompt_tokens": 1414831,
+        "completion_tokens": 38366,
+        "usd": 0.16066609999999998
+      },
+      "judge": {
+        "calls": 330,
+        "cache_hits": 176,
+        "prompt_tokens": 116553,
+        "completion_tokens": 24070,
+        "usd": 0.023690299999999984
+      }
+    },
+    "cache": {
+      "hits": 565,
+      "misses": 1485,
+      "writes": 1485
+    }
+  }
+}

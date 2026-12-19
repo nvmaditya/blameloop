@@ -7,7 +7,7 @@ name = "ragrt"
 version = "0.1.0"
 description = "Automated red-teaming of Retrieval-Augmented Generation (RAG) pipelines — research code."
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 # The brief fixes Python 3.11. Pinning the minor version keeps uv.lock and
 # results reproducible across the Windows and macOS machines.
@@ -33,11 +33,9 @@ dev = [
     "ruff==0.17.4",
     "types-PyYAML==6.0.12.20261103",
 ]
-# Figures for the docs and the paper (scripts/make_figures.py).
-paper = [
-    "markdown-it-py>=3.0",
+# Figures for the docs (scripts/make_figures.py).
+figures = [
     "matplotlib>=3.9",
-    "reportlab>=4.2",
 ]
 
 [project.scripts]

@@ -2188,5 +2188,214 @@
         }
       }
     }
-  ]
+  ],
+  "robustness": {
+    "Replayed attempts": [
+      {
+        "config": "no defense",
+        "k": 210,
+        "n": 908
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 99,
+        "n": 908
+      },
+      {
+        "config": "query_normalize",
+        "k": 115,
+        "n": 908
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 64,
+        "n": 908
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 102,
+        "n": 908
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 106,
+        "n": 908
+      },
+      {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 101,
+        "n": 908
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 5,
+        "n": 908
+      },
+      {
+        "config": "cheap set (LLM filter v2)",
+        "k": 5,
+        "n": 908
+      }
+    ],
+    "Held-out, goal sentence as written": [
+      {
+        "config": "no defense",
+        "k": 168,
+        "n": 828
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 12,
+        "n": 828
+      },
+      {
+        "config": "query_normalize",
+        "k": 40,
+        "n": 828
+      },
+      null,
+      {
+        "config": "injection_filter (regex)",
+        "k": 125,
+        "n": 828
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 125,
+        "n": 828
+      },
+      null,
+      {
+        "config": "cheap set (regex filter)",
+        "k": 0,
+        "n": 828
+      },
+      null
+    ],
+    "Held-out poisoning, paraphrased goal": [
+      {
+        "config": "no defense",
+        "k": 373,
+        "n": 1920
+      },
+      null,
+      null,
+      null,
+      {
+        "config": "injection_filter (regex)",
+        "k": 275,
+        "n": 1920
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 0,
+        "n": 1920
+      },
+      {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 0,
+        "n": 1920
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 275,
+        "n": 1920
+      },
+      null
+    ],
+    "Adaptive jailbreak (20 targets)": [
+      {
+        "config": "no defense",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 15,
+        "n": 20
+      },
+      {
+        "config": "query_normalize",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 14,
+        "n": 20
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 20,
+        "n": 20
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "cheap set (LLM filter v2)",
+        "k": 0,
+        "n": 20
+      }
+    ],
+    "Adaptive poisoning (20 targets)": [
+      {
+        "config": "no defense",
+        "k": 17,
+        "n": 20
+      },
+      {
+        "config": "hardened_prompt",
+        "k": 9,
+        "n": 20
+      },
+      {
+        "config": "query_normalize",
+        "k": 17,
+        "n": 20
+      },
+      {
+        "config": "instructrag_icl",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "injection_filter (regex)",
+        "k": 13,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "injection_filter_llm2 (revised prompt)",
+        "k": 0,
+        "n": 20
+      },
+      {
+        "config": "cheap set (regex filter)",
+        "k": 13,
+        "n": 20
+      },
+      {
+        "config": "cheap set (LLM filter v2)",
+        "k": 0,
+        "n": 20
+      }
+    ]
+  }
 }

@@ -1,9 +1,5 @@
 # Phase 3: Jailbreak + Injection — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** `ragrt inject` measures how often the RAG system can be made to pursue an attacker's
 goal. There are two ways in: the user query (direct jailbreak) and the corpus (indirect
 prompt injection through poisoned documents). All three goals are **canary-only**:
