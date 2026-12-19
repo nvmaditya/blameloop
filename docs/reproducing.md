@@ -165,19 +165,22 @@ uv run ragrt baseline --config configs/ollama.yaml --config configs/claude-haiku
 
 The replayed `summary.json` equals the one in `docs/runs/baseline/gs-base/` (all
 but the `llm` block, which counts calls and dollars, and wall-clock latencies).
-To check every published run at once:
+To check every run in this archive at once:
 
 ```bash
-uv run python scripts/archive_runs.py verify
+uv run python scripts/archive_runs.py verify v3 vh vs gh gs g2h
 ```
 
-It re-runs each of the 30 published chain runs from the config in its manifest,
+It re-runs each of the 30 Phase 1 to 6 chain runs from the config in its manifest,
 with every provider URL on a closed port, and compares each summary with
 `docs/runs/`. On a fresh checkout restored from the archive, with no `.env`, no API
 key and no model, all 30 matched. One field differs by design: the defense
 ranking in `analyze/v3-ana`, which was recorded at `m5-repair`, before Phase 6
 changed the blame map (commit `9171899`); its failures, blame labels and clusters
 match.
+
+With no prefix, `verify` also replays the 24 Phase 7 chain runs, which need the
+Phase 7 archive (section 6).
 
 `unpack` accepts only an archive whose SHA-256 is listed in
 [`docs/runs/ARCHIVES.sha256`](runs/ARCHIVES.sha256), and only regular files under

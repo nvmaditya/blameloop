@@ -13,7 +13,7 @@ docs, and ``scripts/make_figures.py`` draws the figures from them.
 attack archives, failures) and consistent copies of the response and embedding
 caches, plus ``SHA256SUMS`` inside the archive, and records the archive's own
 SHA-256 in ``docs/runs/ARCHIVES.sha256``. With it unpacked, every published chain
-run (the 30 that ``verify`` checks) re-runs from the cache with
+run in that archive re-runs from the cache with
 ``--set llm.cache.mode=replay``: no API key, no local model, no cost (see
 docs/reproducing.md). The judge-agreement and corpus-build records are kept for
 reference; replaying them needs inputs outside the archive (earlier runs, the
@@ -375,7 +375,11 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("archive", type=Path)
     u.add_argument("--force", action="store_true")
     v = sub.add_parser("verify")
-    v.add_argument("systems", nargs="*", help=f"run-id prefixes (default: all of {SYSTEMS})")
+    v.add_argument(
+        "systems",
+        nargs="*",
+        help=f"run-id prefixes: {SYSTEMS} for Phases 1 to 6, p7 for Phase 7 (default: all)",
+    )
     v.add_argument("--phase", action="append", choices=list(CHAIN), help="only these phases")
     a = ap.parse_args(argv)
     if a.cmd == "records":

@@ -220,8 +220,8 @@ All Claude work so far, including building both handbook corpora, the `g2h`
 replication and the judge checks (and $0.08 of judge checks before Phase 6), cost
 **$30.68** (Sonnet $26.08, Haiku $4.60), out of a $100 budget, under per-run and
 lifetime caps. Re-running every chain from the response cache costs $0:
-`scripts/archive_runs.py verify` replays all 30 published chain runs from their
-manifests with no model reachable and checks each summary against
+`scripts/archive_runs.py verify v3 vh vs gh gs g2h` replays the 30 Phase 1 to 6
+chain runs from their manifests with no model reachable and checks each summary against
 [`runs/`](runs/); on a fresh checkout restored from the release archive, with no
 API key, all 30 matched (see [reproducing](reproducing.md#7-regenerating-every-number-with-no-model-and-no-key)).
 
